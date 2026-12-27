@@ -9,11 +9,11 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 
 /**
- * Refined Editorial & Humanist Typography System:
- * - Instrument Serif: expressive, serene display titles & wordmarks
- * - Lora: warm literary serif for stories, example quotes & reading passages
- * - DM Sans: clean, calming UI, labels, buttons, metrics & conversational copy
- * - Noto Sans Gujarati: natural, clear bilingual Gujarati script support
+ * The Yatra Type System — a three-voice editorial hierarchy:
+ *  • Instrument Serif  — mastheads, lesson titles, wordmarks (literary warmth)
+ *  • Lora              — reading passages, examples and quotations (bookish calm)
+ *  • DM Sans           — UI copy, labels, buttons and metrics (quiet precision)
+ *  • Noto Sans Gujarati — natural bilingual Gujarati script
  */
 val EditorialSerif = FontFamily(
     Font(R.font.instrument_serif, FontWeight.Normal),
@@ -50,36 +50,51 @@ val Typography = Typography(
     displayLarge = TextStyle(
         fontFamily = EditorialSerif,
         fontWeight = FontWeight.Normal,
-        fontSize = 38.sp,
-        lineHeight = 42.sp,
-        letterSpacing = (-0.4).sp
+        fontSize = 42.sp,
+        lineHeight = 46.sp,
+        letterSpacing = (-0.6).sp
     ),
     displayMedium = TextStyle(
         fontFamily = EditorialSerif,
         fontWeight = FontWeight.Normal,
-        fontSize = 31.sp,
-        lineHeight = 36.sp,
-        letterSpacing = (-0.25).sp
+        fontSize = 34.sp,
+        lineHeight = 39.sp,
+        letterSpacing = (-0.4).sp
+    ),
+    displaySmall = TextStyle(
+        fontFamily = EditorialSerif,
+        fontWeight = FontWeight.Normal,
+        fontSize = 29.sp,
+        lineHeight = 34.sp,
+        letterSpacing = (-0.3).sp
     ),
     headlineLarge = TextStyle(
         fontFamily = EditorialSerif,
         fontWeight = FontWeight.Normal,
         fontSize = 27.sp,
-        lineHeight = 32.sp,
-        letterSpacing = (-0.2).sp
+        lineHeight = 33.sp,
+        letterSpacing = (-0.25).sp
     ),
     headlineMedium = TextStyle(
+        fontFamily = EditorialSerif,
+        fontWeight = FontWeight.Normal,
+        fontSize = 23.sp,
+        lineHeight = 29.sp,
+        letterSpacing = (-0.2).sp
+    ),
+    headlineSmall = TextStyle(
         fontFamily = PlusJakartaSans,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 19.sp,
-        lineHeight = 25.sp,
+        fontSize = 18.sp,
+        lineHeight = 24.sp,
         letterSpacing = (-0.15).sp
     ),
     titleLarge = TextStyle(
-        fontFamily = EditorialSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 27.sp
+        fontFamily = PlusJakartaSans,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 17.sp,
+        lineHeight = 23.sp,
+        letterSpacing = (-0.1).sp
     ),
     titleMedium = TextStyle(
         fontFamily = PlusJakartaSans,
@@ -115,7 +130,8 @@ val Typography = Typography(
         fontFamily = PlusJakartaSans,
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
-        lineHeight = 20.sp
+        lineHeight = 20.sp,
+        letterSpacing = 0.1.sp
     ),
     labelMedium = TextStyle(
         fontFamily = PlusJakartaSans,
@@ -126,15 +142,25 @@ val Typography = Typography(
     ),
     labelSmall = TextStyle(
         fontFamily = PlusJakartaSans,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 10.5.sp,
         lineHeight = 14.sp,
-        letterSpacing = 0.5.sp
+        letterSpacing = 0.9.sp
     )
 )
 
+/** Tabular numerals for XP, streaks, timers and charts. */
 val TabularMetricStyle = TextStyle(
     fontFamily = PlusJakartaSans,
     fontWeight = FontWeight.SemiBold,
     fontFeatureSettings = "tnum"
+)
+
+/** Small tracked uppercase eyebrow used above every editorial section title. */
+val YatraEyebrowStyle = TextStyle(
+    fontFamily = PlusJakartaSans,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 10.5.sp,
+    lineHeight = 14.sp,
+    letterSpacing = 1.4.sp
 )

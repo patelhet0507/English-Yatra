@@ -54,11 +54,8 @@ import com.example.core.ApkDownloadState
 import com.example.core.AppUpdateManager
 import com.example.core.GitHubReleaseUpdater
 import com.example.data.model.AppUpdateConfig
-import com.example.ui.theme.FredokaDisplay
-import com.example.ui.theme.SaffronSecondary
+import com.example.ui.theme.EditorialSerif
 import com.example.ui.theme.TabularMetricStyle
-import com.example.ui.theme.TealPrimary
-import com.example.ui.theme.TealPrimaryBright
 import com.example.ui.theme.YatraColors
 import com.example.ui.theme.YatraElevation
 import com.example.ui.theme.YatraRadius
@@ -112,7 +109,7 @@ fun AppUpdateDialog(
         ) {
             Surface(
                 shape = RoundedCornerShape(YatraRadius.dialog),
-                color = MaterialTheme.colorScheme.surface,
+                color = YatraColors.elevatedSurface,
                 border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
                 shadowElevation = YatraElevation.modal,
                 modifier = Modifier
@@ -129,7 +126,7 @@ fun AppUpdateDialog(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Brush.linearGradient(listOf(TealPrimary, TealPrimaryBright)))
+                            .background(Brush.linearGradient(listOf(YatraColors.heroSurface, Color(0xFF1E4F41))))
                             .padding(vertical = 22.dp, horizontal = 20.dp)
                     ) {
                         if (canDismiss) {
@@ -162,7 +159,7 @@ fun AppUpdateDialog(
                                             else -> Icons.Rounded.Sync
                                         },
                                         contentDescription = null,
-                                        tint = Color.White,
+                                        tint = YatraColors.heroAccent,
                                         modifier = Modifier.size(30.dp)
                                     )
                                 }
@@ -170,7 +167,7 @@ fun AppUpdateDialog(
                             Spacer(Modifier.height(12.dp))
                             Text(
                                 text = config.title.ifBlank { if (isBuildUpdate) "New Update Available" else "Live Content Update" },
-                                fontFamily = FredokaDisplay,
+                                fontFamily = EditorialSerif,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 21.sp,
                                 color = Color.White,
@@ -221,15 +218,15 @@ fun AppUpdateDialog(
                             Icon(
                                 Icons.AutoMirrored.Rounded.ArrowForward,
                                 contentDescription = null,
-                                tint = SaffronSecondary,
+                                tint = MaterialTheme.colorScheme.secondary,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(10.dp))
                             YatraPillBadge(
                                 text = if (isBuildUpdate) "v${config.latestVersionName} (#${config.latestVersionCode})"
                                 else "Rev #${config.contentRevision}",
-                                containerColor = SaffronSecondary.copy(alpha = 0.16f),
-                                contentColor = SaffronSecondary
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                             )
                         }
 
@@ -237,7 +234,7 @@ fun AppUpdateDialog(
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
                                     text = "What's New",
-                                    fontFamily = FredokaDisplay,
+                                    fontFamily = EditorialSerif,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
                                     color = MaterialTheme.colorScheme.onSurface

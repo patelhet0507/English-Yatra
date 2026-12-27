@@ -59,7 +59,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -97,27 +96,28 @@ import com.example.ui.components.UserAvatar
 import com.example.ui.components.WeeklyXpChart
 import com.example.ui.components.YatraAccentButton
 import com.example.ui.components.YatraAtmosphericBackground
+import com.example.ui.components.YatraBannerTone
 import com.example.ui.components.YatraCircularIconButton
+import com.example.ui.components.YatraEyebrow
 import com.example.ui.components.YatraModalDialog
 import com.example.ui.components.YatraModalVariant
+import com.example.ui.components.YatraNoticeBanner
+import com.example.ui.components.YatraRouteRule
 import com.example.ui.components.computeStreakLogoMood
 import com.example.ui.components.streakMoodBadgeText
 import com.example.ui.components.streakMoodContentDescription
 import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.EditorialSerif
-import com.example.ui.theme.GemCyan
-import com.example.ui.theme.HeartCoral
-import com.example.ui.theme.IndigoTertiary
-import com.example.ui.theme.MutedSage
 import com.example.ui.theme.ReadingSerif
-import com.example.ui.theme.SaffronSecondary
-import com.example.ui.theme.SuccessGreen
-import com.example.ui.theme.TealPrimaryDark
+import com.example.ui.theme.TabularMetricStyle
 import com.example.ui.theme.YatraColors
 import com.example.ui.theme.YatraLayout
 import com.example.ui.theme.YatraRadius
 import com.example.ui.theme.YatraStroke
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 private data class StudioFeature(
     val title: String,
@@ -179,6 +179,10 @@ fun HomeDashboardScreen(
             else -> "Welcome back"
         }
     }
+    val todayLabel = remember {
+        SimpleDateFormat("EEEE, d MMMM", Locale.ENGLISH).format(Date())
+    }
+    val firstName = remember(profile.displayName) { profile.displayName.substringBefore(' ').ifBlank { "Traveller" } }
 
     val weeklyData = remember(xpTransactions) {
         val grouped = xpTransactions.groupBy { it.dateKey }.mapValues { (_, list) -> list.sumOf { it.amount } }
@@ -222,12 +226,12 @@ fun HomeDashboardScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = if (isWide) YatraLayout.maxWideWidth else YatraLayout.maxContentWidth),
-                contentPadding = PaddingValues(horizontal = 22.dp, vertical = 18.dp),
+                contentPadding = PaddingValues(horizontal = YatraLayout.screenHorizontal, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(26.dp)
             ) {
-                // 1. Serene Personal Header
+                // ── 1. Masthead & personal greeting ──────────────────────────────
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -240,27 +244,32 @@ fun HomeDashboardScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
+                                    .clip(RoundedCornerShape(YatraRadius.chip))
                                     .tactilePressScale(logoInteraction, pressedScale = 0.98f)
                                     .clickable(interactionSource = logoInteraction, indication = null) { showMoodPreview = true }
                                     .testTag("home_mood_logo")
                             ) {
                                 AppLogoBadge(size = 38.dp, cornerRadius = 11.dp, mood = logoMood)
-                                Column {
+                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                     Text(
                                         text = "English Yatra",
                                         fontFamily = EditorialSerif,
                                         fontSize = 21.sp,
+                                        lineHeight = 24.sp,
                                         color = MaterialTheme.colorScheme.onBackground,
                                         maxLines = 1
                                     )
                                     Text(
-                                        text = streakMoodBadgeText(logoMood),
+                                        text = streakMoodBadgeText(logoMood).uppercase(),
                                         style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 9.5.sp,
+                                        letterSpacing = 1.1.sp,
                                         color = when (logoMood) {
-                                            StreakLogoMood.URGENT -> HeartCoral
-                                            StreakLogoMood.WORRIED -> SaffronSecondary
-                                            else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                        }
+                                            StreakLogoMood.URGENT -> YatraColors.destructive
+                                            StreakLogoMood.WORRIED -> MaterialTheme.colorScheme.secondary
+                                            else -> YatraColors.onSurfaceMuted
+                                        },
+                                        maxLines = 1
                                     )
                                 }
                             }
@@ -273,8 +282,10 @@ fun HomeDashboardScreen(
                                     icon = Icons.Outlined.Diamond,
                                     contentDescription = "Open Reward Shop",
                                     onClick = { onOpenRoute("shop") },
-                                    tint = GemCyan,
-                                    iconSize = 20.dp,
+                                    tint = MaterialTheme.colorScheme.tertiary,
+                                    containerColor = YatraColors.mutedSurface,
+                                    borderColor = YatraColors.hairlineBorder,
+                                    iconSize = 19.dp,
                                     modifier = Modifier.testTag("home_shop_button")
                                 )
                                 YatraCircularIconButton(
@@ -282,37 +293,45 @@ fun HomeDashboardScreen(
                                     contentDescription = streakMoodContentDescription(logoMood, profile.streakDays),
                                     onClick = { onOpenRoute("settings") },
                                     tint = when (logoMood) {
-                                        StreakLogoMood.URGENT -> HeartCoral
-                                        StreakLogoMood.WORRIED -> SaffronSecondary
+                                        StreakLogoMood.URGENT -> YatraColors.destructive
+                                        StreakLogoMood.WORRIED -> MaterialTheme.colorScheme.secondary
                                         else -> MaterialTheme.colorScheme.onSurface
                                     },
-                                    iconSize = 20.dp,
+                                    containerColor = YatraColors.mutedSurface,
+                                    borderColor = YatraColors.hairlineBorder,
+                                    iconSize = 19.dp,
                                     modifier = Modifier.testTag("home_alerts_button")
                                 )
                             }
                         }
 
-                        // Warm Personal Greeting
+                        YatraRouteRule(modifier = Modifier.padding(top = 2.dp))
+
+                        // Editorial greeting
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clip(RoundedCornerShape(YatraRadius.chip))
                                 .clickable { onOpenRoute("settings") }
                         ) {
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                YatraEyebrow("$todayLabel  ·  ${currentLevelInfo.code}")
                                 Text(
-                                    text = "$greetingWord, ${profile.displayName.substringBefore(' ')}",
+                                    text = "$greetingWord, $firstName.",
                                     fontFamily = EditorialSerif,
-                                    fontSize = 34.sp,
-                                    lineHeight = 38.sp,
+                                    fontSize = 36.sp,
+                                    lineHeight = 40.sp,
+                                    letterSpacing = (-0.45).sp,
                                     color = MaterialTheme.colorScheme.onBackground,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 GujaratiText(
-                                    text = "${currentLevelInfo.code} · ${currentLevelInfo.titleGu}",
-                                    fontSize = 13.5.sp,
-                                    color = MaterialTheme.colorScheme.primary
+                                    text = "આજે શાંતિથી થોડું થોડું શીખીએ — ${currentLevelInfo.titleGu}",
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1
                                 )
                             }
                             Spacer(Modifier.width(12.dp))
@@ -320,192 +339,165 @@ fun HomeDashboardScreen(
                                 photoUrl = profile.photoUrl,
                                 emoji = profile.avatarEmoji,
                                 frameId = profile.equippedFrame,
-                                size = 48.dp,
+                                size = 50.dp,
                                 contentDescription = "Your Google profile picture"
                             )
                         }
                     }
                 }
 
-                // Gentle Streak Reminder & App Update Banners
+                // ── Streak reminder & update notices ─────────────────────────────
                 if (logoMood == StreakLogoMood.URGENT || logoMood == StreakLogoMood.WORRIED) {
                     item {
                         val hoursLeft = (24 - Calendar.getInstance().get(Calendar.HOUR_OF_DAY)).coerceAtLeast(1)
-                        val tint = if (logoMood == StreakLogoMood.URGENT) HeartCoral else SaffronSecondary
-                        Surface(
-                            shape = RoundedCornerShape(YatraRadius.card),
-                            color = tint.copy(alpha = 0.09f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onContinueLesson(nextLesson) }
-                                .testTag("streak_mood_banner")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .background(tint)
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = if (logoMood == StreakLogoMood.URGENT) {
-                                            "About ${hoursLeft}h left to keep your streak"
-                                        } else {
-                                            "A calm 5-minute lesson keeps your ${profile.streakDays}-day streak"
-                                        },
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = tint
-                                    )
-                                    GujaratiText(
-                                        text = "એક નાનો પાઠ પૂરો કરીને સ્ટ્રીક જાળવો",
-                                        fontSize = 12.5.sp
-                                    )
-                                }
-                            }
-                        }
+                        val urgent = logoMood == StreakLogoMood.URGENT
+                        YatraNoticeBanner(
+                            title = if (urgent) {
+                                "About ${hoursLeft}h left to keep your streak"
+                            } else {
+                                "A calm 5-minute lesson keeps your ${profile.streakDays}-day streak"
+                            },
+                            message = "એક નાનો પાઠ પૂરો કરીને સ્ટ્રીક જાળવો",
+                            icon = Icons.Outlined.Notifications,
+                            tone = if (urgent) YatraBannerTone.DANGER else YatraBannerTone.WARM,
+                            actionLabel = "Resume",
+                            onClick = { onContinueLesson(nextLesson) },
+                            modifier = Modifier.testTag("streak_mood_banner")
+                        )
                     }
                 }
 
                 if (showUpdateBanner && updateConfig != null) {
                     item {
                         val isBuild = AppUpdateManager.isBuildUpdateAvailable(updateConfig)
-                        Surface(
-                            shape = RoundedCornerShape(YatraRadius.card),
-                            color = YatraColors.clayWash,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(onClick = onOpenUpdate)
-                                .testTag("home_update_banner")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    Icons.Outlined.SystemUpdate,
-                                    contentDescription = "Update available",
-                                    tint = SaffronSecondary,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = if (isBuild) "Update v${updateConfig.latestVersionName} available" else "New lesson update ready",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                    GujaratiText(
-                                        text = updateConfig.titleGu.ifBlank { "નવું અપડેટ મેળવવા અહીં ટૅપ કરો" },
-                                        fontSize = 12.sp,
-                                        maxLines = 1,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
-                                    )
-                                }
-                                Text(
-                                    text = "Update",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = SaffronSecondary,
-                                    modifier = Modifier.padding(start = 8.dp)
-                                )
-                            }
-                        }
+                        YatraNoticeBanner(
+                            title = if (isBuild) "Update v${updateConfig.latestVersionName} available" else "New lesson update ready",
+                            message = updateConfig.titleGu.ifBlank { "નવું અપડેટ મેળવવા અહીં ટૅપ કરો" },
+                            icon = Icons.Outlined.SystemUpdate,
+                            tone = YatraBannerTone.WARM,
+                            actionLabel = "Update",
+                            onClick = onOpenUpdate,
+                            modifier = Modifier.testTag("home_update_banner")
+                        )
                     }
                 }
 
-                // 2. Dominant Hero — Continue Learning Sanctuary Card
+                // ── 2. Today's dispatch (hero) + passport metrics ───────────────
                 item {
                     StaggeredEntrance(index = 0) {
                         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             DimensionalTiltSurface(
-                                shape = RoundedCornerShape(26.dp),
-                                containerColor = TealPrimaryDark,
-                                elevation = 12.dp,
-                                maxTiltDegrees = 4.5f,
+                                shape = RoundedCornerShape(YatraRadius.hero),
+                                elevation = 10.dp,
+                                maxTiltDegrees = 4f,
                                 onClick = { onContinueLesson(nextLesson) },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                // Subtle ambient 3D open journal motif nestled softly in the corner
+                                val heroText = YatraColors.onHeroSurface
+                                val heroMuted = YatraColors.onHeroSurfaceMuted
+                                // Restrained 3D journal tucked into the top-right of the cover
                                 OpenJournal3D(
-                                    openProgress = 0.92f,
-                                    size = 112.dp,
-                                    coverColor = Color(0xFF285043),
-                                    coverDarkColor = Color(0xFF142A23),
-                                    pageColor = Color(0xFFF7F3EC).copy(alpha = 0.16f),
-                                    accentColor = SaffronSecondary.copy(alpha = 0.55f),
+                                    openProgress = 0.94f,
+                                    size = 104.dp,
+                                    pageColor = YatraColors.onHeroSurface.copy(alpha = 0.14f),
+                                    accentColor = YatraColors.heroAccent.copy(alpha = 0.55f),
                                     ambientTiltDegrees = -10f,
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
-                                        .padding(top = 6.dp, end = 64.dp)
+                                        .padding(top = 14.dp, end = 10.dp)
                                 )
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 24.dp, vertical = 24.dp),
-                                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                                        .padding(horizontal = 22.dp, vertical = 22.dp),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp)
                                 ) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            text = "TODAY'S DISPATCH",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            letterSpacing = 1.5.sp,
+                                            color = YatraColors.heroAccent
+                                        )
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(
+                                            text = nextLesson.title,
+                                            fontFamily = EditorialSerif,
+                                            fontSize = 30.sp,
+                                            lineHeight = 34.sp,
+                                            letterSpacing = (-0.3).sp,
+                                            color = heroText,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.padding(end = 84.dp)
+                                        )
+                                        GujaratiText(
+                                            text = nextLesson.titleGu,
+                                            color = heroText.copy(alpha = 0.80f),
+                                            fontSize = 13.5.sp
+                                        )
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(
+                                            text = "Level ${nextLesson.levelIndex}  ·  $currentLevelCompletedCount of ${currentLevelLessons.size} lessons  ·  +${nextLesson.xpReward} XP",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = heroMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(1.dp)
+                                            .background(heroText.copy(alpha = 0.14f))
+                                    )
+
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
                                     ) {
-                                        Column(
-                                            modifier = Modifier.weight(1f),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            val levelProgressLabel = if (currentLevelLessons.isNotEmpty()) {
-                                                "Level ${nextLesson.levelIndex}  ·  $currentLevelCompletedCount of ${currentLevelLessons.size} done"
-                                            } else {
-                                                "Level ${nextLesson.levelIndex}  ·  Up next"
-                                            }
-                                            Text(
-                                                text = levelProgressLabel,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = Color(0xFFA9C3B6)
-                                            )
-                                            Text(
-                                                text = nextLesson.title,
-                                                fontFamily = EditorialSerif,
-                                                fontSize = 30.sp,
-                                                lineHeight = 34.sp,
-                                                color = Color(0xFFF7F3EC)
-                                            )
-                                            GujaratiText(
-                                                text = nextLesson.titleGu,
-                                                color = Color(0xFFF7F3EC).copy(alpha = 0.80f),
-                                                fontSize = 14.sp
-                                            )
-                                        }
-                                        Spacer(Modifier.width(16.dp))
                                         DailyGoalRing(
                                             progress = dailyRatio,
                                             dailyXp = dailyXp,
                                             goalXp = goalXp,
-                                            trackColor = Color.White.copy(alpha = 0.14f),
-                                            progressColor = SaffronSecondary,
-                                            textColor = Color(0xFFF7F3EC),
-                                            subtextColor = Color(0xFFA9C3B6),
-                                            size = 84.dp
+                                            trackColor = heroText.copy(alpha = 0.14f),
+                                            progressColor = YatraColors.heroAccent,
+                                            textColor = heroText,
+                                            subtextColor = heroMuted,
+                                            size = 82.dp
                                         )
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = if (dailyRatio >= 1f) "Daily goal complete" else "Daily goal in progress",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = heroText
+                                            )
+                                            Text(
+                                                text = "$dailyXp of $goalXp XP earned today",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = heroMuted
+                                            )
+                                            Spacer(Modifier.height(2.dp))
+                                            YatraAccentButton(
+                                                text = "Continue learning  ·  +${nextLesson.xpReward} XP",
+                                                onClick = { onContinueLesson(nextLesson) },
+                                                leadingIcon = Icons.Rounded.PlayArrow,
+                                                height = YatraLayout.buttonHeightCompact,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .testTag("continue_learning_button")
+                                            )
+                                        }
                                     }
-
-                                    YatraAccentButton(
-                                        text = "Continue learning  ·  +${nextLesson.xpReward} XP",
-                                        onClick = { onContinueLesson(nextLesson) },
-                                        leadingIcon = Icons.Rounded.PlayArrow,
-                                        height = YatraLayout.buttonHeightPrimary,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag("continue_learning_button")
-                                    )
                                 }
                             }
 
-                            // Quiet inline metrics strip
+                            // Passport metrics strip (streak · XP · gems · hearts)
                             GamificationStatsStrip(
                                 streakDays = profile.streakDays,
                                 xp = profile.xp,
@@ -519,7 +511,7 @@ fun HomeDashboardScreen(
                     }
                 }
 
-                // 3. Word of the Day (Soft Terracotta-Clay Pool) + Weekly Progress
+                // ── 3. Word of the day + weekly log ──────────────────────────────
                 if (isWide) {
                     item {
                         Row(
@@ -556,124 +548,174 @@ fun HomeDashboardScreen(
                     }
                 }
 
-                // 4. Today's Practice Rhythm — Open, Cardless Editorial List
+                // ── 4. Today's rhythm — numbered editorial ledger ───────────────
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         SectionHeader(
                             title = "Today's rhythm",
-                            subtitleGu = "આજના નાના પડકારો પૂરા કરો"
+                            subtitleGu = "આજના નાના પડકારો પૂરા કરો",
+                            eyebrow = "Daily ledger"
                         )
                         Spacer(Modifier.height(4.dp))
                         dailyChallenges.forEachIndexed { idx, challenge ->
                             val done = challenge.progress >= challenge.target
+                            val rowInteraction = remember(challenge.title) { MutableInteractionSource() }
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { onOpenTab(challenge.routeHint) }
-                                    .padding(vertical = 14.dp),
+                                    .padding(vertical = 13.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    Text(
+                                        text = (idx + 1).toString().padStart(2, '0'),
+                                        fontFamily = EditorialSerif,
+                                        fontSize = 21.sp,
+                                        color = if (done) YatraColors.success else MaterialTheme.colorScheme.secondary
+                                    )
                                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                         Text(
                                             challenge.title,
                                             style = MaterialTheme.typography.titleSmall,
-                                            color = MaterialTheme.colorScheme.onBackground
+                                            color = MaterialTheme.colorScheme.onBackground,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
-                                        GujaratiText(challenge.gujaratiTitle, fontSize = 12.5.sp)
+                                        GujaratiText(challenge.gujaratiTitle, fontSize = 12.sp, maxLines = 1)
                                     }
-                                    Spacer(Modifier.width(12.dp))
                                     if (done) {
-                                        Icon(
-                                            Icons.Rounded.CheckCircle,
-                                            contentDescription = "Challenge complete",
-                                            tint = SuccessGreen,
-                                            modifier = Modifier.size(22.dp)
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.CheckCircle,
+                                                contentDescription = "Challenge complete",
+                                                tint = YatraColors.success,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Text(
+                                                "Done",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = YatraColors.success
+                                            )
+                                        }
                                     } else {
                                         Text(
                                             "+${challenge.xpReward} XP",
                                             style = MaterialTheme.typography.labelMedium,
-                                            color = SaffronSecondary,
+                                            color = MaterialTheme.colorScheme.secondary,
                                             fontWeight = FontWeight.SemiBold
                                         )
                                     }
                                 }
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.padding(start = 34.dp)
                                 ) {
                                     AnimatedProgressBar(
                                         progress = (challenge.progress.toFloat() / challenge.target.coerceAtLeast(1)).coerceIn(0f, 1f),
                                         modifier = Modifier.weight(1f),
-                                        height = 5.dp,
-                                        color = if (done) SuccessGreen else MutedSage,
-                                        trackColor = MaterialTheme.colorScheme.surfaceVariant
+                                        height = 4.dp,
+                                        color = if (done) YatraColors.success else YatraColors.learningProgress,
+                                        trackColor = YatraColors.learningTrack
                                     )
                                     Text(
                                         "${challenge.progress}/${challenge.target}",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = TabularMetricStyle,
+                                        fontSize = 11.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
                             if (idx < dailyChallenges.lastIndex) {
-                                HorizontalDivider(color = YatraColors.hairlineBorder)
+                                HorizontalDivider(color = YatraColors.hairlineBorder, modifier = Modifier.padding(start = 34.dp))
                             }
                         }
                     }
                 }
 
-                // 5. Practice Studio — Distinct Soft Tonal Tiles
+                // ── 5. Practice studio — horizontal "field notes" cards ─────────
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         SectionHeader(
                             title = "Practice studio",
                             subtitleGu = "વાર્તાઓ, AI રોલપ્લે અને બોલવાનો અભ્યાસ",
+                            eyebrow = "Beyond lessons",
                             actionLabel = "All tools",
                             onAction = { onOpenTab("more") }
                         )
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            contentPadding = PaddingValues(end = 4.dp)
+                        ) {
                             items(studioFeatures, key = { it.route }) { feature ->
-                                val (bg, fg) = when (feature.tone) {
-                                    "clay" -> YatraColors.clayWash to SaffronSecondary
-                                    "teal" -> YatraColors.tealWash to IndigoTertiary
-                                    else -> YatraColors.sageWash to MaterialTheme.colorScheme.primary
+                                val accent = when (feature.tone) {
+                                    "clay" -> MaterialTheme.colorScheme.secondary
+                                    "teal" -> MaterialTheme.colorScheme.tertiary
+                                    else -> MaterialTheme.colorScheme.primary
                                 }
-                                val studioInteraction = remember { MutableInteractionSource() }
+                                val wash = when (feature.tone) {
+                                    "clay" -> YatraColors.clayWash
+                                    "teal" -> YatraColors.tealWash
+                                    else -> YatraColors.sageWash
+                                }
+                                val studioInteraction = remember(feature.route) { MutableInteractionSource() }
                                 Surface(
                                     onClick = { onOpenRoute(feature.route) },
                                     interactionSource = studioInteraction,
                                     shape = RoundedCornerShape(YatraRadius.card),
-                                    color = bg,
-                                    border = BorderStroke(YatraStroke.hairline, fg.copy(alpha = 0.14f)),
-                                    shadowElevation = 2.dp,
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                                    shadowElevation = 0.dp,
                                     modifier = Modifier
-                                        .width(164.dp)
-                                        .height(132.dp)
+                                        .width(166.dp)
+                                        .height(136.dp)
                                         .tactilePressScale(studioInteraction, pressedScale = 0.96f)
                                 ) {
                                     Column(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .padding(16.dp),
+                                            .padding(14.dp),
                                         verticalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Icon(
-                                            imageVector = feature.icon,
-                                            contentDescription = feature.title,
-                                            tint = fg,
-                                            modifier = Modifier.size(25.dp)
-                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(34.dp)
+                                                    .clip(RoundedCornerShape(YatraRadius.stamp))
+                                                    .background(wash),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = feature.icon,
+                                                    contentDescription = null,
+                                                    tint = accent,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                            Icon(
+                                                Icons.AutoMirrored.Rounded.ArrowForward,
+                                                contentDescription = null,
+                                                tint = YatraColors.onSurfaceMuted,
+                                                modifier = Modifier.size(15.dp)
+                                            )
+                                        }
                                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Text(
                                                 text = feature.title,
                                                 fontFamily = EditorialSerif,
-                                                fontSize = 20.sp,
+                                                fontSize = 19.sp,
                                                 lineHeight = 22.sp,
                                                 color = MaterialTheme.colorScheme.onSurface,
                                                 maxLines = 1,
@@ -692,19 +734,23 @@ fun HomeDashboardScreen(
                     }
                 }
 
-                // 6. Recommended Next Lessons
+                // ── 6. Recommended next lessons — "ticket" cards ────────────────
                 if (recommended.isNotEmpty()) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             SectionHeader(
                                 title = "Up next on your path",
                                 subtitleGu = "ભલામણ કરેલ આગળના પાઠ",
+                                eyebrow = "The route ahead",
                                 actionLabel = "Full path",
                                 onAction = { onOpenTab("learn") }
                             )
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                contentPadding = PaddingValues(end = 4.dp)
+                            ) {
                                 items(recommended, key = { it.id }) { lesson ->
-                                    val recInteraction = remember { MutableInteractionSource() }
+                                    val recInteraction = remember(lesson.id) { MutableInteractionSource() }
                                     Surface(
                                         onClick = { onContinueLesson(lesson) },
                                         interactionSource = recInteraction,
@@ -713,52 +759,69 @@ fun HomeDashboardScreen(
                                         border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
                                         shadowElevation = 0.dp,
                                         modifier = Modifier
-                                            .width(226.dp)
+                                            .width(224.dp)
                                             .tactilePressScale(recInteraction, pressedScale = 0.98f)
                                     ) {
-                                        Column(modifier = Modifier.padding(18.dp)) {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(16.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
                                                 horizontalArrangement = Arrangement.SpaceBetween,
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Text(
-                                                    "Level ${lesson.levelIndex}",
-                                                    style = MaterialTheme.typography.labelMedium,
+                                                    "LEVEL ${lesson.levelIndex.toString().padStart(2, '0')}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    letterSpacing = 1.1.sp,
                                                     color = MaterialTheme.colorScheme.primary
                                                 )
                                                 Text(
                                                     "+${lesson.xpReward} XP",
                                                     style = MaterialTheme.typography.labelMedium,
-                                                    color = SaffronSecondary
+                                                    color = MaterialTheme.colorScheme.secondary,
+                                                    fontWeight = FontWeight.SemiBold
                                                 )
                                             }
-                                            Spacer(Modifier.height(10.dp))
                                             Text(
                                                 lesson.title,
                                                 fontFamily = EditorialSerif,
                                                 fontSize = 21.sp,
                                                 lineHeight = 25.sp,
-                                                maxLines = 1,
+                                                maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
-                                            Spacer(Modifier.height(2.dp))
-                                            GujaratiText(lesson.titleGu, fontSize = 12.5.sp, maxLines = 1)
-                                            Spacer(Modifier.height(14.dp))
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                            GujaratiText(lesson.titleGu, fontSize = 12.sp, maxLines = 1)
+                                            HorizontalDivider(color = YatraColors.hairlineBorder.copy(alpha = 0.7f))
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
                                                 Text(
                                                     "Begin lesson",
-                                                    style = MaterialTheme.typography.labelLarge,
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    fontWeight = FontWeight.SemiBold,
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
-                                                Spacer(Modifier.width(4.dp))
-                                                Icon(
-                                                    Icons.AutoMirrored.Rounded.ArrowForward,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onSurface,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(26.dp)
+                                                        .clip(CircleShape)
+                                                        .background(MaterialTheme.colorScheme.primaryContainer),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(
+                                                        Icons.AutoMirrored.Rounded.ArrowForward,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(14.dp)
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -768,7 +831,7 @@ fun HomeDashboardScreen(
                     }
                 }
 
-                // 7. Weekly Progress (Phone stacked)
+                // ── 7. Weekly log (phone stack) ─────────────────────────────────
                 if (!isWide) {
                     item {
                         WeeklyProgressPanel(
@@ -781,11 +844,12 @@ fun HomeDashboardScreen(
                     }
                 }
 
-                // 8. Quiet Quick Links Row
+                // ── 8. Passport shortcuts ───────────────────────────────────────
                 item {
                     Surface(
                         shape = RoundedCornerShape(YatraRadius.card),
-                        color = YatraColors.mutedSurface,
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
                         shadowElevation = 0.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -798,11 +862,11 @@ fun HomeDashboardScreen(
                                 onOpenRoute("circles")
                             }
                             QuickCellDivider()
-                            QuickActionCell("Badges", "${achievements.size}", Icons.Outlined.EmojiEvents, Modifier.weight(1f)) {
+                            QuickActionCell("Badges", "${achievements.size} unlocked", Icons.Outlined.EmojiEvents, Modifier.weight(1f)) {
                                 onOpenRoute("achievements")
                             }
                             QuickCellDivider()
-                            QuickActionCell("Ranks", "રેન્કિંગ", Icons.Outlined.Leaderboard, Modifier.weight(1f)) {
+                            QuickActionCell("Ranks", "લીડરબોર્ડ", Icons.Outlined.Leaderboard, Modifier.weight(1f)) {
                                 onOpenRoute("leaderboard")
                             }
                             QuickCellDivider()
@@ -813,21 +877,26 @@ fun HomeDashboardScreen(
                     }
                 }
 
+                // ── Admin console (role-gated) ──────────────────────────────────
                 if (isAdmin) {
                     item {
+                        val adminInteraction = remember { MutableInteractionSource() }
                         Surface(
-                            shape = RoundedCornerShape(YatraRadius.button),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(YatraStroke.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                            onClick = { onOpenRoute("admin") },
+                            interactionSource = adminInteraction,
+                            shape = RoundedCornerShape(YatraRadius.card),
+                            color = YatraColors.mutedSurface,
+                            border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                            shadowElevation = 0.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .clickable { onOpenRoute("admin") }
+                                .heightIn(min = 52.dp)
+                                .tactilePressScale(adminInteraction, pressedScale = 0.985f)
                         ) {
                             Row(
-                                modifier = Modifier.padding(14.dp),
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Icon(
                                     Icons.Outlined.AdminPanelSettings,
@@ -835,18 +904,49 @@ fun HomeDashboardScreen(
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)
                                 )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    "Open Admin Console",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        "Admin Console",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        "Publish lessons, notifications & overrides",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Icon(
+                                    Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
                     }
                 }
 
-                item { Spacer(Modifier.height(12.dp)) }
+                // ── Colophon ────────────────────────────────────────────────────
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        YatraRouteRule(modifier = Modifier.width(120.dp))
+                        Text(
+                            text = "ENGLISH YATRA  ·  THE ALMANAC EDITION  ·  v${AppUpdateManager.installedVersionName}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 9.sp,
+                            letterSpacing = 1.sp,
+                            color = YatraColors.onSurfaceMuted
+                        )
+                        Spacer(Modifier.height(6.dp))
+                    }
+                }
             }
         }
     }
@@ -858,7 +958,7 @@ fun HomeDashboardScreen(
             subtitleGu = "તમારી સ્ટ્રીક મુજબ ચિહ્નનો રંગ બદલાય છે",
             variant = YatraModalVariant.LEARNING_TIP,
             icon = Icons.Outlined.AutoAwesome,
-            badgeText = "English Yatra Emblem",
+            badgeText = "ENGLISH YATRA EMBLEM",
             confirmText = "Reminder Settings",
             onConfirm = {
                 showMoodPreview = false
@@ -868,7 +968,7 @@ fun HomeDashboardScreen(
             onDismissAction = { showMoodPreview = false }
         ) {
             Text(
-                text = "Your open-journal emblem subtly reflects your daily study rhythm — serene forest green when on track, warm bronze in the evening.",
+                text = "Your open-journal emblem subtly reflects your daily study rhythm — deep pine when on track, warm bronze in the evening.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -888,7 +988,7 @@ fun HomeDashboardScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        AppLogoBadge(size = 44.dp, cornerRadius = 13.dp, mood = m)
+                        AppLogoBadge(size = 42.dp, cornerRadius = 12.dp, mood = m)
                         Text(
                             label,
                             style = MaterialTheme.typography.labelSmall,
@@ -902,6 +1002,9 @@ fun HomeDashboardScreen(
     }
 }
 
+/**
+ * "Lexicon entry" card: an editorial dictionary slip rendered on a warm clay wash.
+ */
 @Composable
 private fun WordOfTheDayFeature(
     wordOfDay: VocabWord,
@@ -911,6 +1014,7 @@ private fun WordOfTheDayFeature(
     Surface(
         shape = RoundedCornerShape(YatraRadius.hero),
         color = YatraColors.clayWash,
+        border = BorderStroke(YatraStroke.hairline, MaterialTheme.colorScheme.secondary.copy(alpha = 0.18f)),
         shadowElevation = 0.dp,
         modifier = modifier
     ) {
@@ -925,32 +1029,53 @@ private fun WordOfTheDayFeature(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Word of the day  ·  આજનો શબ્દ",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = SaffronSecondary
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    YatraEyebrow("Word of the day", markerColor = MaterialTheme.colorScheme.secondary)
+                    GujaratiText(
+                        text = "આજનો શબ્દ",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 SpeakerIconButton(
                     onClick = onSpeak,
                     contentDescription = "Listen to word of the day",
-                    tint = SaffronSecondary
+                    tint = MaterialTheme.colorScheme.secondary
                 )
             }
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = wordOfDay.word,
                 fontFamily = EditorialSerif,
                 fontSize = 36.sp,
                 lineHeight = 40.sp,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
+                letterSpacing = (-0.3).sp,
+                color = MaterialTheme.colorScheme.onSurface
             )
-            GujaratiText(
-                text = "${wordOfDay.gujarati}  ·  ${wordOfDay.pronunciation}",
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium,
-                fontSize = 14.5.sp
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                GujaratiText(
+                    text = wordOfDay.gujarati,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                )
+                Box(
+                    modifier = Modifier
+                        .size(3.dp)
+                        .clip(CircleShape)
+                        .background(YatraColors.borderStrong)
+                )
+                Text(
+                    text = "/${wordOfDay.pronunciation}/",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Spacer(Modifier.height(6.dp))
-            HorizontalDivider(color = SaffronSecondary.copy(alpha = 0.22f))
+            HorizontalDivider(color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.20f))
             Spacer(Modifier.height(6.dp))
             Text(
                 text = "“${wordOfDay.exampleEn}”",
@@ -958,12 +1083,12 @@ private fun WordOfTheDayFeature(
                 fontSize = 15.sp,
                 lineHeight = 23.sp,
                 fontStyle = FontStyle.Italic,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
+                color = MaterialTheme.colorScheme.onSurface
             )
             GujaratiText(
                 wordOfDay.exampleGu,
                 fontSize = 12.5.sp,
-                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -984,16 +1109,55 @@ private fun WeeklyProgressPanel(
         shadowElevation = 0.dp,
         modifier = modifier
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp)
+        ) {
             SectionHeader(
                 title = "This week",
-                subtitleGu = "$weeklyXpTotal XP · $weeklyActiveDays of 7 active days",
+                eyebrow = "Weekly log",
                 actionLabel = "Details",
                 onAction = onOpenAnalytics
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                WeeklyMetric(value = "$weeklyXpTotal", label = "XP earned", modifier = Modifier.weight(1f))
+                WeeklyMetric(value = "$weeklyActiveDays/7", label = "Active days", modifier = Modifier.weight(1f))
+                WeeklyMetric(
+                    value = if (weeklyActiveDays > 0) "${weeklyXpTotal / weeklyActiveDays}" else "0",
+                    label = "Avg / active day",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(Modifier.height(14.dp))
             WeeklyXpChart(dayData = weeklyData)
         }
+    }
+}
+
+@Composable
+private fun WeeklyMetric(value: String, label: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(
+            text = value,
+            fontFamily = EditorialSerif,
+            fontSize = 25.sp,
+            lineHeight = 28.sp,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            fontSize = 9.sp,
+            letterSpacing = 0.8.sp,
+            color = YatraColors.onSurfaceMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -1016,13 +1180,14 @@ private fun QuickActionCell(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .clickable(onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(vertical = 15.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Icon(
             imageVector = icon,
@@ -1041,7 +1206,8 @@ private fun QuickActionCell(
         Text(
             subtitle,
             style = MaterialTheme.typography.labelSmall,
-            fontSize = 10.5.sp,
+            fontSize = 9.5.sp,
+            letterSpacing = 0.4.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

@@ -47,7 +47,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -69,11 +68,13 @@ import com.example.ui.components.GujaratiText
 import com.example.ui.components.StaggeredEntrance
 import com.example.ui.components.StreakLogoMood
 import com.example.ui.components.YatraAtmosphericBackground
+import com.example.ui.components.YatraEyebrow
+import com.example.ui.components.YatraNoticeBanner
+import com.example.ui.components.YatraRouteRule
 import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.EditorialSerif
-import com.example.ui.theme.SaffronSecondary
-import com.example.ui.theme.TealPrimary
 import com.example.ui.theme.YatraColors
+import com.example.ui.theme.YatraEyebrowStyle
 import com.example.ui.theme.YatraLayout
 import com.example.ui.theme.YatraRadius
 import com.example.ui.theme.YatraSpacing
@@ -129,157 +130,56 @@ fun AuthScreen(
 
     YatraAtmosphericBackground {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val isWide = maxWidth >= 760.dp
+            val isWide = maxWidth >= 820.dp
 
             if (isWide) {
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
                         .padding(YatraSpacing.xl),
-                    horizontalArrangement = Arrangement.spacedBy(YatraSpacing.xl),
+                    horizontalArrangement = Arrangement.spacedBy(32.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    JournalCoverPanel(
+                        modifier = Modifier
+                            .weight(1.06f)
+                            .fillMaxHeight()
+                    )
                     Box(
                         modifier = Modifier
-                            .weight(1.05f)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(28.dp))
+                            .weight(0.94f)
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.Center
                     ) {
-                        EditorialHeroArtwork(modifier = Modifier.fillMaxSize())
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = listOf(
-                                            Color.Transparent,
-                                            Color(0xFF162F27).copy(alpha = 0.72f)
-                                        )
-                                    )
-                                )
-                        )
                         Column(
                             modifier = Modifier
-                                .fillMaxSize()
-                                .padding(YatraSpacing.xxl),
-                            verticalArrangement = Arrangement.SpaceBetween
+                                .widthIn(max = 460.dp)
+                                .verticalScroll(rememberScrollState())
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                AppLogoBadge(size = 44.dp, cornerRadius = 13.dp, mood = StreakLogoMood.HAPPY)
-                                Text(
-                                    text = "English Yatra",
-                                    fontFamily = EditorialSerif,
-                                    fontSize = 26.sp,
-                                    color = Color(0xFF1E3F35)
-                                )
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(
-                                    text = "GUJARATI  TO  ENGLISH",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    letterSpacing = 1.6.sp,
-                                    color = Color(0xFFF7F3EC).copy(alpha = 0.85f)
-                                )
-                                Text(
-                                    text = "A calm daily sanctuary for fluent English.",
-                                    fontFamily = EditorialSerif,
-                                    fontSize = 38.sp,
-                                    lineHeight = 42.sp,
-                                    color = Color(0xFFF7F3EC)
-                                )
-                                GujaratiText(
-                                    text = "અંગ્રેજી યાત્રા — શરૂઆતથી આત્મવિશ્વાસ સુધી",
-                                    color = Color(0xFFF7F3EC).copy(alpha = 0.88f),
-                                    fontSize = 15.sp
-                                )
-                            }
+                            AuthContentColumn(
+                                isLoading = isLoading,
+                                errorMsg = errorMsg,
+                                onSignIn = performSignIn
+                            )
                         }
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .weight(0.95f)
-                            .widthIn(max = 480.dp)
-                            .verticalScroll(rememberScrollState()),
-                        horizontalAlignment = Alignment.Start
-                    ) {
-                        AuthContentColumn(
-                            isLoading = isLoading,
-                            errorMsg = errorMsg,
-                            onSignIn = performSignIn
-                        )
                     }
                 }
             } else {
-                // Serene Full-Bleed Botanical Editorial Portrait Layout
+                // Frontispiece layout: pine "cover plate" above, paper colophon below.
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .verticalScroll(rememberScrollState())
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(330.dp)
-                    ) {
-                        EditorialHeroArtwork(modifier = Modifier.fillMaxSize())
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .statusBarsPadding()
-                                .align(Alignment.TopCenter)
-                                .padding(top = 24.dp, start = 24.dp, end = 24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            AppLogoBadge(
-                                size = 50.dp,
-                                cornerRadius = 15.dp,
-                                mood = StreakLogoMood.HAPPY
-                            )
-                            Text(
-                                text = "English Yatra",
-                                fontFamily = EditorialSerif,
-                                fontSize = 38.sp,
-                                lineHeight = 40.sp,
-                                color = Color(0xFF1E3F35),
-                                textAlign = TextAlign.Center
-                            )
-                            GujaratiText(
-                                text = "અંગ્રેજી યાત્રા",
-                                color = Color(0xFF1E3F35).copy(alpha = 0.78f),
-                                fontSize = 15.sp,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-
-                        // Soft curved warm ivory blend at bottom horizon
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(42.dp)
-                                .align(Alignment.BottomCenter)
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = listOf(
-                                            Color.Transparent,
-                                            MaterialTheme.colorScheme.background
-                                        )
-                                    )
-                                )
-                        )
-                    }
-
+                    CompactCoverPlate()
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .widthIn(max = YatraLayout.maxNarrowWidth)
-                            .padding(horizontal = 24.dp, vertical = 12.dp)
+                            .wrapContentWidthCompat()
+                            .padding(horizontal = 24.dp)
+                            .padding(top = 26.dp)
                             .navigationBarsPadding()
                     ) {
                         AuthContentColumn(
@@ -287,11 +187,213 @@ fun AuthScreen(
                             errorMsg = errorMsg,
                             onSignIn = performSignIn
                         )
-                        Spacer(Modifier.height(YatraSpacing.xl))
+                        Spacer(Modifier.height(28.dp))
                     }
                 }
             }
         }
+    }
+}
+
+/** Center the content column on compact screens while keeping the background full-bleed. */
+private fun Modifier.wrapContentWidthCompat(): Modifier = this.widthIn(max = YatraLayout.maxNarrowWidth).fillMaxWidth()
+
+@Composable
+private fun CompactCoverPlate() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(292.dp)
+            .background(YatraColors.heroSurface)
+    ) {
+        EditorialHeroArtwork(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.0f to YatraColors.heroSurface.copy(alpha = 0.86f),
+                            0.55f to YatraColors.heroSurface.copy(alpha = 0.62f),
+                            1.0f to YatraColors.heroSurface.copy(alpha = 0.92f)
+                        )
+                    )
+                )
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 26.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                AppLogoBadge(size = 42.dp, cornerRadius = 12.dp, mood = StreakLogoMood.HAPPY)
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        text = "English Yatra",
+                        fontFamily = EditorialSerif,
+                        fontSize = 23.sp,
+                        lineHeight = 26.sp,
+                        color = YatraColors.onHeroSurface
+                    )
+                    Text(
+                        text = "THE ALMANAC EDITION",
+                        style = YatraEyebrowStyle,
+                        fontSize = 9.5.sp,
+                        color = YatraColors.heroAccent
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "ગુજરાતીથી અંગ્રેજી સુધીની શાંત યાત્રા",
+                    fontFamily = EditorialSerif,
+                    fontSize = 28.sp,
+                    lineHeight = 34.sp,
+                    letterSpacing = (-0.2).sp,
+                    color = YatraColors.onHeroSurface
+                )
+                Text(
+                    text = "A quiet daily practice in reading, listening, speaking and everyday English.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = YatraColors.onHeroSurfaceMuted,
+                    maxLines = 2
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun JournalCoverPanel(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(YatraRadius.hero))
+            .background(YatraColors.heroSurface)
+    ) {
+        EditorialHeroArtwork(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(YatraRadius.hero))
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.0f to YatraColors.heroSurface.copy(alpha = 0.78f),
+                            0.42f to YatraColors.heroSurface.copy(alpha = 0.46f),
+                            1.0f to YatraColors.heroSurface.copy(alpha = 0.96f)
+                        )
+                    )
+                )
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(32.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                AppLogoBadge(size = 44.dp, cornerRadius = 13.dp, mood = StreakLogoMood.CALM)
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        text = "English Yatra",
+                        fontFamily = EditorialSerif,
+                        fontSize = 24.sp,
+                        lineHeight = 27.sp,
+                        color = YatraColors.onHeroSurface
+                    )
+                    Text(
+                        text = "THE ALMANAC EDITION · VOL. 01",
+                        style = YatraEyebrowStyle,
+                        fontSize = 9.5.sp,
+                        color = YatraColors.heroAccent
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(18.dp, 1.5.dp)
+                            .background(YatraColors.heroAccent)
+                    )
+                    Text(
+                        text = "GUJARATI  →  ENGLISH",
+                        style = MaterialTheme.typography.labelSmall,
+                        letterSpacing = 1.8.sp,
+                        color = YatraColors.heroAccent
+                    )
+                }
+                Text(
+                    text = "A calm daily sanctuary for fluent English.",
+                    fontFamily = EditorialSerif,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 44.sp,
+                    lineHeight = 47.sp,
+                    letterSpacing = (-0.5).sp,
+                    color = YatraColors.onHeroSurface
+                )
+                GujaratiText(
+                    text = "અંગ્રેજી યાત્રા — શરૂઆતથી આત્મવિશ્વાસ સુધી, દરરોજ થોડું થોડું.",
+                    color = YatraColors.onHeroSurfaceMuted,
+                    fontSize = 15.sp
+                )
+                Spacer(Modifier.height(2.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(YatraColors.onHeroSurface.copy(alpha = 0.16f))
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp)
+                ) {
+                    CoverMetric("48", "Guided lessons")
+                    CoverMetric("325+", "Bilingual words")
+                    CoverMetric("24×7", "AI Mitra")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CoverMetric(value: String, label: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = value,
+            fontFamily = EditorialSerif,
+            fontSize = 24.sp,
+            lineHeight = 27.sp,
+            color = YatraColors.onHeroSurface
+        )
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            fontSize = 9.5.sp,
+            letterSpacing = 1.sp,
+            color = YatraColors.onHeroSurfaceMuted
+        )
     }
 }
 
@@ -330,19 +432,15 @@ private fun AuthContentColumn(
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         StaggeredEntrance(index = 0) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "GUJARATI  →  ENGLISH",
-                    style = MaterialTheme.typography.labelSmall,
-                    letterSpacing = 1.4.sp,
-                    color = SaffronSecondary,
-                    fontWeight = FontWeight.SemiBold
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                YatraEyebrow("Begin the journey")
                 Text(
                     text = "Learn English gently, at your own pace.",
                     fontFamily = EditorialSerif,
-                    fontSize = 31.sp,
-                    lineHeight = 35.sp,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 32.sp,
+                    lineHeight = 36.sp,
+                    letterSpacing = (-0.35).sp,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 GujaratiText(
@@ -353,28 +451,32 @@ private fun AuthContentColumn(
             }
         }
 
-        // Open, cardless editorial feature list separated by whisper-soft linen rules
         StaggeredEntrance(index = 1) {
             Column(modifier = Modifier.fillMaxWidth()) {
+                YatraRouteRule(modifier = Modifier.padding(bottom = 2.dp))
                 AuthFeatureRow(
+                    index = "01",
                     icon = Icons.Outlined.Route,
                     title = "Guided Levels 0–5 Path",
                     subtitleGu = "48 પાઠ • સ્ટેપ-બાય-સ્ટેપ પ્રગતિ"
                 )
-                HorizontalDivider(color = YatraColors.hairlineBorder)
+                HorizontalDivider(color = YatraColors.hairlineBorder.copy(alpha = 0.8f))
                 AuthFeatureRow(
+                    index = "02",
                     icon = Icons.Outlined.MenuBook,
                     title = "325+ Bilingual Lexicon",
                     subtitleGu = "ગુજરાતી ઉચ્ચાર અને ફ્લેશકાર્ડ્સ"
                 )
-                HorizontalDivider(color = YatraColors.hairlineBorder)
+                HorizontalDivider(color = YatraColors.hairlineBorder.copy(alpha = 0.8f))
                 AuthFeatureRow(
+                    index = "03",
                     icon = Icons.Outlined.AutoAwesome,
                     title = "AI Mitra & Roleplay Studio",
                     subtitleGu = "વાતચીત, ફોટો અનુવાદ અને લેખન સહાય"
                 )
-                HorizontalDivider(color = YatraColors.hairlineBorder)
+                HorizontalDivider(color = YatraColors.hairlineBorder.copy(alpha = 0.8f))
                 AuthFeatureRow(
+                    index = "04",
                     icon = Icons.Outlined.GraphicEq,
                     title = "Calm Speaking Coach",
                     subtitleGu = "માઈક્રોફોન વડે ઉચ્ચાર અભ્યાસ"
@@ -383,20 +485,12 @@ private fun AuthContentColumn(
         }
 
         if (errorMsg != null) {
-            Surface(
-                shape = RoundedCornerShape(YatraRadius.button),
-                color = MaterialTheme.colorScheme.errorContainer,
-                border = BorderStroke(YatraStroke.hairline, MaterialTheme.colorScheme.error.copy(alpha = 0.28f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = errorMsg,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.padding(14.dp),
-                    textAlign = TextAlign.Center
-                )
-            }
+            YatraNoticeBanner(
+                title = "Couldn't sign you in",
+                message = errorMsg,
+                tone = com.example.ui.components.YatraBannerTone.DANGER,
+                icon = Icons.Outlined.VerifiedUser
+            )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
@@ -436,24 +530,30 @@ private fun AuthContentColumn(
                     } else {
                         Surface(
                             shape = CircleShape,
-                            color = Color(0xFFFFFDFA),
-                            modifier = Modifier.size(26.dp)
+                            color = YatraColors.onHeroSurface,
+                            modifier = Modifier.size(28.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
                                     text = "G",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
-                                    color = TealPrimary
+                                    color = YatraColors.heroSurface
                                 )
                             }
                         }
                         Spacer(Modifier.width(12.dp))
                         Text(
-                            text = "Continue with Google  ·  શરૂ કરો",
+                            text = "Continue with Google",
                             style = MaterialTheme.typography.labelLarge,
                             fontSize = 15.sp,
                             color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "· શરૂ કરો",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.74f)
                         )
                     }
                 }
@@ -474,7 +574,8 @@ private fun AuthContentColumn(
                 Text(
                     text = "Your progress syncs securely with Google",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
                 )
             }
         }
@@ -483,6 +584,7 @@ private fun AuthContentColumn(
 
 @Composable
 private fun AuthFeatureRow(
+    index: String,
     icon: ImageVector,
     title: String,
     subtitleGu: String
@@ -490,24 +592,23 @@ private fun AuthFeatureRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 12.dp),
+            .padding(vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(19.dp)
-            )
-        }
+        Text(
+            text = index,
+            fontFamily = EditorialSerif,
+            fontSize = 19.sp,
+            color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.width(26.dp)
+        )
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp)
+        )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 text = title,

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -65,6 +66,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -109,9 +111,12 @@ import com.example.ui.components.ErrorStateView
 import com.example.ui.components.LoadingStateView
 import com.example.ui.components.StreakLogoMood
 import com.example.ui.components.WhatsNewDialog
+import com.example.ui.components.YatraBottomNavBar
 import com.example.ui.components.YatraModalDialog
 import com.example.ui.components.YatraModalVariant
 import com.example.ui.components.YatraMotion
+import com.example.ui.components.YatraNavItem
+import com.example.ui.components.YatraNavRail
 import com.example.ui.components.rememberPrefersReducedMotion
 import com.example.ui.screens.AchievementsScreen
 import com.example.ui.screens.AdminPanelScreen
@@ -149,19 +154,12 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 
-private data class NavTab(
-    val id: String,
-    val label: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector
-)
-
 private val MAIN_TABS = listOf(
-    NavTab("home", "Home", Icons.Rounded.Home, Icons.Outlined.Home),
-    NavTab("learn", "Learn", Icons.Rounded.MenuBook, Icons.Outlined.MenuBook),
-    NavTab("vocab", "Vocab", Icons.Rounded.Translate, Icons.Outlined.Translate),
-    NavTab("tutor", "AI Tutor", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
-    NavTab("more", "More", Icons.Rounded.MoreHoriz, Icons.Outlined.MoreHoriz)
+    YatraNavItem("home", "Home", Icons.Rounded.Home, Icons.Outlined.Home),
+    YatraNavItem("learn", "Learn", Icons.Rounded.MenuBook, Icons.Outlined.MenuBook),
+    YatraNavItem("vocab", "Words", Icons.Rounded.Translate, Icons.Outlined.Translate),
+    YatraNavItem("tutor", "Tutor", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
+    YatraNavItem("more", "More", Icons.Rounded.MoreHoriz, Icons.Outlined.MoreHoriz)
 )
 
 class MainActivity : ComponentActivity() {
@@ -371,6 +369,19 @@ private fun AuthenticatedYatraApp(
     var activeRoute by remember { mutableStateOf<String?>(null) }
     var activeLesson by remember { mutableStateOf<Lesson?>(null) }
     var assessmentLevelFilter by remember { mutableStateOf<Int?>(null) }
+    val tabStateHolder = rememberSaveableStateHolder()
+
+    // Predictable back behaviour: lesson → route → home tab → system exit.
+    BackHandler(enabled = activeLesson != null || activeRoute != null || activeTab != "home") {
+        when {
+            activeLesson != null -> activeLesson = null
+            activeRoute != null -> {
+                assessmentLevelFilter = null
+                activeRoute = null
+            }
+            else -> activeTab = "home"
+        }
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(toastMessage) {
@@ -948,12 +959,15 @@ private fun AuthenticatedYatraApp(
                                                 val toIdx = MAIN_TABS.indexOfFirst { it.id == targetState }.coerceAtLeast(0)
                                                 val dir = if (toIdx >= fromIdx) 1 else -1
                                                 (fadeIn(tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase)) +
-                                                    slideInHorizontally(tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase)) { dir * (it / 24) }) togetherWith
-                                                    fadeOut(tween(YatraMotion.DurationFast))
+                                                    slideInHorizontally(tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase)) { dir * (it / 28) } +
+                                                    scaleIn(tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase), initialScale = 0.992f)) togetherWith
+                                                    (fadeOut(tween(YatraMotion.DurationFast)) +
+                                                        slideOutHorizontally(tween(YatraMotion.DurationFast)) { -dir * (it / 40) })
                                             }
                                         },
                                         label = "main_tab_transition"
                                     ) { currentTab ->
+                                        tabStateHolder.SaveableStateProvider(currentTab) {
                                         when (currentTab) {
                                             "home" -> HomeDashboardScreen(
                                                 profile = userProfile,
@@ -1001,58 +1015,32 @@ private fun AuthenticatedYatraApp(
                                                 onOpenRoute = openRoute
                                             )
                                         }
+                                        }
+                                    }
+                                }
+
+                                val navItems = remember(unreadNotificationsCount) {
+                                    MAIN_TABS.map { tab ->
+                                        if (tab.id == "more" && unreadNotificationsCount > 0) {
+                                            tab.copy(badgeCount = unreadNotificationsCount)
+                                        } else tab
                                     }
                                 }
 
                                 if (useRail) {
                                     Row(modifier = Modifier.fillMaxSize()) {
-                                        NavigationRail(
-                                            containerColor = MaterialTheme.colorScheme.surface,
+                                        YatraNavRail(
+                                            items = navItems,
+                                            selectedId = activeTab,
+                                            onSelect = { activeTab = it },
                                             header = {
-                                                Column(
-                                                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                                                    modifier = Modifier.padding(top = 12.dp, bottom = 8.dp)
-                                                ) {
-                                                    AppLogoBadge(
-                                                        size = 42.dp,
-                                                        cornerRadius = 13.dp,
-                                                        mood = StreakLogoMood.HAPPY
-                                                    )
-                                                    Spacer(Modifier.height(4.dp))
-                                                }
-                                            },
-                                            modifier = Modifier.windowInsetsPadding(WindowInsets(0))
-                                        ) {
-                                            MAIN_TABS.forEach { tab ->
-                                                val selected = activeTab == tab.id
-                                                NavigationRailItem(
-                                                    selected = selected,
-                                                    onClick = { activeTab = tab.id },
-                                                    icon = {
-                                                        Icon(
-                                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                            contentDescription = tab.label
-                                                        )
-                                                    },
-                                                    label = {
-                                                        Text(
-                                                            tab.label,
-                                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                                            style = MaterialTheme.typography.labelSmall
-                                                        )
-                                                    },
-                                                    colors = NavigationRailItemDefaults.colors(
-                                                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                                                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
-                                                    ),
-                                                    modifier = Modifier.testTag("nav_tab_${tab.id}")
+                                                AppLogoBadge(
+                                                    size = 42.dp,
+                                                    cornerRadius = 12.dp,
+                                                    mood = StreakLogoMood.HAPPY
                                                 )
                                             }
-                                        }
-                                        VerticalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f))
+                                        )
                                         Box(modifier = Modifier.weight(1f).fillMaxSize()) {
                                             tabContent()
                                         }
@@ -1060,43 +1048,13 @@ private fun AuthenticatedYatraApp(
                                 } else {
                                     Scaffold(
                                         contentWindowInsets = WindowInsets(0),
+                                        containerColor = MaterialTheme.colorScheme.background,
                                         bottomBar = {
-                                            Column {
-                                                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f))
-                                                NavigationBar(
-                                                    containerColor = MaterialTheme.colorScheme.background,
-                                                    tonalElevation = 0.dp
-                                                ) {
-                                                    MAIN_TABS.forEach { tab ->
-                                                        val selected = activeTab == tab.id
-                                                        NavigationBarItem(
-                                                            selected = selected,
-                                                            onClick = { activeTab = tab.id },
-                                                            icon = {
-                                                                Icon(
-                                                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                                    contentDescription = tab.label
-                                                                )
-                                                            },
-                                                            label = {
-                                                                Text(
-                                                                    tab.label,
-                                                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                                                    style = MaterialTheme.typography.labelSmall
-                                                                )
-                                                            },
-                                                            colors = NavigationBarItemDefaults.colors(
-                                                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
-                                                            ),
-                                                            modifier = Modifier.testTag("nav_tab_${tab.id}")
-                                                        )
-                                                    }
-                                                }
-                                            }
+                                            YatraBottomNavBar(
+                                                items = navItems,
+                                                selectedId = activeTab,
+                                                onSelect = { activeTab = it }
+                                            )
                                         }
                                     ) { innerPadding ->
                                         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {

@@ -48,8 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.ui.theme.FredokaDisplay
-import com.example.ui.theme.SaffronSecondary
+import com.example.ui.theme.EditorialSerif
 import com.example.ui.theme.YatraColors
 import com.example.ui.theme.YatraElevation
 import com.example.ui.theme.YatraLayout
@@ -109,7 +108,7 @@ fun YatraModalDialog(
         YatraModalVariant.SUCCESS -> YatraColors.success
         YatraModalVariant.ERROR -> YatraColors.destructive
         YatraModalVariant.LEARNING_TIP -> MaterialTheme.colorScheme.primary
-        YatraModalVariant.ACHIEVEMENT -> SaffronSecondary
+        YatraModalVariant.ACHIEVEMENT -> MaterialTheme.colorScheme.secondary
     }
     val emblemBg = when (variant) {
         YatraModalVariant.CONFIRMATION -> MaterialTheme.colorScheme.primaryContainer
@@ -144,12 +143,12 @@ fun YatraModalDialog(
         ) {
             Surface(
                 shape = RoundedCornerShape(YatraRadius.dialog),
-                color = MaterialTheme.colorScheme.surface,
+                color = YatraColors.elevatedSurface,
                 border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
                 shadowElevation = YatraElevation.modal,
                 modifier = modifier
                     .fillMaxWidth()
-                    .widthIn(max = 460.dp)
+                    .widthIn(max = 440.dp)
                     .graphicsLayer {
                         scaleX = scale.value
                         scaleY = scale.value
@@ -157,6 +156,14 @@ fun YatraModalDialog(
                     }
             ) {
                 Box(modifier = Modifier.fillMaxWidth()) {
+                    // Thin tonal signature rule across the top of the paper
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .background(accentColor.copy(alpha = 0.80f))
+                    )
                     if (dismissible) {
                         YatraCircularIconButton(
                             icon = Icons.Rounded.Close,
@@ -184,8 +191,8 @@ fun YatraModalDialog(
                         // Calm semantic icon container
                         Box(
                             modifier = Modifier
-                                .size(52.dp)
-                                .clip(RoundedCornerShape(16.dp))
+                                .size(54.dp)
+                                .clip(RoundedCornerShape(YatraRadius.chip))
                                 .background(emblemBg),
                             contentAlignment = Alignment.Center
                         ) {
@@ -210,10 +217,11 @@ fun YatraModalDialog(
 
                         Text(
                             text = title,
-                            fontFamily = FredokaDisplay,
+                            fontFamily = EditorialSerif,
                             fontWeight = FontWeight.Normal,
-                            fontSize = 27.sp,
+                            fontSize = 26.sp,
                             lineHeight = 31.sp,
+                            letterSpacing = (-0.2).sp,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         )

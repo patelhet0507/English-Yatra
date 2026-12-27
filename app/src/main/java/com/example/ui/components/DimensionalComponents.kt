@@ -57,11 +57,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.MutedSage
-import com.example.ui.theme.SaffronSecondary
-import com.example.ui.theme.SoftSageMist
-import com.example.ui.theme.TealPrimaryDark
-import com.example.ui.theme.XpGold
+import com.example.ui.theme.YatraColors
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
@@ -76,8 +72,8 @@ import kotlin.math.sin
 fun DimensionalTiltSurface(
     modifier: Modifier = Modifier,
     shape: RoundedCornerShape = RoundedCornerShape(26.dp),
-    containerColor: Color = TealPrimaryDark,
-    sheenColor: Color = Color(0xFFF7F3EC),
+    containerColor: Color = YatraColors.heroSurface,
+    sheenColor: Color = YatraColors.onHeroSurface,
     maxTiltDegrees: Float = 5.5f,
     elevation: Dp = 10.dp,
     onClick: (() -> Unit)? = null,
@@ -90,6 +86,8 @@ fun DimensionalTiltSurface(
     val rotY = remember { Animatable(0f) }
     val pressScale = remember { Animatable(1f) }
     var cardSize by remember { mutableStateOf(Size(1f, 1f)) }
+    val scrimColor = YatraColors.scrim
+    val darkTheme = YatraColors.isDark
 
     val tiltModifier = if (reducedMotion) {
         modifier
@@ -103,8 +101,8 @@ fun DimensionalTiltSurface(
                 cameraDistance = 14f * density
                 this.shape = shape
                 shadowElevation = (elevation.toPx() * (if (pressScale.value < 0.99f) 0.65f else 1f))
-                ambientShadowColor = Color(0xFF0E1D18).copy(alpha = 0.28f)
-                spotShadowColor = Color(0xFF0E1D18).copy(alpha = 0.34f)
+                ambientShadowColor = scrimColor.copy(alpha = if (darkTheme) 0.46f else 0.20f)
+                spotShadowColor = scrimColor.copy(alpha = if (darkTheme) 0.54f else 0.26f)
                 clip = true
             }
             .pointerInput(Unit) {
@@ -193,7 +191,7 @@ fun OpenJournal3D(
     coverColor: Color = Color(0xFF285043),
     coverDarkColor: Color = Color(0xFF18332B),
     pageColor: Color = Color(0xFFF7F3EC),
-    accentColor: Color = SaffronSecondary,
+    accentColor: Color = YatraColors.heroAccent,
     ambientTiltDegrees: Float = 0f
 ) {
     val density = LocalDensity.current.density
@@ -417,9 +415,11 @@ fun DimensionalTrophyMedallion(
     val rotX = remember { Animatable(0f) }
     val rotY = remember { Animatable(0f) }
 
-    val rimOuter = if (unlocked) Color(0xFF8C6226) else Color(0xFF8B8E88).copy(alpha = 0.4f)
-    val rimLight = if (unlocked) Color(0xFFE6C584) else Color(0xFFC5C8C2).copy(alpha = 0.5f)
-    val faceColor = if (unlocked) XpGold else MaterialTheme.colorScheme.surfaceVariant
+    val rimOuter = if (unlocked) YatraColors.gold.copy(alpha = 0.86f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+    val rimLight = if (unlocked) YatraColors.heroAccent else MaterialTheme.colorScheme.outline.copy(alpha = 0.8f)
+    val faceColor = if (unlocked) YatraColors.gold else MaterialTheme.colorScheme.surfaceVariant
+    val goldContainerColor = YatraColors.goldContainer
+    val goldColor = YatraColors.gold
 
     val interactiveMod = if (interactive && !reducedMotion) {
         modifier
@@ -480,8 +480,8 @@ fun DimensionalTrophyMedallion(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        if (unlocked) Color(0xFFF6E7C4) else faceColor,
-                        if (unlocked) Color(0xFFD5A95A) else faceColor.copy(alpha = 0.85f)
+                        if (unlocked) goldContainerColor else faceColor,
+                        if (unlocked) goldColor.copy(alpha = 0.9f) else faceColor.copy(alpha = 0.85f)
                     ),
                     center = Offset(this.size.width * (0.36f - rotY.value / 140f), this.size.height * (0.32f + rotX.value / 140f)),
                     radius = r * 1.15f
@@ -525,8 +525,15 @@ fun CelebrationParticleBurst(
         progress.animateTo(1f, tween(920, easing = FastOutSlowInEasing))
     }
 
-    val particles = remember(triggerKey) {
-        val palette = listOf(SaffronSecondary, MutedSage, XpGold, SoftSageMist, Color(0xFFE6C584))
+    val burstPalette = listOf(
+        MaterialTheme.colorScheme.secondary,
+        YatraColors.learningProgress,
+        YatraColors.gold,
+        MaterialTheme.colorScheme.primary,
+        YatraColors.heroAccent
+    )
+    val particles = remember(triggerKey, burstPalette) {
+        val palette = burstPalette
         List(22) { idx ->
             val angle = (idx / 22f) * (2f * PI.toFloat()) + ((idx % 3) * 0.16f)
             val dist = 0.34f + ((idx * 17) % 10) * 0.045f
@@ -568,8 +575,8 @@ fun ImmersiveAudioWaveform(
     audioLevel: Float = 0f,
     modifier: Modifier = Modifier,
     barCount: Int = 9,
-    activeColor: Color = SaffronSecondary,
-    idleColor: Color = MutedSage.copy(alpha = 0.45f),
+    activeColor: Color = MaterialTheme.colorScheme.secondary,
+    idleColor: Color = YatraColors.learningProgress.copy(alpha = 0.45f),
     maxHeight: Dp = 36.dp
 ) {
     val reducedMotion = rememberPrefersReducedMotion()

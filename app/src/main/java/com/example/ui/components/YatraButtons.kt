@@ -37,9 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.FredokaDisplay
-import com.example.ui.theme.SaffronSecondary
-import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.EditorialSerif
 import com.example.ui.theme.YatraColors
 import com.example.ui.theme.YatraElevation
 import com.example.ui.theme.YatraLayout
@@ -114,8 +112,8 @@ fun YatraAccentButton(
     trailingIcon: ImageVector? = null,
     height: Dp = YatraLayout.buttonHeightPrimary,
     fontSize: TextUnit = 15.sp,
-    containerColor: Color = SaffronSecondary,
-    contentColor: Color = Color.White,
+    containerColor: Color = MaterialTheme.colorScheme.secondary,
+    contentColor: Color = MaterialTheme.colorScheme.onSecondary,
     shape: Shape = RoundedCornerShape(YatraRadius.button),
     contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
 ) {
@@ -158,8 +156,8 @@ fun YatraSuccessButton(
         trailingIcon = trailingIcon,
         height = height,
         fontSize = fontSize,
-        containerColor = SuccessGreen,
-        contentColor = Color.White
+        containerColor = YatraColors.success,
+        contentColor = YatraColors.onSuccess
     )
 }
 
@@ -352,7 +350,7 @@ private fun YatraButtonContent(
         if (text.isNotBlank()) {
             Text(
                 text = text,
-                fontFamily = if (useDisplayFont) FredokaDisplay else MaterialTheme.typography.labelLarge.fontFamily,
+                fontFamily = if (useDisplayFont) EditorialSerif else MaterialTheme.typography.labelLarge.fontFamily,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.15.sp,
                 fontSize = fontSize,

@@ -3,8 +3,8 @@ package com.example.ui.theme
 import androidx.compose.ui.unit.dp
 
 /**
- * Calm, welcoming 4px/8px spacing rhythm, soft organic radii, whisper-subtle layering,
- * and balanced reading widths for English Yatra.
+ * "Almanac" layout language: an 4pt editorial spacing rhythm, composed radii
+ * (softened paper corners, never bubble-round), hairline borders and purposeful depth.
  */
 object YatraSpacing {
     val xxs = 4.dp
@@ -18,18 +18,22 @@ object YatraSpacing {
 }
 
 object YatraRadius {
-    val xs = 8.dp
-    val chip = 12.dp
+    val xs = 6.dp
+    val stamp = 8.dp
+    val chip = 10.dp
+    val field = 12.dp
     val button = 14.dp
-    val card = 20.dp
-    val hero = 24.dp
-    val dialog = 26.dp
+    val card = 18.dp
+    val hero = 22.dp
+    val dialog = 24.dp
+    val sheet = 24.dp
 }
 
 object YatraStroke {
     val hairline = 1.dp
     val emphasis = 1.5.dp
     val selected = 1.5.dp
+    val rule = 2.dp
 }
 
 object YatraElevation {
@@ -37,15 +41,24 @@ object YatraElevation {
     val subtle = 0.dp
     val card = 0.dp
     val raised = 2.dp
-    val modal = 10.dp
+    val hero = 8.dp
+    val modal = 12.dp
 }
 
 object YatraLayout {
     val maxNarrowWidth = 560.dp
     val maxContentWidth = 680.dp
     val maxWideWidth = 960.dp
+    val screenHorizontal = 20.dp
     val minTouchTarget = 48.dp
     val buttonHeightCompact = 48.dp
     val buttonHeightPrimary = 52.dp
     val buttonHeightHero = 56.dp
+}
+
+/** Signature content ratios used by editorial mastheads & heroes. */
+object YatraMotionTokens {
+    const val StaggerStepMs = 24L
+    const val MaxStaggerIndex = 4
+    const val HeroParallaxRange = 28f
 }

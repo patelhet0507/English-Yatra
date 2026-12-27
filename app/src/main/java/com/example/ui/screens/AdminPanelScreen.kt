@@ -2,15 +2,20 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,7 +25,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -33,17 +40,15 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Publish
 import androidx.compose.material.icons.rounded.RocketLaunch
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,14 +59,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
@@ -78,20 +87,27 @@ import com.example.data.model.ContentReport
 import com.example.data.model.CurriculumOverride
 import com.example.data.model.LeaderboardEntry
 import com.example.ui.components.GujaratiText
+import com.example.ui.components.SectionHeader
 import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
-import com.example.ui.components.YatraGhostButton
+import com.example.ui.components.YatraEyebrow
+import com.example.ui.components.YatraFilterChip
 import com.example.ui.components.YatraModalDialog
 import com.example.ui.components.YatraModalVariant
-import com.example.ui.components.YatraPillBadge
 import com.example.ui.components.YatraPrimaryButton
+import com.example.ui.components.YatraRouteRule
 import com.example.ui.components.YatraSecondaryButton
+import com.example.ui.components.YatraStamp
+import com.example.ui.components.YatraSwitchRow
+import com.example.ui.components.YatraTextField
 import com.example.ui.components.YatraTopBar
-import com.example.ui.theme.FredokaDisplay
-import com.example.ui.theme.SuccessContainer
-import com.example.ui.theme.SuccessGreen
-import com.example.ui.theme.TabularMetricStyle
+import com.example.ui.theme.EditorialSerif
+import com.example.ui.theme.YatraColors
+import com.example.ui.theme.YatraEyebrowStyle
 import com.example.ui.theme.YatraLayout
+import com.example.ui.theme.YatraRadius
+import com.example.ui.theme.YatraSpacing
+import com.example.ui.theme.YatraStroke
 
 private val AUDIENCE_OPTIONS = listOf(
     "all" to "All Registered Users",
@@ -127,6 +143,8 @@ private val TARGET_ROUTES = listOf(
     "leaderboard" to "Leaderboard",
     "circles" to "Study Circles"
 )
+
+private val AI_TONES = listOf("Encouraging & Warm", "Urgent Streak", "Gujarati Blend")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -171,56 +189,7 @@ fun AdminPanelScreen(
     BackHandler { onBack() }
 
     if (!isAdmin || !isCurrentUserAdmin()) {
-        YatraAtmosphericBackground {
-            Column(modifier = Modifier.fillMaxSize()) {
-                YatraTopBar(
-                    title = "Admin Studio",
-                    onBack = onBack,
-                    backTestTag = "admin_locked_back_button"
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    YatraCard(
-                        shape = RoundedCornerShape(24.dp),
-                        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
-                        borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.45f),
-                        contentPadding = PaddingValues(24.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 420.dp)
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                Icons.Rounded.Lock,
-                                contentDescription = "Locked",
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(40.dp)
-                            )
-                            Text(
-                                "Access Denied",
-                                fontFamily = FredokaDisplay,
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                            Text(
-                                "Admin Studio is strictly locked to the owner account ($ADMIN_EMAIL). Please sign in with that account to continue.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        AdminLockedScreen(onBack = onBack)
         return
     }
 
@@ -264,6 +233,7 @@ fun AdminPanelScreen(
     var updForce by remember(updateConfig?.forceUpdate) { mutableStateOf(updateConfig?.forceUpdate ?: false) }
 
     val openReports = remember(reports) { reports.filter { it.status == "open" } }
+    val learnersCount = maxOf(leaderboardCount, leaderboard.size)
 
     YatraAtmosphericBackground {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -275,60 +245,58 @@ fun AdminPanelScreen(
                 leadingIcon = Icons.Rounded.AdminPanelSettings
             )
 
-            // Section Tabs
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                val tabs = listOf("📣 Push Campaigns", "🚀 App Updates", "📚 Overrides", "🚩 Reports (${openReports.size})")
-                items(tabs.size) { idx ->
-                    FilterChip(
-                        selected = selectedTab == idx,
-                        onClick = { selectedTab = idx },
-                        label = { Text(tabs[idx], fontWeight = FontWeight.SemiBold) }
-                    )
-                }
-            }
+            AdminDeskTabs(
+                selectedTab = selectedTab,
+                openReports = openReports.size,
+                onSelect = { selectedTab = it }
+            )
 
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.TopCenter
+            ) {
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = YatraLayout.maxContentWidth),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    contentPadding = PaddingValues(
+                        horizontal = YatraLayout.screenHorizontal,
+                        vertical = YatraSpacing.md + 2.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(YatraSpacing.md)
                 ) {
-                    item {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            AdminStatTile("Learners", "${maxOf(leaderboardCount, leaderboard.size)}", Modifier.weight(1f))
-                            AdminStatTile("Campaigns", "${campaigns.size}", Modifier.weight(1f))
-                            AdminStatTile("Open Reports", "${openReports.size}", Modifier.weight(1f))
-                        }
+                    item(key = "admin_ledger") {
+                        AdminLedger(
+                            learners = learnersCount,
+                            campaigns = campaigns.size,
+                            openReports = openReports.size
+                        )
                     }
 
                     if (selectedTab == 0) {
                         // -------------------------------------------------------------
                         // TAB 0: PUSH NOTIFICATION STUDIO & FCM CENTER
                         // -------------------------------------------------------------
-                        item {
-                            YatraCard(modifier = Modifier.fillMaxWidth()) {
-                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Rounded.Campaign, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(
-                                            "Compose Push Notification",
-                                            fontFamily = FredokaDisplay,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
+                        item(key = "campaign_composer") {
+                            val scheme = MaterialTheme.colorScheme
+                            val canSendCampaign = notifTitle.isNotBlank() && notifMessage.isNotBlank()
+                            YatraCard(
+                                shape = RoundedCornerShape(YatraRadius.card),
+                                contentPadding = PaddingValues(horizontal = YatraSpacing.md, vertical = YatraSpacing.lg),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(YatraSpacing.md)) {
+                                    AdminCardHeader(
+                                        icon = Icons.Rounded.Campaign,
+                                        eyebrow = "Dispatch Desk",
+                                        title = "Compose Push Notification",
+                                        iconTint = scheme.secondary,
+                                        iconContainer = YatraColors.clayWash
+                                    )
                                     Text(
                                         text = "Broadcast live notifications to all or segmented learners' devices, or schedule drafts to send later.",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = scheme.onSurfaceVariant
                                     )
                                     YatraSecondaryButton(
                                         text = "Open Notification History & AI Coach",
@@ -339,151 +307,154 @@ fun AdminPanelScreen(
                                             .testTag("admin_open_notif_history_button")
                                     )
 
-                                    // AI Assistant Box
+                                    // AI Assistant panel
                                     Surface(
-                                        shape = RoundedCornerShape(16.dp),
-                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                        shape = RoundedCornerShape(YatraRadius.field),
+                                        color = YatraColors.sageWash,
+                                        border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                                Spacer(Modifier.width(6.dp))
-                                                Text("AI Notification Assistant", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                                            }
-                                            OutlinedTextField(
-                                                value = aiTopicInput,
-                                                onValueChange = { aiTopicInput = it },
-                                                label = { Text("What is this notification about?") },
-                                                placeholder = { Text("e.g. Weekend speaking challenge & 50 XP bonus") },
-                                                singleLine = true,
-                                                shape = RoundedCornerShape(12.dp),
-                                                modifier = Modifier.fillMaxWidth()
-                                            )
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
-                                                    listOf("Encouraging & Warm", "Urgent Streak", "Gujarati Blend").forEach { tone ->
-                                                        FilterChip(
-                                                            selected = aiTone == tone,
-                                                            onClick = { aiTone = tone },
-                                                            label = { Text(tone, fontSize = 11.sp) }
-                                                        )
-                                                    }
-                                                }
-                                                YatraSecondaryButton(
-                                                    text = "✨ Generate AI",
-                                                    onClick = {
-                                                        if (aiTopicInput.isNotBlank()) {
-                                                            onGenerateAiCampaign(aiTopicInput, aiTone, notifCategory) { t, m ->
-                                                                notifTitle = t
-                                                                notifMessage = m
-                                                            }
-                                                        }
-                                                    },
-                                                    height = 36.dp
+                                        Column(
+                                            modifier = Modifier.padding(YatraSpacing.sm + 2.dp),
+                                            verticalArrangement = Arrangement.spacedBy(YatraSpacing.sm)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.AutoAwesome,
+                                                    contentDescription = null,
+                                                    tint = scheme.primary,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Text(
+                                                    text = "AI Notification Assistant",
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = scheme.onSurface
                                                 )
                                             }
-                                        }
-                                    }
-
-                                    OutlinedTextField(
-                                        value = notifTitle,
-                                        onValueChange = { notifTitle = it },
-                                        label = { Text("Notification Title") },
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    OutlinedTextField(
-                                        value = notifMessage,
-                                        onValueChange = { notifMessage = it },
-                                        label = { Text("Notification Message Body") },
-                                        minLines = 2,
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    OutlinedTextField(
-                                        value = notifImageUrl,
-                                        onValueChange = { notifImageUrl = it },
-                                        label = { Text("Optional Banner / Image URL (HTTPS)") },
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-
-                                    Text("Notification Category", style = MaterialTheme.typography.labelLarge)
-                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        CATEGORY_OPTIONS.forEach { (key, label) ->
-                                            FilterChip(
-                                                selected = notifCategory == key,
-                                                onClick = { notifCategory = key },
-                                                label = { Text(label, fontSize = 12.sp) }
+                                            YatraTextField(
+                                                value = aiTopicInput,
+                                                onValueChange = { aiTopicInput = it },
+                                                label = "What is this notification about?",
+                                                placeholder = "e.g. Weekend speaking challenge & 50 XP bonus",
+                                                singleLine = true
+                                            )
+                                            AdminFormCaption("Suggested Tone")
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                AI_TONES.forEach { tone ->
+                                                    YatraFilterChip(
+                                                        text = tone,
+                                                        selected = aiTone == tone,
+                                                        onClick = { aiTone = tone }
+                                                    )
+                                                }
+                                            }
+                                            YatraSecondaryButton(
+                                                text = "Generate AI",
+                                                leadingIcon = Icons.Rounded.AutoAwesome,
+                                                enabled = aiTopicInput.isNotBlank(),
+                                                onClick = {
+                                                    if (aiTopicInput.isNotBlank()) {
+                                                        onGenerateAiCampaign(aiTopicInput, aiTone, notifCategory) { t, m ->
+                                                            notifTitle = t
+                                                            notifMessage = m
+                                                        }
+                                                    }
+                                                },
+                                                modifier = Modifier.fillMaxWidth()
                                             )
                                         }
                                     }
 
-                                    Text("Target Audience", style = MaterialTheme.typography.labelLarge)
-                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    HorizontalDivider(color = YatraColors.hairlineBorder)
+
+                                    YatraTextField(
+                                        value = notifTitle,
+                                        onValueChange = { notifTitle = it },
+                                        label = "Notification Title",
+                                        singleLine = true
+                                    )
+                                    YatraTextField(
+                                        value = notifMessage,
+                                        onValueChange = { notifMessage = it },
+                                        label = "Notification Message Body",
+                                        singleLine = false,
+                                        minLines = 2
+                                    )
+                                    YatraTextField(
+                                        value = notifImageUrl,
+                                        onValueChange = { notifImageUrl = it },
+                                        label = "Optional Banner / Image URL (HTTPS)",
+                                        singleLine = true
+                                    )
+
+                                    AdminFormCaption("Notification Category")
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        CATEGORY_OPTIONS.forEach { (key, label) ->
+                                            YatraFilterChip(
+                                                text = label,
+                                                selected = notifCategory == key,
+                                                onClick = { notifCategory = key }
+                                            )
+                                        }
+                                    }
+
+                                    AdminFormCaption("Target Audience")
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
                                         AUDIENCE_OPTIONS.forEach { (key, label) ->
-                                            FilterChip(
+                                            YatraFilterChip(
+                                                text = label,
                                                 selected = notifAudience == key,
-                                                onClick = { notifAudience = key },
-                                                label = { Text(label, fontSize = 12.sp) }
+                                                onClick = { notifAudience = key }
                                             )
                                         }
                                     }
 
                                     if (notifAudience == "custom_uid") {
-                                        OutlinedTextField(
+                                        YatraTextField(
                                             value = notifTargetUid,
                                             onValueChange = { notifTargetUid = it },
-                                            label = { Text("Target User Firebase UID") },
-                                            singleLine = true,
-                                            shape = RoundedCornerShape(14.dp),
-                                            modifier = Modifier.fillMaxWidth()
+                                            label = "Target User Firebase UID",
+                                            singleLine = true
                                         )
                                     }
 
-                                    Text("In-App Destination on Tap", style = MaterialTheme.typography.labelLarge)
-                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    AdminFormCaption("In-App Destination on Tap")
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
                                         TARGET_ROUTES.forEach { (route, label) ->
-                                            FilterChip(
+                                            YatraFilterChip(
+                                                text = label,
                                                 selected = notifRoute == route,
-                                                onClick = { notifRoute = route },
-                                                label = { Text(label, fontSize = 12.sp) }
+                                                onClick = { notifRoute = route }
                                             )
                                         }
                                     }
 
-                                    // Live Android Preview Card
-                                    Text("Android Notification Preview", style = MaterialTheme.typography.labelLarge)
-                                    Surface(
-                                        shape = RoundedCornerShape(16.dp),
-                                        color = MaterialTheme.colorScheme.surface,
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(38.dp)
-                                                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp)),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(Icons.Rounded.Campaign, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                            }
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                                    Text("English Yatra", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                                    Text("Just now", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                }
-                                                Text(notifTitle.ifBlank { "Notification Title" }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                                                Text(notifMessage.ifBlank { "Notification message body will appear here..." }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-                                            }
-                                        }
-                                    }
+                                    AdminFormCaption("Android Notification Preview")
+                                    AdminNotificationPreview(
+                                        title = notifTitle,
+                                        message = notifMessage
+                                    )
 
+<<<<<<< Updated upstream
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+=======
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+>>>>>>> Stashed changes
                                         YatraPrimaryButton(
                                             text = "Send Immediately",
                                             onClick = {
@@ -503,12 +474,16 @@ fun AdminPanelScreen(
                                                     }
                                                 }
                                             },
-                                            enabled = notifTitle.isNotBlank() && notifMessage.isNotBlank(),
+                                            enabled = canSendCampaign,
                                             leadingIcon = Icons.Rounded.Send,
+<<<<<<< Updated upstream
                                             height = YatraLayout.buttonHeightCompact,
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .testTag("admin_send_campaign_now_button")
+=======
+                                            modifier = Modifier.fillMaxWidth()
+>>>>>>> Stashed changes
                                         )
                                         YatraSecondaryButton(
                                             text = "Save as Draft / Scheduled",
@@ -525,29 +500,40 @@ fun AdminPanelScreen(
                                                     notifMessage = ""
                                                 }
                                             },
+<<<<<<< Updated upstream
                                             enabled = notifTitle.isNotBlank() && notifMessage.isNotBlank(),
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .testTag("admin_save_campaign_draft_button")
+=======
+                                            enabled = canSendCampaign,
+                                            modifier = Modifier.fillMaxWidth()
+>>>>>>> Stashed changes
                                         )
                                     }
                                 }
                             }
                         }
 
-                        item {
-                            Text(
-                                "Campaign History (${campaigns.size})",
-                                fontFamily = FredokaDisplay,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
+                        item(key = "campaign_history_header") {
+                            Column(verticalArrangement = Arrangement.spacedBy(YatraSpacing.xs)) {
+                                YatraRouteRule()
+                                SectionHeader(
+                                    title = "Campaign History (${campaigns.size})",
+                                    eyebrow = "Dispatch Archive"
+                                )
+                            }
                         }
                         if (campaigns.isEmpty()) {
-                            item {
-                                Text("No campaigns created yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            item(key = "campaign_history_empty") {
+                                AdminEmptyLedger(
+                                    icon = Icons.Rounded.Campaign,
+                                    title = "No campaigns created yet.",
+                                    subtitleGu = "હજી સુધી કોઈ કેમ્પેન બનાવ્યું નથી."
+                                )
                             }
                         } else {
+<<<<<<< Updated upstream
                             items(campaigns, key = { it.id }) { camp ->
                                 YatraCard(
                                     shape = RoundedCornerShape(18.dp),
@@ -575,12 +561,24 @@ fun AdminPanelScreen(
                                         }
                                     }
                                 }
+=======
+                            itemsIndexed(
+                                items = campaigns,
+                                key = { _, camp -> camp.id }
+                            ) { index, camp ->
+                                CampaignLedgerRow(
+                                    index = index,
+                                    campaign = camp,
+                                    onDelete = { onDeleteCampaign(camp.id) }
+                                )
+>>>>>>> Stashed changes
                             }
                         }
                     } else if (selectedTab == 1) {
                         // -------------------------------------------------------------
                         // TAB 1: APP CHECK DIAGNOSTICS & PUBLISH APP UPDATE
                         // -------------------------------------------------------------
+<<<<<<< Updated upstream
                         item {
                             val context = LocalContext.current
                             val clipboard = LocalClipboardManager.current
@@ -682,96 +680,123 @@ fun AdminPanelScreen(
                                     }
                                 }
                             }
+=======
+                        item(key = "app_check_card") {
+                            AppCheckCard()
+>>>>>>> Stashed changes
                         }
-                        item {
-                            YatraCard(modifier = Modifier.fillMaxWidth()) {
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Rounded.RocketLaunch, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(
-                                            "Publish App Update (Live)",
-                                            fontFamily = FredokaDisplay,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                    Text(
-                                        text = "Installed: v${AppUpdateManager.installedVersionName} (#${AppUpdateManager.installedVersionCode}) • Live cloud: " +
-                                            (updateConfig?.let { "v${it.latestVersionName} (#${it.latestVersionCode}, ${it.publishedBy.ifBlank { "Cloud" }})" } ?: "Checking GitHub Releases"),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+
+                        item(key = "publish_update_card") {
+                            val scheme = MaterialTheme.colorScheme
+                            YatraCard(
+                                shape = RoundedCornerShape(YatraRadius.card),
+                                contentPadding = PaddingValues(horizontal = YatraSpacing.md, vertical = YatraSpacing.lg),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(YatraSpacing.md)) {
+                                    AdminCardHeader(
+                                        icon = Icons.Rounded.RocketLaunch,
+                                        eyebrow = "Release Desk",
+                                        title = "Publish App Update (Live)",
+                                        iconTint = scheme.secondary,
+                                        iconContainer = YatraColors.clayWash
                                     )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        OutlinedTextField(
+
+                                    Surface(
+                                        shape = RoundedCornerShape(YatraRadius.field),
+                                        color = YatraColors.mutedSurface,
+                                        border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(horizontal = YatraSpacing.sm + 2.dp, vertical = YatraSpacing.sm),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            AdminFormCaption("Installed")
+                                            Text(
+                                                text = "v${AppUpdateManager.installedVersionName} (#${AppUpdateManager.installedVersionCode})",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = scheme.onSurface
+                                            )
+                                            Spacer(Modifier.height(4.dp))
+                                            AdminFormCaption("Live Cloud")
+                                            Text(
+                                                text = updateConfig?.let { "v${it.latestVersionName} (#${it.latestVersionCode}, ${it.publishedBy.ifBlank { "Cloud" }})" }
+                                                    ?: "Checking GitHub Releases",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = scheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(YatraSpacing.sm)
+                                    ) {
+                                        YatraTextField(
                                             value = updVersionName,
                                             onValueChange = { updVersionName = it },
-                                            label = { Text("Version Name") },
+                                            label = "Version Name",
                                             singleLine = true,
-                                            shape = RoundedCornerShape(14.dp),
                                             modifier = Modifier.weight(1f)
                                         )
-                                        OutlinedTextField(
+                                        YatraTextField(
                                             value = updVersionCode,
                                             onValueChange = { updVersionCode = it.filter(Char::isDigit) },
-                                            label = { Text("Build #") },
+                                            label = "Build #",
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                             singleLine = true,
-                                            shape = RoundedCornerShape(14.dp),
                                             modifier = Modifier.weight(0.8f)
                                         )
                                     }
-                                    OutlinedTextField(
+                                    YatraTextField(
                                         value = updTitle,
                                         onValueChange = { updTitle = it },
-                                        label = { Text("Update Headline (English)") },
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.fillMaxWidth()
+                                        label = "Update Headline (English)",
+                                        singleLine = true
                                     )
-                                    OutlinedTextField(
+                                    YatraTextField(
                                         value = updTitleGu,
                                         onValueChange = { updTitleGu = it },
-                                        label = { Text("Update Headline (ગુજરાતી)") },
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.fillMaxWidth()
+                                        label = "Update Headline (ગુજરાતી)",
+                                        singleLine = true
                                     )
-                                    OutlinedTextField(
+                                    YatraTextField(
                                         value = updNotesEn,
                                         onValueChange = { updNotesEn = it },
-                                        label = { Text("What's New (English)") },
-                                        minLines = 2,
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.fillMaxWidth()
+                                        label = "What's New (English)",
+                                        singleLine = false,
+                                        minLines = 2
                                     )
-                                    OutlinedTextField(
+                                    YatraTextField(
                                         value = updNotesGu,
                                         onValueChange = { updNotesGu = it },
-                                        label = { Text("નવા ફેરફારો (ગુજરાતી)") },
-                                        minLines = 2,
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.fillMaxWidth()
+                                        label = "નવા ફેરફારો (ગુજરાતી)",
+                                        singleLine = false,
+                                        minLines = 2
                                     )
-                                    OutlinedTextField(
+                                    YatraTextField(
                                         value = updUrl,
                                         onValueChange = { updUrl = it },
-                                        label = { Text("Public HTTPS APK / Release URL (Optional)") },
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.fillMaxWidth()
+                                        label = "Public HTTPS APK / Release URL (Optional)",
+                                        singleLine = true
                                     )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
+
+                                    Surface(
+                                        shape = RoundedCornerShape(YatraRadius.field),
+                                        color = YatraColors.mutedSurface,
+                                        border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                                        modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text("Required Update Prompt", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                            Text("Hide \"Maybe Later\" when build number is higher", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                        Switch(checked = updForce, onCheckedChange = { updForce = it })
+                                        YatraSwitchRow(
+                                            title = "Required Update Prompt",
+                                            subtitle = "Hide \"Maybe Later\" when build number is higher",
+                                            checked = updForce,
+                                            onCheckedChange = { updForce = it },
+                                            modifier = Modifier.padding(horizontal = YatraSpacing.sm, vertical = 4.dp)
+                                        )
                                     }
+
                                     YatraPrimaryButton(
                                         text = "Publish App Update Live",
                                         onClick = {
@@ -803,64 +828,72 @@ fun AdminPanelScreen(
                         // -------------------------------------------------------------
                         // TAB 2: CURRICULUM OVERRIDES
                         // -------------------------------------------------------------
-                        item {
-                            YatraCard(modifier = Modifier.fillMaxWidth()) {
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text(
-                                        "Publish Curriculum Update",
-                                        fontFamily = FredokaDisplay,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                        item(key = "override_composer") {
+                            val scheme = MaterialTheme.colorScheme
+                            YatraCard(
+                                shape = RoundedCornerShape(YatraRadius.card),
+                                contentPadding = PaddingValues(horizontal = YatraSpacing.md, vertical = YatraSpacing.lg),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(YatraSpacing.md)) {
+                                    AdminCardHeader(
+                                        icon = Icons.Rounded.Publish,
+                                        eyebrow = "Curriculum Desk",
+                                        title = "Publish Curriculum Update",
+                                        iconTint = scheme.primary,
+                                        iconContainer = scheme.primaryContainer
                                     )
-                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    AdminFormCaption("Override Kind")
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
                                         listOf("announcement", "lesson", "vocab").forEach { option ->
-                                            FilterChip(
+                                            YatraFilterChip(
+                                                text = option.replaceFirstChar { it.uppercase() },
                                                 selected = kind == option,
-                                                onClick = { kind = option },
-                                                label = { Text(option.replaceFirstChar { it.uppercase() }) }
+                                                onClick = { kind = option }
                                             )
                                         }
                                     }
-                                    OutlinedTextField(
+                                    YatraTextField(
                                         value = title,
                                         onValueChange = { title = it },
-                                        label = { Text("English Title") },
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.fillMaxWidth()
+                                        label = "English Title",
+                                        singleLine = true
                                     )
-                                    OutlinedTextField(
+                                    YatraTextField(
                                         value = titleGu,
                                         onValueChange = { titleGu = it },
-                                        label = { Text("Gujarati Title (ગુજરાતી શીર્ષક)") },
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.fillMaxWidth()
+                                        label = "Gujarati Title (ગુજરાતી શીર્ષક)",
+                                        singleLine = true
                                     )
-                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    AdminFormCaption("Target Level")
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
                                         (0..5).forEach { lvl ->
-                                            FilterChip(
+                                            YatraFilterChip(
+                                                text = "L$lvl",
                                                 selected = levelIdx == lvl,
-                                                onClick = { levelIdx = lvl },
-                                                label = { Text("L$lvl") }
+                                                onClick = { levelIdx = lvl }
                                             )
                                         }
                                     }
-                                    OutlinedTextField(
+                                    YatraTextField(
                                         value = body,
                                         onValueChange = { body = it },
-                                        label = { Text("English Content") },
-                                        minLines = 2,
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.fillMaxWidth()
+                                        label = "English Content",
+                                        singleLine = false,
+                                        minLines = 2
                                     )
-                                    OutlinedTextField(
+                                    YatraTextField(
                                         value = bodyGu,
                                         onValueChange = { bodyGu = it },
-                                        label = { Text("Gujarati Content") },
-                                        minLines = 2,
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.fillMaxWidth()
+                                        label = "Gujarati Content",
+                                        singleLine = false,
+                                        minLines = 2
                                     )
                                     YatraPrimaryButton(
                                         text = "Publish to All Learners",
@@ -880,84 +913,66 @@ fun AdminPanelScreen(
                             }
                         }
 
-                        item {
-                            Text(
-                                "Published Updates (${overrides.size})",
-                                fontFamily = FredokaDisplay,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
+                        item(key = "override_ledger_header") {
+                            Column(verticalArrangement = Arrangement.spacedBy(YatraSpacing.xs)) {
+                                YatraRouteRule()
+                                SectionHeader(
+                                    title = "Published Updates (${overrides.size})",
+                                    eyebrow = "Override Ledger"
+                                )
+                            }
                         }
                         if (overrides.isEmpty()) {
-                            item {
-                                Text("No overrides published yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            item(key = "override_ledger_empty") {
+                                AdminEmptyLedger(
+                                    icon = Icons.Rounded.Publish,
+                                    title = "No overrides published yet.",
+                                    subtitleGu = "હજી સુધી કોઈ અપડેટ પ્રકાશિત થયું નથી."
+                                )
                             }
                         } else {
-                            items(overrides, key = { it.id.ifBlank { it.title } }) { ov ->
-                                YatraCard(
-                                    shape = RoundedCornerShape(18.dp),
-                                    contentPadding = PaddingValues(14.dp),
-                                    shadowElevation = 0.dp,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                            Text("${ov.kind.uppercase()} • Level ${ov.levelIndex}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                                            Text(ov.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                            if (ov.gujaratiTitle.isNotBlank()) {
-                                                GujaratiText(ov.gujaratiTitle, fontSize = 12.sp)
-                                            }
-                                            Text(ov.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                        IconButton(onClick = { onDeleteOverride(ov.id) }) {
-                                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete update", tint = MaterialTheme.colorScheme.error)
-                                        }
-                                    }
-                                }
+                            itemsIndexed(
+                                items = overrides,
+                                key = { _, ov -> ov.id.ifBlank { ov.title } }
+                            ) { index, ov ->
+                                OverrideLedgerRow(
+                                    index = index,
+                                    overrideItem = ov,
+                                    onDelete = { onDeleteOverride(ov.id) }
+                                )
                             }
                         }
                     } else {
                         // -------------------------------------------------------------
                         // TAB 3: CONTENT REPORTS
                         // -------------------------------------------------------------
-                        item {
-                            Text(
-                                "Content Reports (${reports.size})",
-                                fontFamily = FredokaDisplay,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
+                        item(key = "reports_header") {
+                            Column(verticalArrangement = Arrangement.spacedBy(YatraSpacing.xs)) {
+                                YatraRouteRule()
+                                SectionHeader(
+                                    title = "Content Reports (${reports.size})",
+                                    eyebrow = "Review Queue"
+                                )
+                            }
                         }
                         if (reports.isEmpty()) {
-                            item {
-                                Text("No reports submitted.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            item(key = "reports_empty") {
+                                AdminEmptyLedger(
+                                    icon = Icons.Rounded.VerifiedUser,
+                                    title = "No reports submitted.",
+                                    subtitleGu = "કોઈ રિપોર્ટ સબમિટ થયો નથી."
+                                )
                             }
                         } else {
-                            items(reports, key = { it.id.ifBlank { "${it.reporterId}_${it.reason}" } }) { rep ->
-                                val resolved = rep.status == "resolved"
-                                YatraCard(
-                                    shape = RoundedCornerShape(18.dp),
-                                    containerColor = if (resolved) SuccessContainer else MaterialTheme.colorScheme.surface,
-                                    borderColor = if (resolved) SuccessGreen.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.72f),
-                                    contentPadding = PaddingValues(14.dp),
-                                    shadowElevation = 0.dp,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                            Text("${rep.contentType} • ${rep.contentId}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                                            Text(rep.reason, style = MaterialTheme.typography.bodyMedium)
-                                        }
-                                        if (resolved) {
-                                            Icon(Icons.Rounded.CheckCircle, contentDescription = "Resolved", tint = SuccessGreen, modifier = Modifier.size(22.dp))
-                                        } else {
-                                            YatraSecondaryButton(
-                                                text = "Resolve",
-                                                onClick = { onResolveReport(rep.id) }
-                                            )
-                                        }
-                                    }
-                                }
+                            itemsIndexed(
+                                items = reports,
+                                key = { _, rep -> rep.id.ifBlank { "${rep.reporterId}_${rep.reason}" } }
+                            ) { index, rep ->
+                                ReportQueueRow(
+                                    index = index,
+                                    report = rep,
+                                    onResolve = { onResolveReport(rep.id) }
+                                )
                             }
                         }
                     }
@@ -988,26 +1003,872 @@ fun AdminPanelScreen(
             },
             dismissText = "Cancel"
         ) {
-            Text("You are about to broadcast this push notification to all registered learners on English Yatra. This action will trigger FCM dispatch immediately.", style = MaterialTheme.typography.bodyMedium)
+            Column(verticalArrangement = Arrangement.spacedBy(YatraSpacing.sm)) {
+                Text(
+                    text = "You are about to broadcast this push notification to all registered learners on English Yatra. This action will trigger FCM dispatch immediately.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Surface(
+                    shape = RoundedCornerShape(YatraRadius.field),
+                    color = YatraColors.mutedSurface,
+                    border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(YatraSpacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        YatraEyebrow(text = "Broadcast Preview")
+                        Text(
+                            text = notifTitle.ifBlank { "Notification Title" },
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = notifMessage.ifBlank { "Notification message body will appear here..." },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// EDITORIAL SHELL
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun AdminLockedScreen(onBack: () -> Unit) {
+    YatraAtmosphericBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            YatraTopBar(
+                title = "Admin Studio",
+                onBack = onBack,
+                backTestTag = "admin_locked_back_button"
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = YatraLayout.screenHorizontal, vertical = YatraSpacing.xxl),
+                contentAlignment = Alignment.Center
+            ) {
+                YatraCard(
+                    shape = RoundedCornerShape(YatraRadius.hero),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    borderColor = YatraColors.hairlineBorder,
+                    contentPadding = PaddingValues(YatraSpacing.xl),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 420.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(YatraSpacing.sm)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(58.dp)
+                                .clip(RoundedCornerShape(YatraRadius.card))
+                                .background(YatraColors.destructiveContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Lock,
+                                contentDescription = "Locked",
+                                tint = YatraColors.destructive,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                        YatraStamp(
+                            text = "Restricted Ledger",
+                            containerColor = YatraColors.mutedSurface,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            borderColor = YatraColors.hairlineBorder
+                        )
+                        Text(
+                            text = "Access Denied",
+                            fontFamily = EditorialSerif,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 26.sp,
+                            lineHeight = 31.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Admin Studio is strictly locked to the owner account ($ADMIN_EMAIL). Please sign in with that account to continue.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class AdminDeskTab(
+    val label: String,
+    val count: Int? = null
+)
+
+@Composable
+private fun AdminDeskTabs(
+    selectedTab: Int,
+    openReports: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    val tabs = listOf(
+        AdminDeskTab(label = "Push Campaigns"),
+        AdminDeskTab(label = "App Updates"),
+        AdminDeskTab(label = "Overrides"),
+        AdminDeskTab(label = "Reports", count = openReports)
+    )
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(scheme.background)
+    ) {
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectableGroup(),
+            contentPadding = PaddingValues(horizontal = YatraLayout.screenHorizontal),
+            horizontalArrangement = Arrangement.spacedBy(YatraSpacing.lg)
+        ) {
+            itemsIndexed(tabs) { index, tab ->
+                val selected = selectedTab == index
+                val interaction = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .height(52.dp)
+                        .selectable(
+                            selected = selected,
+                            interactionSource = interaction,
+                            indication = LocalIndication.current,
+                            role = Role.Tab,
+                            onClick = { onSelect(index) }
+                        )
+                ) {
+                    Row(
+                        modifier = Modifier.align(Alignment.CenterStart),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "0${index + 1}",
+                            style = MaterialTheme.typography.labelSmall,
+                            letterSpacing = 0.8.sp,
+                            color = if (selected) scheme.primary else YatraColors.onSurfaceMuted
+                        )
+                        Text(
+                            text = tab.label,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (tab.count != null) {
+                            YatraStamp(
+                                text = tab.count.toString(),
+                                containerColor = if (tab.count > 0) YatraColors.warningContainer else YatraColors.mutedSurface,
+                                contentColor = if (tab.count > 0) YatraColors.onWarningContainer else scheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .height(2.dp)
+                            .background(if (selected) scheme.primary else Color.Transparent)
+                    )
+                }
+            }
+        }
+        HorizontalDivider(color = YatraColors.hairlineBorder)
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// OFFICE LEDGER
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun AdminLedger(
+    learners: Int,
+    campaigns: Int,
+    openReports: Int,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(YatraRadius.card)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(scheme.surface)
+            .border(YatraStroke.hairline, YatraColors.hairlineBorder, shape)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = YatraSpacing.md, end = YatraSpacing.sm, top = YatraSpacing.sm, bottom = YatraSpacing.xs + 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(YatraSpacing.xs)
+        ) {
+            YatraEyebrow(
+                text = "The Editor's Desk",
+                modifier = Modifier.weight(1f)
+            )
+            YatraStamp(
+                text = "Office Ledger",
+                containerColor = YatraColors.sageWash,
+                contentColor = scheme.primary
+            )
+        }
+        HorizontalDivider(color = YatraColors.hairlineBorder)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+        ) {
+            AdminLedgerMetric(
+                value = learners.toString(),
+                label = "Learners",
+                modifier = Modifier.weight(1f)
+            )
+            VerticalDivider(
+                color = YatraColors.hairlineBorder,
+                modifier = Modifier.fillMaxHeight()
+            )
+            AdminLedgerMetric(
+                value = campaigns.toString(),
+                label = "Campaigns",
+                modifier = Modifier.weight(1f)
+            )
+            VerticalDivider(
+                color = YatraColors.hairlineBorder,
+                modifier = Modifier.fillMaxHeight()
+            )
+            AdminLedgerMetric(
+                value = openReports.toString(),
+                label = "Open Reports",
+                valueColor = if (openReports > 0) YatraColors.destructive else scheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
 
 @Composable
-private fun AdminStatTile(label: String, value: String, modifier: Modifier = Modifier) {
-    YatraCard(
-        shape = RoundedCornerShape(18.dp),
-        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-        contentPadding = PaddingValues(12.dp),
+private fun AdminLedgerMetric(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+    valueColor: Color = MaterialTheme.colorScheme.onSurface
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 10.dp, vertical = YatraSpacing.sm + 2.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = value,
+            fontFamily = EditorialSerif,
+            fontWeight = FontWeight.Normal,
+            fontSize = 28.sp,
+            lineHeight = 30.sp,
+            color = valueColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = label.uppercase(),
+            style = YatraEyebrowStyle.copy(fontSize = 10.sp, lineHeight = 13.sp, letterSpacing = 0.8.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SHARED EDITORIAL FORM PIECES
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun AdminCardHeader(
+    icon: ImageVector,
+    eyebrow: String,
+    title: String,
+    iconTint: Color,
+    iconContainer: Color,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(YatraSpacing.sm)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(RoundedCornerShape(YatraRadius.chip))
+                .background(iconContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            YatraEyebrow(text = eyebrow)
+            Text(
+                text = title,
+                fontFamily = EditorialSerif,
+                fontWeight = FontWeight.Normal,
+                fontSize = 23.sp,
+                lineHeight = 27.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun AdminFormCaption(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text.uppercase(),
+        style = YatraEyebrowStyle,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
+    )
+}
+
+@Composable
+private fun AdminNotificationPreview(
+    title: String,
+    message: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(YatraRadius.field),
+        color = YatraColors.heroSurface,
+        border = BorderStroke(YatraStroke.hairline, YatraColors.heroAccent.copy(alpha = 0.28f)),
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.padding(YatraSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(YatraSpacing.xs + 2.dp)
         ) {
-            Text(value, style = TabularMetricStyle, fontSize = 22.sp)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(YatraSpacing.xs)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(RoundedCornerShape(YatraRadius.xs))
+                        .background(YatraColors.heroAccent.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Campaign,
+                        contentDescription = null,
+                        tint = YatraColors.heroAccent,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Text(
+                    text = "ENGLISH YATRA",
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.1.sp,
+                    color = YatraColors.heroAccent
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = "Just now",
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 0.4.sp,
+                    color = YatraColors.onHeroSurfaceMuted
+                )
+            }
+            Text(
+                text = title.ifBlank { "Notification Title" },
+                style = MaterialTheme.typography.titleSmall,
+                color = if (title.isBlank()) YatraColors.onHeroSurfaceMuted else YatraColors.onHeroSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = message.ifBlank { "Notification message body will appear here..." },
+                style = MaterialTheme.typography.bodySmall,
+                color = YatraColors.onHeroSurfaceMuted,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
         }
+    }
+}
+
+@Composable
+private fun AdminEmptyLedger(
+    icon: ImageVector,
+    title: String,
+    subtitleGu: String,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(YatraRadius.card)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(YatraColors.mutedSurface.copy(alpha = 0.55f))
+            .border(YatraStroke.hairline, YatraColors.hairlineBorder, shape)
+            .padding(horizontal = YatraSpacing.md, vertical = YatraSpacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(YatraSpacing.sm)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(YatraRadius.chip))
+                .background(scheme.surface),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = YatraColors.onSurfaceMuted,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = scheme.onSurface
+            )
+            GujaratiText(text = subtitleGu, fontSize = 12.5.sp)
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LEDGER ROWS & STATUS STAMPS
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun CampaignStatusStamp(
+    status: String,
+    modifier: Modifier = Modifier
+) {
+    val normalized = status.lowercase()
+    val container: Color
+    val content: Color
+    when (normalized) {
+        "sent", "published" -> {
+            container = YatraColors.successContainer
+            content = YatraColors.onSuccessContainer
+        }
+        "scheduled" -> {
+            container = YatraColors.warningContainer
+            content = YatraColors.onWarningContainer
+        }
+        "draft" -> {
+            container = YatraColors.mutedSurface
+            content = MaterialTheme.colorScheme.onSurfaceVariant
+        }
+        else -> {
+            container = MaterialTheme.colorScheme.surfaceVariant
+            content = MaterialTheme.colorScheme.onSurfaceVariant
+        }
+    }
+    YatraStamp(
+        text = status.uppercase(),
+        containerColor = container,
+        contentColor = content,
+        borderColor = YatraColors.hairlineBorder,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun AppCheckCard(modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    var debugToken by remember { mutableStateOf<String?>(null) }
+    var copiedToken by remember { mutableStateOf(false) }
+    val modeSummary = remember(context) { getAppCheckModeSummary(context) }
+
+    LaunchedEffect(Unit) {
+        if (BuildConfig.DEBUG) {
+            debugToken = ensureAndReadDebugAppCheckSecret(context)
+        }
+    }
+
+    YatraCard(
+        shape = RoundedCornerShape(YatraRadius.card),
+        contentPadding = PaddingValues(horizontal = YatraSpacing.md, vertical = YatraSpacing.lg),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(YatraSpacing.sm)) {
+            AdminCardHeader(
+                icon = Icons.Rounded.VerifiedUser,
+                eyebrow = "Release Integrity",
+                title = "App Check & Release Signing",
+                iconTint = scheme.primary,
+                iconContainer = scheme.primaryContainer
+            )
+            Text(
+                text = modeSummary,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant
+            )
+            if (BuildConfig.DEBUG) {
+                Surface(
+                    shape = RoundedCornerShape(YatraRadius.field),
+                    color = YatraColors.mutedSurface,
+                    border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(YatraSpacing.md),
+                        verticalArrangement = Arrangement.spacedBy(YatraSpacing.xs)
+                    ) {
+                        Text(
+                            text = "This device's App Check Debug Token:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onSurface
+                        )
+                        Text(
+                            text = debugToken ?: "Generating debug token...",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                                lineHeight = 17.sp
+                            ),
+                            color = if (debugToken.isNullOrBlank()) YatraColors.onSurfaceMuted else scheme.onSurface
+                        )
+                        if (!debugToken.isNullOrBlank()) {
+                            YatraSecondaryButton(
+                                text = if (copiedToken) "Copied! Paste in Firebase Console > App Check" else "Copy Debug Token",
+                                leadingIcon = Icons.Rounded.ContentCopy,
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(debugToken!!))
+                                    copiedToken = true
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(YatraRadius.field))
+                        .background(YatraColors.tealWash.copy(alpha = 0.65f))
+                        .padding(YatraSpacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(YatraSpacing.sm),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    YatraStamp(
+                        text = "Tip",
+                        containerColor = scheme.surface,
+                        contentColor = scheme.tertiary,
+                        borderColor = YatraColors.hairlineBorder
+                    )
+                    Text(
+                        text = "Add RELEASE_KEYSTORE_BASE64, STORE_PASSWORD & KEY_PASSWORD to GitHub Secrets so GitHub Releases build a Release APK (uses reCAPTCHA automatically with no debug tokens needed).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CampaignLedgerRow(
+    index: Int,
+    campaign: AdminNotificationCampaign,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = YatraSpacing.sm),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(YatraSpacing.sm)
+        ) {
+            Text(
+                text = (index + 1).toString().padStart(2, '0'),
+                fontFamily = EditorialSerif,
+                fontSize = 22.sp,
+                lineHeight = 24.sp,
+                color = YatraColors.onSurfaceMuted,
+                modifier = Modifier
+                    .width(30.dp)
+                    .padding(top = 3.dp)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CampaignStatusStamp(status = campaign.status)
+                    Text(
+                        text = campaign.category,
+                        style = MaterialTheme.typography.labelSmall,
+                        letterSpacing = 0.4.sp,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Text(
+                    text = campaign.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = scheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = campaign.message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "Audience: ${campaign.targetAudience} • Route: ${campaign.targetRoute}",
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 0.3.sp,
+                    color = YatraColors.onSurfaceMuted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.size(YatraLayout.minTouchTarget)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.DeleteOutline,
+                    contentDescription = "Delete campaign",
+                    tint = YatraColors.destructive,
+                    modifier = Modifier.size(21.dp)
+                )
+            }
+        }
+        HorizontalDivider(color = YatraColors.hairlineBorder)
+    }
+}
+
+@Composable
+private fun OverrideLedgerRow(
+    index: Int,
+    overrideItem: CurriculumOverride,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = YatraSpacing.sm),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(YatraSpacing.sm)
+        ) {
+            Text(
+                text = (index + 1).toString().padStart(2, '0'),
+                fontFamily = EditorialSerif,
+                fontSize = 22.sp,
+                lineHeight = 24.sp,
+                color = YatraColors.onSurfaceMuted,
+                modifier = Modifier
+                    .width(30.dp)
+                    .padding(top = 3.dp)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    YatraStamp(
+                        text = overrideItem.kind,
+                        containerColor = scheme.primaryContainer,
+                        contentColor = scheme.onPrimaryContainer
+                    )
+                    YatraStamp(
+                        text = "Level ${overrideItem.levelIndex}",
+                        containerColor = YatraColors.mutedSurface,
+                        contentColor = scheme.onSurfaceVariant,
+                        borderColor = YatraColors.hairlineBorder
+                    )
+                }
+                Text(
+                    text = overrideItem.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = scheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (overrideItem.gujaratiTitle.isNotBlank()) {
+                    GujaratiText(
+                        text = overrideItem.gujaratiTitle,
+                        fontSize = 12.5.sp,
+                        maxLines = 2
+                    )
+                }
+                Text(
+                    text = overrideItem.body,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.size(YatraLayout.minTouchTarget)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.DeleteOutline,
+                    contentDescription = "Delete update",
+                    tint = YatraColors.destructive,
+                    modifier = Modifier.size(21.dp)
+                )
+            }
+        }
+        HorizontalDivider(color = YatraColors.hairlineBorder)
+    }
+}
+
+@Composable
+private fun ReportQueueRow(
+    index: Int,
+    report: ContentReport,
+    onResolve: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    val resolved = report.status == "resolved"
+    Column(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = YatraSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(YatraSpacing.xs)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(YatraSpacing.sm)
+            ) {
+                Text(
+                    text = (index + 1).toString().padStart(2, '0'),
+                    fontFamily = EditorialSerif,
+                    fontSize = 22.sp,
+                    lineHeight = 24.sp,
+                    color = YatraColors.onSurfaceMuted,
+                    modifier = Modifier
+                        .width(30.dp)
+                        .padding(top = 3.dp)
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        YatraStamp(
+                            text = if (resolved) "Resolved" else "Open",
+                            containerColor = if (resolved) YatraColors.successContainer else YatraColors.warningContainer,
+                            contentColor = if (resolved) YatraColors.onSuccessContainer else YatraColors.onWarningContainer
+                        )
+                        Text(
+                            text = "${report.contentType} • ${report.contentId}",
+                            style = MaterialTheme.typography.labelSmall,
+                            letterSpacing = 0.4.sp,
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Text(
+                        text = report.reason,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurface,
+                        maxLines = 5,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (resolved) {
+                    Icon(
+                        imageVector = Icons.Rounded.CheckCircle,
+                        contentDescription = "Resolved",
+                        tint = YatraColors.success,
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .size(22.dp)
+                    )
+                }
+            }
+            if (!resolved) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 42.dp)
+                ) {
+                    YatraSecondaryButton(
+                        text = "Resolve",
+                        onClick = onResolve
+                    )
+                }
+            }
+        }
+        HorizontalDivider(color = YatraColors.hairlineBorder)
     }
 }

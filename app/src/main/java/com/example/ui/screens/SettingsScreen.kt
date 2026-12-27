@@ -8,17 +8,19 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -47,15 +49,14 @@ import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -68,7 +69,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.core.AppUpdateManager
@@ -76,6 +81,7 @@ import com.example.core.PushNotificationManager
 import com.example.core.ReminderManager
 import com.example.core.SmartNotifSettings
 import com.example.core.SmartNotificationScheduler
+import com.example.core.rememberTtsManager
 import com.example.data.model.AppUpdateConfig
 import com.example.data.model.UserProfile
 import com.example.ui.components.GujaratiText
@@ -83,15 +89,24 @@ import com.example.ui.components.UserAvatar
 import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraDestructiveButton
+import com.example.ui.components.YatraEyebrow
+import com.example.ui.components.YatraFilterChip
+import com.example.ui.components.YatraIconTile
 import com.example.ui.components.YatraModalDialog
 import com.example.ui.components.YatraModalVariant
-import com.example.ui.components.YatraPillBadge
 import com.example.ui.components.YatraPrimaryButton
+import com.example.ui.components.YatraRouteRule
 import com.example.ui.components.YatraSecondaryButton
+import com.example.ui.components.YatraStamp
+import com.example.ui.components.YatraTextField
 import com.example.ui.components.YatraTopBar
 import com.example.ui.components.tactilePressScale
-import com.example.ui.theme.FredokaDisplay
+import com.example.ui.theme.EditorialSerif
+import com.example.ui.theme.YatraColors
 import com.example.ui.theme.YatraLayout
+import com.example.ui.theme.YatraRadius
+import com.example.ui.theme.YatraSpacing
+import com.example.ui.theme.YatraStroke
 
 private val AVATAR_EMOJIS = listOf("🦚", "🦁", "🦉", "🌟", "🎓", "🚀", "📚", "🌼", "🐘", "🔥")
 private val DAILY_TARGETS = listOf(5, 10, 15, 20)
@@ -135,6 +150,7 @@ fun SettingsScreen(
 ) {
     BackHandler { onBack() }
     val context = LocalContext.current
+    val tts = rememberTtsManager()
 
     var name by remember(profile?.displayName) { mutableStateOf(profile?.displayName.orEmpty()) }
     var selectedEmoji by remember(profile?.avatarEmoji) { mutableStateOf(profile?.avatarEmoji ?: "🦚") }
@@ -304,6 +320,14 @@ fun SettingsScreen(
         }
     }
 
+    val planTier = profile?.subscriptionTier?.lowercase().orEmpty()
+    val isPaidPlan = planTier.isNotBlank() && planTier != "free"
+    val planLabel = when (planTier) {
+        "", "free" -> "Free plan"
+        "pro" -> "Pro plan"
+        else -> planTier.replaceFirstChar { it.uppercase() } + " plan"
+    }
+
     YatraAtmosphericBackground {
         Column(modifier = Modifier.fillMaxSize()) {
             YatraTopBar(
@@ -317,185 +341,234 @@ fun SettingsScreen(
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
                         .widthIn(max = YatraLayout.maxContentWidth)
+                        .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                        .padding(horizontal = YatraLayout.screenHorizontal, vertical = YatraSpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(YatraSpacing.section)
                 ) {
-                YatraCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(
-                            "Profile Photo & Name",
-                            fontFamily = FredokaDisplay,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            UserAvatar(
-                                photoUrl = profile?.photoUrl,
-                                emoji = selectedEmoji,
-                                frameId = profile?.equippedFrame ?: "classic",
-                                size = 68.dp,
-                                contentDescription = "Your Google account profile picture"
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    profile?.displayName?.ifBlank { "English Learner" } ?: "English Learner",
-                                    fontFamily = FredokaDisplay,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp
+                    // ── Cover: field profile ─────────────────────────────────
+                    YatraCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = YatraColors.elevatedSurface,
+                        borderColor = YatraColors.borderStrong,
+                        contentPadding = PaddingValues(18.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                UserAvatar(
+                                    photoUrl = profile?.photoUrl,
+                                    emoji = selectedEmoji,
+                                    frameId = profile?.equippedFrame ?: "classic",
+                                    size = 72.dp,
+                                    contentDescription = "Your Google account profile picture"
                                 )
-                                Text(
-                                    "Synced from your Google account",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                GujaratiText("નીચેનો ઇમોજી બેકઅપ અવતાર તરીકે વપરાશે", fontSize = 11.sp)
-                            }
-                        }
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(AVATAR_EMOJIS) { emoji ->
-                                val active = selectedEmoji == emoji
-                                val emojiInteraction = remember(emoji) { MutableInteractionSource() }
-                                Surface(
-                                    onClick = { selectedEmoji = emoji },
-                                    interactionSource = emojiInteraction,
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                    border = if (active) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .tactilePressScale(emojiInteraction, pressedScale = 0.92f)
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(emoji, fontSize = 24.sp)
+                                    YatraEyebrow("Profile Photo & Name")
+                                    Text(
+                                        text = profile?.displayName?.ifBlank { "English Learner" } ?: "English Learner",
+                                        fontFamily = EditorialSerif,
+                                        fontWeight = FontWeight.Normal,
+                                        fontSize = 26.sp,
+                                        lineHeight = 30.sp,
+                                        letterSpacing = (-0.25).sp,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    YatraStamp(
+                                        text = planLabel,
+                                        containerColor = if (isPaidPlan) YatraColors.goldContainer else YatraColors.mutedSurface,
+                                        contentColor = if (isPaidPlan) YatraColors.onGoldContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        borderColor = if (isPaidPlan) YatraColors.gold.copy(alpha = 0.35f) else YatraColors.hairlineBorder
+                                    )
+                                }
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "Synced from your Google account",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                if (!profile?.email.isNullOrBlank()) {
+                                    Text(
+                                        text = "Signed in as ${profile?.email}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = YatraColors.onSurfaceMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            ManualRule()
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = "Avatar backup emoji",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                GujaratiText(
+                                    text = "નીચેનો ઇમોજી બેકઅપ અવતાર તરીકે વપરાશે",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    items(AVATAR_EMOJIS) { emoji ->
+                                        val active = selectedEmoji == emoji
+                                        val emojiInteraction = remember(emoji) { MutableInteractionSource() }
+                                        Surface(
+                                            onClick = { selectedEmoji = emoji },
+                                            interactionSource = emojiInteraction,
+                                            shape = RoundedCornerShape(YatraRadius.chip),
+                                            color = if (active) MaterialTheme.colorScheme.primaryContainer else YatraColors.mutedSurface,
+                                            contentColor = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                                            border = BorderStroke(
+                                                width = if (active) YatraStroke.selected else YatraStroke.hairline,
+                                                color = if (active) MaterialTheme.colorScheme.primary else YatraColors.hairlineBorder
+                                            ),
+                                            shadowElevation = 0.dp,
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .semantics { this.selected = active }
+                                                .tactilePressScale(emojiInteraction, pressedScale = 0.92f)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text(emoji, fontSize = 22.sp)
+                                            }
+                                        }
                                     }
                                 }
                             }
-                        }
-                        OutlinedTextField(
-                            value = name,
-                            onValueChange = { name = it },
-                            label = { Text("Display Name") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("settings_name_input")
-                        )
-                        if (!profile?.email.isNullOrBlank()) {
-                            Text(
-                                text = "Signed in as ${profile?.email}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            ManualRule()
+                            YatraTextField(
+                                value = name,
+                                onValueChange = { name = it },
+                                label = "Display Name",
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("settings_name_input")
+                            )
+                            YatraPrimaryButton(
+                                text = "Save Profile",
+                                onClick = {
+                                    onSaveSettings(
+                                        name.trim().ifBlank { null },
+                                        selectedLang,
+                                        selectedTarget,
+                                        darkTheme,
+                                        soundEffects,
+                                        gujaratiHints,
+                                        selectedEmoji
+                                    )
+                                },
+                                leadingIcon = Icons.Rounded.Save,
+                                height = YatraLayout.buttonHeightCompact,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("settings_save_button")
                             )
                         }
-                        YatraPrimaryButton(
-                            text = "Save Profile",
-                            onClick = {
-                                onSaveSettings(
-                                    name.trim().ifBlank { null },
-                                    selectedLang,
-                                    selectedTarget,
-                                    darkTheme,
-                                    soundEffects,
-                                    gujaratiHints,
-                                    selectedEmoji
-                                )
-                            },
-                            leadingIcon = Icons.Rounded.Save,
-                            height = YatraLayout.buttonHeightCompact,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("settings_save_button")
-                        )
                     }
-                }
 
-                YatraCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(
-                            "Learning Preferences",
-                            fontFamily = FredokaDisplay,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text("Daily Target", style = MaterialTheme.typography.labelLarge)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            DAILY_TARGETS.forEach { mins ->
-                                FilterChip(
-                                    selected = selectedTarget == mins,
+                    // ── Chapter 01 · Learning Preferences ────────────────────
+                    ManualChapter(
+                        index = "01",
+                        title = "Learning Preferences",
+                        subtitleGu = "શીખવાની પસંદગીઓ"
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = "Daily Target",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                DAILY_TARGETS.forEach { mins ->
+                                    ChoiceChip(
+                                        text = "${mins}m",
+                                        selected = selectedTarget == mins,
+                                        onClick = {
+                                            selectedTarget = mins
+                                            onSaveSettings(null, null, mins, null, null, null, null)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        ManualRule()
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = "Instructional Language",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                ChoiceChip(
+                                    text = "ગુજરાતી + English",
+                                    selected = selectedLang == "gu",
                                     onClick = {
-                                        selectedTarget = mins
-                                        onSaveSettings(null, null, mins, null, null, null, null)
-                                    },
-                                    label = { Text("${mins}m") }
+                                        selectedLang = "gu"
+                                        onSaveSettings(null, "gu", null, null, null, null, null)
+                                    }
+                                )
+                                ChoiceChip(
+                                    text = "English Only",
+                                    selected = selectedLang == "en",
+                                    onClick = {
+                                        selectedLang = "en"
+                                        onSaveSettings(null, "en", null, null, null, null, null)
+                                    }
                                 )
                             }
                         }
-
-                        Text("Instructional Language", style = MaterialTheme.typography.labelLarge)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            FilterChip(
-                                selected = selectedLang == "gu",
-                                onClick = {
-                                    selectedLang = "gu"
-                                    onSaveSettings(null, "gu", null, null, null, null, null)
-                                },
-                                label = { Text("ગુજરાતી + English") }
+                        ManualRule()
+                        Column {
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.DarkMode,
+                                title = "Dark Theme",
+                                subtitle = "Easier on the eyes at night",
+                                checked = darkTheme,
+                                onCheckedChange = {
+                                    darkTheme = it
+                                    onSaveSettings(null, null, null, it, null, null, null)
+                                }
                             )
-                            FilterChip(
-                                selected = selectedLang == "en",
-                                onClick = {
-                                    selectedLang = "en"
-                                    onSaveSettings(null, "en", null, null, null, null, null)
-                                },
-                                label = { Text("English Only") }
+                            ManualRule()
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.Translate,
+                                title = "Gujarati Hints",
+                                subtitle = "Show Gujarati explanations in lessons",
+                                checked = gujaratiHints,
+                                onCheckedChange = {
+                                    gujaratiHints = it
+                                    onSaveSettings(null, null, null, null, null, it, null)
+                                }
+                            )
+                            ManualRule()
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.VolumeUp,
+                                title = "Sound Effects",
+                                subtitle = "Audio cues during practice",
+                                checked = soundEffects,
+                                onCheckedChange = {
+                                    soundEffects = it
+                                    onSaveSettings(null, null, null, null, it, null, null)
+                                }
                             )
                         }
-
-                        PreferenceSwitchRow(
-                            icon = Icons.Rounded.DarkMode,
-                            title = "Dark Theme",
-                            subtitle = "Easier on the eyes at night",
-                            checked = darkTheme,
-                            onCheckedChange = {
-                                darkTheme = it
-                                onSaveSettings(null, null, null, it, null, null, null)
-                            }
-                        )
-                        PreferenceSwitchRow(
-                            icon = Icons.Rounded.Translate,
-                            title = "Gujarati Hints",
-                            subtitle = "Show Gujarati explanations in lessons",
-                            checked = gujaratiHints,
-                            onCheckedChange = {
-                                gujaratiHints = it
-                                onSaveSettings(null, null, null, null, null, it, null)
-                            }
-                        )
-                        PreferenceSwitchRow(
-                            icon = Icons.Rounded.VolumeUp,
-                            title = "Sound Effects",
-                            subtitle = "Audio cues during practice",
-                            checked = soundEffects,
-                            onCheckedChange = {
-                                soundEffects = it
-                                onSaveSettings(null, null, null, null, it, null, null)
-                            }
-                        )
-                        val tts = com.example.core.rememberTtsManager()
                         YatraSecondaryButton(
                             text = if (tts.gujaratiVoiceAvailable) "Gujarati Voice Active • Voice Settings"
                             else "Install Natural Gujarati Voice (gu-IN)",
@@ -504,133 +577,350 @@ fun SettingsScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
-                }
 
-                YatraCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.TextFields, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(8.dp))
+                    // ── Chapter 02 · Readability, Font Size & Streak Alerts ──
+                    ManualChapter(
+                        index = "02",
+                        title = "Readability & Font Size",
+                        subtitleGu = "વાંચન સુલભતા અને ફોન્ટ સાઇઝ"
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
-                                "Readability & Font Size",
-                                fontFamily = FredokaDisplay,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                text = "Text Size",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
-                        }
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            listOf("normal" to "Standard", "large" to "Large", "xl" to "Extra Large").forEach { (id, label) ->
-                                FilterChip(
-                                    selected = fontScale == id,
-                                    onClick = {
-                                        fontScale = id
-                                        onUpdateFontScale(id)
-                                    },
-                                    label = { Text(label) }
-                                )
-                            }
-                        }
-
-                        PreferenceSwitchRow(
-                            icon = Icons.Rounded.NotificationsActive,
-                            title = "Streak-Saver Alerts",
-                            subtitle = "Daily nudge (${reminderHour}:00) + automatic alerts before midnight",
-                            checked = reminderEnabled,
-                            onCheckedChange = { enable ->
-                                if (enable) {
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                        !ReminderManager.hasNotificationPermission(context)
-                                    ) {
-                                        notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                    } else {
-                                        reminderEnabled = true
-                                        ReminderManager.scheduleDailyReminder(context, reminderHour, 0)
-                                        onUpdateReminder(true, reminderHour, 0)
-                                    }
-                                } else {
-                                    reminderEnabled = false
-                                    ReminderManager.cancelDailyReminder(context)
-                                    onUpdateReminder(false, reminderHour, 0)
-                                }
-                            }
-                        )
-
-                        AnimatedVisibility(visible = reminderEnabled) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = if (streakSafeToday) MaterialTheme.colorScheme.primaryContainer
-                                    else MaterialTheme.colorScheme.secondaryContainer,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    GujaratiText(
-                                        text = if (streakSafeToday) {
-                                            "✅ આજનો સ્ટ્રીક સુરક્ષિત છે! આજે ફરીથી નોટિફિકેશન નહીં આવે."
-                                        } else {
-                                            "⏳ આજે અભ્યાસ બાકી છે — સ્ટ્રીક બચાવવા 9 PM અને 11 PM એ એલર્ટ મળશે."
-                                        },
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = if (streakSafeToday) MaterialTheme.colorScheme.onPrimaryContainer
-                                        else MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.padding(10.dp)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf("normal" to "Standard", "large" to "Large", "xl" to "Extra Large").forEach { (id, label) ->
+                                    ChoiceChip(
+                                        text = label,
+                                        selected = fontScale == id,
+                                        onClick = {
+                                            fontScale = id
+                                            onUpdateFontScale(id)
+                                        }
                                     )
                                 }
-
-                                PreferenceSwitchRow(
-                                    icon = Icons.Rounded.NotificationsActive,
-                                    title = "Urgent Countdown Alerts",
-                                    subtitle = "9:00 PM warning & 11:00 PM last-hour alert if streak is at risk",
-                                    checked = urgentAlertsEnabled,
-                                    onCheckedChange = { enabled ->
-                                        urgentAlertsEnabled = enabled
-                                        ReminderManager.setUrgentAlertsEnabled(context, enabled)
+                            }
+                        }
+                        ManualRule()
+                        Column {
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.NotificationsActive,
+                                title = "Streak-Saver Alerts",
+                                subtitle = "Daily nudge (${reminderHour}:00) + automatic alerts before midnight",
+                                checked = reminderEnabled,
+                                onCheckedChange = { enable ->
+                                    if (enable) {
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                            !ReminderManager.hasNotificationPermission(context)
+                                        ) {
+                                            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                        } else {
+                                            reminderEnabled = true
+                                            ReminderManager.scheduleDailyReminder(context, reminderHour, 0)
+                                            onUpdateReminder(true, reminderHour, 0)
+                                        }
+                                    } else {
+                                        reminderEnabled = false
+                                        ReminderManager.cancelDailyReminder(context)
+                                        onUpdateReminder(false, reminderHour, 0)
                                     }
-                                )
-
-                                Text("Gentle Reminder Time", style = MaterialTheme.typography.labelLarge)
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                }
+                            )
+                            AnimatedVisibility(visible = reminderEnabled) {
+                                val calloutContainer = if (streakSafeToday) YatraColors.successContainer else YatraColors.warningContainer
+                                val calloutContent = if (streakSafeToday) YatraColors.onSuccessContainer else YatraColors.onWarningContainer
+                                val calloutAccent = if (streakSafeToday) YatraColors.success else YatraColors.warning
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp, bottom = 4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    listOf(8 to "8 AM", 13 to "1 PM", 19 to "7 PM", 20 to "8 PM").forEach { (hr, lbl) ->
-                                        FilterChip(
-                                            selected = reminderHour == hr,
-                                            onClick = {
-                                                reminderHour = hr
-                                                ReminderManager.scheduleDailyReminder(context, hr, 0)
-                                                onUpdateReminder(true, hr, 0)
+                                    Surface(
+                                        shape = RoundedCornerShape(YatraRadius.field),
+                                        color = calloutContainer,
+                                        border = BorderStroke(YatraStroke.hairline, calloutAccent.copy(alpha = 0.28f)),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        GujaratiText(
+                                            text = if (streakSafeToday) {
+                                                "✅ આજનો સ્ટ્રીક સુરક્ષિત છે! આજે ફરીથી નોટિફિકેશન નહીં આવે."
+                                            } else {
+                                                "⏳ આજે અભ્યાસ બાકી છે — સ્ટ્રીક બચાવવા 9 PM અને 11 PM એ એલર્ટ મળશે."
                                             },
-                                            label = { Text(lbl) }
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = calloutContent,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                                        )
+                                    }
+                                    PreferenceSwitchRow(
+                                        icon = Icons.Rounded.NotificationsActive,
+                                        title = "Urgent Countdown Alerts",
+                                        subtitle = "9:00 PM warning & 11:00 PM last-hour alert if streak is at risk",
+                                        checked = urgentAlertsEnabled,
+                                        onCheckedChange = { enabled ->
+                                            urgentAlertsEnabled = enabled
+                                            ReminderManager.setUrgentAlertsEnabled(context, enabled)
+                                        }
+                                    )
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            text = "Gentle Reminder Time",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            listOf(8 to "8 AM", 13 to "1 PM", 19 to "7 PM", 20 to "8 PM").forEach { (hr, lbl) ->
+                                                ChoiceChip(
+                                                    text = lbl,
+                                                    selected = reminderHour == hr,
+                                                    onClick = {
+                                                        reminderHour = hr
+                                                        ReminderManager.scheduleDailyReminder(context, hr, 0)
+                                                        onUpdateReminder(true, hr, 0)
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (!ReminderManager.areNotificationsFullyEnabled(context)) {
+                            YatraSecondaryButton(
+                                text = "Enable in Android Settings",
+                                onClick = { ReminderManager.openNotificationSettings(context) },
+                                leadingIcon = Icons.Rounded.NotificationsActive,
+                                containerColor = YatraColors.warningContainer,
+                                contentColor = YatraColors.onWarningContainer,
+                                borderColor = YatraColors.warning.copy(alpha = 0.32f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("open_notification_settings_button")
+                            )
+                        }
+                        ManualRule()
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = "Test Streak Notifications",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                YatraSecondaryButton(
+                                    text = "Daily",
+                                    onClick = { requestOrSendPreview("gentle") },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("test_gentle_alert_button")
+                                )
+                                YatraSecondaryButton(
+                                    text = "9 PM",
+                                    onClick = { requestOrSendPreview("evening") },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("test_evening_alert_button")
+                                )
+                                YatraSecondaryButton(
+                                    text = "11 PM",
+                                    onClick = { requestOrSendPreview("final") },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("test_final_alert_button")
+                                )
+                            }
+                        }
+                    }
+
+                    // ── Chapter 03 · AI Coach & Push Updates ─────────────────
+                    ManualChapter(
+                        index = "03",
+                        title = "AI Coach & Push Updates",
+                        subtitleGu = "AI કોચ અને પુશ અપડેટ્સ"
+                    ) {
+                        val notifAllowed = ReminderManager.areNotificationsFullyEnabled(context)
+                        val statusBadge = when {
+                            !notifAllowed -> "Permission Needed"
+                            pushStatus.lastError != null -> "Sync Pending"
+                            pushStatus.hasToken && pushStatus.lastSyncedAtMs > 0L -> "Connected"
+                            else -> "Registering"
+                        }
+                        val statusDetail = when {
+                            !notifAllowed -> "Turn on Android notifications to receive updates and personalized coaching even when the app is closed."
+                            pushStatus.lastError != null -> "Last sync issue: ${pushStatus.lastError}"
+                            pushStatus.hasToken && pushStatus.lastSyncedAtMs > 0L -> "This device is registered for FCM push updates & smart AI coaching."
+                            else -> "Waiting to finish registering this device with push services."
+                        }
+                        val habitSummary = if (hasLearnedHabit) {
+                            "Learned best study time: ${SmartNotificationScheduler.formatHour(learnedStudyHour)} (from your recent sessions)"
+                        } else {
+                            "Preferred study time: ${SmartNotificationScheduler.formatHour(localSmart.preferredStudyHour)} (adapts after 3 sessions)"
+                        }
+                        val statusContainer = when {
+                            !notifAllowed || statusBadge == "Sync Pending" -> YatraColors.warningContainer
+                            statusBadge == "Connected" -> YatraColors.successContainer
+                            else -> MaterialTheme.colorScheme.secondaryContainer
+                        }
+                        val statusContent = when {
+                            !notifAllowed || statusBadge == "Sync Pending" -> YatraColors.onWarningContainer
+                            statusBadge == "Connected" -> YatraColors.onSuccessContainer
+                            else -> MaterialTheme.colorScheme.onSecondaryContainer
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(YatraRadius.card),
+                            color = YatraColors.mutedSurface,
+                            border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    YatraEyebrow("Push status")
+                                    YatraStamp(
+                                        text = statusBadge,
+                                        containerColor = statusContainer,
+                                        contentColor = statusContent
+                                    )
+                                }
+                                Text(
+                                    text = statusDetail,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                HorizontalDivider(
+                                    thickness = YatraStroke.hairline,
+                                    color = YatraColors.hairlineBorder
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Schedule,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            text = habitSummary,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = "Alerts are automatically paused while you are using the app.",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
                             }
                         }
 
-                        if (!ReminderManager.areNotificationsFullyEnabled(context)) {
-                            YatraSecondaryButton(
-                                text = "Enable in Android Settings",
-                                onClick = { ReminderManager.openNotificationSettings(context) },
-                                leadingIcon = Icons.Rounded.NotificationsActive,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("open_notification_settings_button")
+                        Column {
+                            Text(
+                                text = "Personalized Coaching Categories",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(bottom = 2.dp)
+                            )
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.NotificationsActive,
+                                title = "Daily Learning Reminders",
+                                subtitle = "Gentle, varied nudges timed around your routine",
+                                checked = localSmart.dailyReminders,
+                                onCheckedChange = { enable ->
+                                    requestOrUpdateSmart("dailyReminders", { it.copy(dailyReminders = enable) }, needsPermission = enable)
+                                },
+                                switchTestTag = "coach_toggle_daily"
+                            )
+                            ManualRule()
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.Translate,
+                                title = "Vocabulary & Grammar Tips",
+                                subtitle = "Targeted suggestions from your review queue and weak areas",
+                                checked = localSmart.vocabGrammar,
+                                onCheckedChange = { enable ->
+                                    requestOrUpdateSmart("vocabGrammar", { it.copy(vocabGrammar = enable) }, needsPermission = enable)
+                                },
+                                switchTestTag = "coach_toggle_vocab"
+                            )
+                            ManualRule()
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.RecordVoiceOver,
+                                title = "Speaking & Listening Practice",
+                                subtitle = "Short prompts for speaking studio and bilingual stories",
+                                checked = localSmart.speakingListening,
+                                onCheckedChange = { enable ->
+                                    requestOrUpdateSmart("speakingListening", { it.copy(speakingListening = enable) }, needsPermission = enable)
+                                },
+                                switchTestTag = "coach_toggle_speaking"
+                            )
+                            ManualRule()
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.AutoAwesome,
+                                title = "Streaks & Milestone Celebrations",
+                                subtitle = "Real milestone alerts as you hit genuine goals",
+                                checked = localSmart.streaksMilestones,
+                                onCheckedChange = { enable ->
+                                    requestOrUpdateSmart("streaksMilestones", { it.copy(streaksMilestones = enable) }, needsPermission = enable)
+                                },
+                                switchTestTag = "coach_toggle_streaks"
+                            )
+                            ManualRule()
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.Insights,
+                                title = "Weekly Progress Summaries",
+                                subtitle = "Recaps grounded in your last 7 days of real XP",
+                                checked = localSmart.weeklySummary,
+                                onCheckedChange = { enable ->
+                                    requestOrUpdateSmart("weeklySummary", { it.copy(weeklySummary = enable) }, needsPermission = enable)
+                                },
+                                switchTestTag = "coach_toggle_weekly"
+                            )
+                            ManualRule()
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.MenuBook,
+                                title = "Next-Lesson Suggestions",
+                                subtitle = "Why your next lesson helps your stated learning goal",
+                                checked = localSmart.lessonSuggestions,
+                                onCheckedChange = { enable ->
+                                    requestOrUpdateSmart("lessonSuggestions", { it.copy(lessonSuggestions = enable) }, needsPermission = enable)
+                                },
+                                switchTestTag = "coach_toggle_lessons"
                             )
                         }
-
-                        Text("Test Streak Notifications", style = MaterialTheme.typography.labelLarge)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            YatraSecondaryButton(
-                                text = "Daily",
-                                onClick = { requestOrSendPreview("gentle") },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("test_gentle_alert_button")
+                        ManualRule()
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = "Daily Coach Limit",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
+<<<<<<< Updated upstream
                             YatraSecondaryButton(
                                 text = "9 PM",
                                 onClick = { requestOrSendPreview("evening") },
@@ -800,15 +1090,28 @@ fun SettingsScreen(
                             ) {
                                 (1..4).forEach { cap ->
                                     FilterChip(
+=======
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                (1..4).forEach { cap ->
+                                    ChoiceChip(
+                                        text = "$cap / day",
+>>>>>>> Stashed changes
                                         selected = localSmart.maxPerDay == cap,
                                         onClick = {
                                             requestOrUpdateSmart("maxPerDay", { it.copy(maxPerDay = cap) })
                                         },
+<<<<<<< Updated upstream
                                         label = { Text("$cap / day") },
+=======
+>>>>>>> Stashed changes
                                         modifier = Modifier.testTag("coach_cap_$cap")
                                     )
                                 }
                             }
+<<<<<<< Updated upstream
 
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Icon(Icons.Rounded.NightlightRound, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -925,24 +1228,180 @@ fun SettingsScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Rounded.RocketLaunch, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(Modifier.width(8.dp))
+=======
+                        }
+                        ManualRule()
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.NightlightRound,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+>>>>>>> Stashed changes
                                 Text(
-                                    "App Updates",
-                                    fontFamily = FredokaDisplay,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                                    text = "Quiet Hours (${SmartNotificationScheduler.formatHour(localSmart.quietHoursStart)} – ${SmartNotificationScheduler.formatHour(localSmart.quietHoursEnd)})",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
-                            YatraPillBadge(
-                                text = if (hasUpdate) "Update Ready" else "Up to Date",
-                                containerColor = if (hasUpdate) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = if (hasUpdate) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = "Start quiet hours",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    listOf(21, 22, 23, 0).forEach { hr ->
+                                        ChoiceChip(
+                                            text = SmartNotificationScheduler.formatHour(hr),
+                                            selected = localSmart.quietHoursStart == hr,
+                                            onClick = {
+                                                requestOrUpdateSmart("quietStart", { it.copy(quietHoursStart = hr) })
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = "End quiet hours",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    listOf(6, 7, 8, 9).forEach { hr ->
+                                        ChoiceChip(
+                                            text = SmartNotificationScheduler.formatHour(hr),
+                                            selected = localSmart.quietHoursEnd == hr,
+                                            onClick = {
+                                                requestOrUpdateSmart("quietEnd", { it.copy(quietHoursEnd = hr) })
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        ManualRule()
+                        Column {
+                            Text(
+                                text = "App & Community Push Updates",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(bottom = 2.dp)
+                            )
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.RocketLaunch,
+                                title = "App Releases & Updates",
+                                subtitle = "Notify when a new version is published",
+                                checked = notifReleases,
+                                onCheckedChange = { requestOrTogglePush("releases", it) },
+                                switchTestTag = "push_toggle_releases"
+                            )
+                            ManualRule()
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.Campaign,
+                                title = "Announcements & Tips",
+                                subtitle = "Important community updates and guidance",
+                                checked = notifAnnouncements,
+                                onCheckedChange = { requestOrTogglePush("announcements", it) },
+                                switchTestTag = "push_toggle_announcements"
+                            )
+                            ManualRule()
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.Forum,
+                                title = "New Learning Features",
+                                subtitle = "Alerts for new lessons, stories, and tools",
+                                checked = notifFeatures,
+                                onCheckedChange = { requestOrTogglePush("features", it) },
+                                switchTestTag = "push_toggle_features"
                             )
                         }
-                        Text(
-                            text = "Installed: v${AppUpdateManager.installedVersionName} (Build ${AppUpdateManager.installedVersionCode}) • $checkedLabel\nAuto-updates from GitHub: patelhet0507/English-Yatra",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            YatraPrimaryButton(
+                                text = if (unreadNotificationsCount > 0) {
+                                    "Notification History & AI Coach ($unreadNotificationsCount new)"
+                                } else {
+                                    "Notification History & AI Coach"
+                                },
+                                onClick = onOpenNotificationHistory,
+                                leadingIcon = Icons.Rounded.History,
+                                height = YatraLayout.buttonHeightCompact,
+                                fontSize = 13.5.sp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("settings_notif_history_button")
+                            )
+                            YatraSecondaryButton(
+                                text = if (isRefreshingAiQueue) "Preparing AI Coach Preview..." else "Preview AI Coach Alert",
+                                onClick = { requestOrSendPreview("ai_coach") },
+                                loading = isRefreshingAiQueue,
+                                leadingIcon = Icons.Rounded.AutoAwesome,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("test_ai_coach_push_button")
+                            )
+                            YatraSecondaryButton(
+                                text = "Preview Release Alert (Opens What's New)",
+                                onClick = { requestOrSendPreview("release") },
+                                leadingIcon = Icons.Outlined.NewReleases,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("test_release_push_button")
+                            )
+                        }
+                    }
+
+                    // ── Chapter 04 · App Updates ─────────────────────────────
+                    ManualChapter(
+                        index = "04",
+                        title = "App Updates",
+                        subtitleGu = "એપ અપડેટ્સ અને રિલીઝ"
+                    ) {
+                        val hasUpdate = AppUpdateManager.isBuildUpdateAvailable(updateConfig) ||
+                            AppUpdateManager.isContentUpdateAvailable(context, updateConfig)
+                        val checkedLabel = remember(isCheckingUpdate, updateConfig?.updatedAt) {
+                            AppUpdateManager.lastCheckedFormatted(context)
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(YatraRadius.card),
+                            color = YatraColors.mutedSurface,
+                            border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    YatraEyebrow("Release status")
+                                    YatraStamp(
+                                        text = if (hasUpdate) "Update Ready" else "Up to Date",
+                                        containerColor = if (hasUpdate) MaterialTheme.colorScheme.secondaryContainer else YatraColors.successContainer,
+                                        contentColor = if (hasUpdate) MaterialTheme.colorScheme.onSecondaryContainer else YatraColors.onSuccessContainer
+                                    )
+                                }
+                                Text(
+                                    text = "Installed: v${AppUpdateManager.installedVersionName} (Build ${AppUpdateManager.installedVersionCode}) • $checkedLabel\nAuto-updates from GitHub: patelhet0507/English-Yatra",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                         if (hasUpdate && updateConfig != null) {
                             YatraPrimaryButton(
                                 text = "View Update v${updateConfig.latestVersionName}",
@@ -954,47 +1413,75 @@ fun SettingsScreen(
                                     .testTag("settings_open_update_button")
                             )
                         }
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            YatraSecondaryButton(
+                                text = if (isCheckingUpdate) "Checking..." else "Check for Updates",
+                                onClick = onCheckForUpdates,
+                                loading = isCheckingUpdate,
+                                leadingIcon = Icons.Rounded.Sync,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("settings_check_updates_button")
+                            )
+                            YatraSecondaryButton(
+                                text = if (hasUnseenChangelog) "What's New · v$latestChangelogVersion (New)" else "What's New & Release History",
+                                onClick = onOpenChangelog,
+                                leadingIcon = Icons.Outlined.NewReleases,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("settings_changelog_button")
+                            )
+                        }
+                    }
+
+                    // ── Chapter 05 · Support & Account ───────────────────────
+                    ManualChapter(
+                        index = "05",
+                        title = "Support & Account",
+                        subtitleGu = "મદદ અને એકાઉન્ટ"
+                    ) {
                         YatraSecondaryButton(
-                            text = if (isCheckingUpdate) "Checking..." else "Check for Updates",
-                            onClick = onCheckForUpdates,
-                            loading = isCheckingUpdate,
-                            leadingIcon = Icons.Rounded.Sync,
+                            text = "Report Content Issue / ભૂલ જણાવો",
+                            onClick = { showReportDialog = true },
+                            leadingIcon = Icons.Rounded.Flag,
+                            height = YatraLayout.buttonHeightPrimary,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .testTag("settings_check_updates_button")
+                                .testTag("settings_report_button")
                         )
-                        YatraSecondaryButton(
-                            text = if (hasUnseenChangelog) "What's New · v$latestChangelogVersion (New)" else "What's New & Release History",
-                            onClick = onOpenChangelog,
-                            leadingIcon = Icons.Outlined.NewReleases,
+                        YatraDestructiveButton(
+                            text = "Sign Out",
+                            onClick = onSignOut,
+                            leadingIcon = Icons.AutoMirrored.Rounded.Logout,
+                            softTint = true,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .testTag("settings_changelog_button")
+                                .testTag("settings_signout_button")
+                        )
+                        GujaratiText(
+                            text = "તમે ક્યારેય પણ ફરીથી સાઇન ઇન કરી શકો છો.",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    // ── Colophon ─────────────────────────────────────────────
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        YatraRouteRule()
+                        Text(
+                            text = "ENGLISH YATRA  ·  FIELD MANUAL",
+                            style = MaterialTheme.typography.labelSmall,
+                            letterSpacing = 1.1.sp,
+                            color = YatraColors.onSurfaceMuted,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
-
-                YatraSecondaryButton(
-                    text = "Report Content Issue / ભૂલ જણાવો",
-                    onClick = { showReportDialog = true },
-                    leadingIcon = Icons.Rounded.Flag,
-                    height = YatraLayout.buttonHeightPrimary,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("settings_report_button")
-                )
-
-                YatraDestructiveButton(
-                    text = "Sign Out",
-                    onClick = onSignOut,
-                    leadingIcon = Icons.AutoMirrored.Rounded.Logout,
-                    softTint = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("settings_signout_button")
-                )
             }
-        }
         }
     }
 
@@ -1015,24 +1502,93 @@ fun SettingsScreen(
             },
             dismissText = "Cancel"
         ) {
-            OutlinedTextField(
+            YatraTextField(
                 value = contentId,
                 onValueChange = { contentId = it },
-                label = { Text("Lesson or Word (optional)") },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                label = "Lesson or Word (optional)",
                 modifier = Modifier.fillMaxWidth()
             )
-            OutlinedTextField(
+            YatraTextField(
                 value = reason,
                 onValueChange = { reason = it },
-                label = { Text("Describe the issue") },
+                label = "Describe the issue",
+                singleLine = false,
                 minLines = 2,
-                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
             )
         }
     }
+}
+
+@Composable
+private fun ManualChapter(
+    index: String,
+    title: String,
+    subtitleGu: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(YatraSpacing.sm)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            YatraEyebrow("Chapter $index")
+            Text(
+                text = title,
+                fontFamily = EditorialSerif,
+                fontWeight = FontWeight.Normal,
+                fontSize = 25.sp,
+                lineHeight = 29.sp,
+                letterSpacing = (-0.2).sp,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            if (subtitleGu.isNotBlank()) {
+                GujaratiText(
+                    text = subtitleGu,
+                    fontSize = 12.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        HorizontalDivider(
+            thickness = YatraStroke.hairline,
+            color = YatraColors.borderStrong
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 2.dp),
+            verticalArrangement = Arrangement.spacedBy(YatraSpacing.sm),
+            content = content
+        )
+    }
+}
+
+@Composable
+private fun ManualRule(modifier: Modifier = Modifier) {
+    HorizontalDivider(
+        modifier = modifier,
+        thickness = YatraStroke.hairline,
+        color = YatraColors.hairlineBorder
+    )
+}
+
+@Composable
+private fun ChoiceChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    YatraFilterChip(
+        text = text,
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .semantics { this.selected = selected }
+    )
 }
 
 @Composable
@@ -1045,19 +1601,45 @@ private fun PreferenceSwitchRow(
     switchTestTag: String? = null
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        YatraIconTile(
+            icon = icon,
+            tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            containerColor = if (checked) MaterialTheme.colorScheme.primaryContainer else YatraColors.mutedSurface,
+            size = 38
+        )
         Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
+        Spacer(Modifier.width(8.dp))
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            modifier = if (switchTestTag != null) Modifier.testTag(switchTestTag) else Modifier
+            modifier = if (switchTestTag != null) Modifier.testTag(switchTestTag) else Modifier,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                checkedTrackColor = MaterialTheme.colorScheme.primary,
+                uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                uncheckedBorderColor = YatraColors.borderStrong
+            )
         )
     }
 }

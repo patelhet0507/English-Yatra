@@ -72,15 +72,8 @@ import coil.request.ImageRequest
 import com.example.core.DateUtils
 import com.example.data.model.UserProfile
 import com.example.ui.theme.EditorialSerif
-import com.example.ui.theme.GemCyan
 import com.example.ui.theme.GujaratiFont
-import com.example.ui.theme.HeartCoral
-import com.example.ui.theme.MutedSage
-import com.example.ui.theme.SaffronSecondary
 import com.example.ui.theme.TabularMetricStyle
-import com.example.ui.theme.TealPrimary
-import com.example.ui.theme.TealPrimaryDark
-import com.example.ui.theme.XpGold
 import com.example.ui.theme.YatraColors
 import com.example.ui.theme.YatraRadius
 import com.example.ui.theme.YatraStroke
@@ -107,10 +100,10 @@ fun UserAvatar(
     val context = LocalContext.current
 
     val ringColor = when (frameId) {
-        "frame_peacock" -> MutedSage
-        "frame_gold" -> XpGold
-        "frame_saffron" -> SaffronSecondary
-        "frame_star" -> GemCyan
+        "frame_peacock" -> MaterialTheme.colorScheme.primary
+        "frame_gold" -> YatraColors.gold
+        "frame_saffron" -> MaterialTheme.colorScheme.secondary
+        "frame_star" -> MaterialTheme.colorScheme.tertiary
         else -> MaterialTheme.colorScheme.outline
     }
     val ringWidth = if (frameId == "classic") 1.5.dp else 2.dp
@@ -208,20 +201,21 @@ fun AppLogoBadge(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
+    val scheme = MaterialTheme.colorScheme
     val containerColor = when (mood) {
-        StreakLogoMood.CELEBRATING -> TealPrimaryDark
-        StreakLogoMood.HAPPY -> TealPrimary
-        StreakLogoMood.CALM -> TealPrimary
+        StreakLogoMood.CELEBRATING -> YatraColors.heroSurface
+        StreakLogoMood.HAPPY -> scheme.primary
+        StreakLogoMood.CALM -> scheme.primary
         StreakLogoMood.WORRIED -> Color(0xFF6B533E)
-        StreakLogoMood.URGENT -> Color(0xFF7D3E3B)
+        StreakLogoMood.URGENT -> YatraColors.destructive
     }
     val pathAccent = when (mood) {
-        StreakLogoMood.CELEBRATING -> Color(0xFFE3B96A)
-        StreakLogoMood.URGENT -> Color(0xFFE8A08C)
+        StreakLogoMood.CELEBRATING -> YatraColors.heroAccent
+        StreakLogoMood.URGENT -> Color(0xFFF0C0AE)
         StreakLogoMood.WORRIED -> Color(0xFFE6BE8A)
-        else -> SaffronSecondary
+        else -> Color(0xFFE3B173)
     }
-    val pageColor = Color(0xFFF7F3EC)
+    val pageColor = Color(0xFFF7F2E7)
 
     Box(
         modifier = modifier
@@ -306,7 +300,7 @@ fun GamificationStatsStrip(
         ) {
             StatChip(
                 icon = Icons.Outlined.LocalFireDepartment,
-                iconTint = SaffronSecondary,
+                iconTint = MaterialTheme.colorScheme.secondary,
                 value = "$streakDays",
                 label = "Streak",
                 contentDescription = "Daily streak days",
@@ -316,7 +310,7 @@ fun GamificationStatsStrip(
             StatDivider()
             StatChip(
                 icon = Icons.Rounded.Star,
-                iconTint = XpGold,
+                iconTint = YatraColors.gold,
                 value = formatCompactCount(xp),
                 label = "XP",
                 contentDescription = "Total XP",
@@ -325,7 +319,7 @@ fun GamificationStatsStrip(
             StatDivider()
             StatChip(
                 icon = Icons.Outlined.Diamond,
-                iconTint = GemCyan,
+                iconTint = MaterialTheme.colorScheme.tertiary,
                 value = formatCompactCount(gems),
                 label = "Gems",
                 contentDescription = "Gems balance",
@@ -335,7 +329,7 @@ fun GamificationStatsStrip(
             StatDivider()
             StatChip(
                 icon = Icons.Outlined.FavoriteBorder,
-                iconTint = HeartCoral,
+                iconTint = YatraColors.destructive,
                 value = "$hearts/5",
                 label = "Hearts",
                 contentDescription = "Remaining hearts",
@@ -426,9 +420,9 @@ fun GamificationHeaderBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        StatPill(Icons.Outlined.LocalFireDepartment, SaffronSecondary, "$streakDays", "Daily streak days")
-        StatPill(Icons.Rounded.Star, XpGold, formatCompactCount(xp), "Total XP")
-        StatPill(Icons.Outlined.FavoriteBorder, HeartCoral, "$hearts", "Remaining hearts", onHeartsClick)
+        StatPill(Icons.Outlined.LocalFireDepartment, MaterialTheme.colorScheme.secondary, "$streakDays", "Daily streak days")
+        StatPill(Icons.Rounded.Star, YatraColors.gold, formatCompactCount(xp), "Total XP")
+        StatPill(Icons.Outlined.FavoriteBorder, YatraColors.destructive, "$hearts", "Remaining hearts", onHeartsClick)
     }
 }
 
@@ -481,22 +475,42 @@ fun SectionHeader(
     title: String,
     subtitleGu: String? = null,
     actionLabel: String? = null,
-    onAction: (() -> Unit)? = null
+    onAction: (() -> Unit)? = null,
+    eyebrow: String? = null
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            if (!eyebrow.isNullOrBlank()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(5.dp)
+                            .clip(RoundedCornerShape(1.dp))
+                            .background(MaterialTheme.colorScheme.secondary)
+                    )
+                    Text(
+                        text = eyebrow.uppercase(),
+                        style = com.example.ui.theme.YatraEyebrowStyle,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+            }
             Text(
                 text = title,
                 fontFamily = EditorialSerif,
                 fontWeight = FontWeight.Normal,
-                fontSize = 25.sp,
+                fontSize = 24.sp,
                 lineHeight = 29.sp,
+                letterSpacing = (-0.2).sp,
                 color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             if (!subtitleGu.isNullOrBlank()) {
@@ -508,18 +522,19 @@ fun SectionHeader(
             Row(
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
+                    .clip(RoundedCornerShape(8.dp))
                     .clickable(
                         interactionSource = actionInteraction,
                         indication = LocalIndication.current,
                         onClick = onAction
                     )
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = actionLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Medium,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Icon(
@@ -578,12 +593,13 @@ fun DailyGoalRing(
     goalXp: Long,
     modifier: Modifier = Modifier,
     trackColor: Color = MaterialTheme.colorScheme.surfaceVariant,
-    progressColor: Color = SaffronSecondary,
+    progressColor: Color = MaterialTheme.colorScheme.secondary,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
     subtextColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     size: Dp = 80.dp
 ) {
     val reducedMotion = rememberPrefersReducedMotion()
+    val isDarkTheme = YatraColors.isDark
     val clamped = progress.coerceIn(0f, 1f)
     val animatedSweep by animateFloatAsState(
         targetValue = clamped,
@@ -598,7 +614,7 @@ fun DailyGoalRing(
             val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
             // Soft recessed outer ambient ring shadow
             drawArc(
-                color = Color.Black.copy(alpha = 0.14f),
+                color = Color.Black.copy(alpha = if (isDarkTheme) 0.28f else 0.10f),
                 startAngle = 0f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -621,9 +637,9 @@ fun DailyGoalRing(
                 drawArc(
                     brush = androidx.compose.ui.graphics.Brush.sweepGradient(
                         colors = listOf(
-                            progressColor.copy(alpha = 0.90f),
+                            progressColor.copy(alpha = 0.88f),
                             progressColor,
-                            Color(0xFFE69878),
+                            progressColor.copy(alpha = 0.76f),
                             progressColor
                         )
                     ),
@@ -640,7 +656,7 @@ fun DailyGoalRing(
                 val cx = this.size.width / 2f + (r * kotlin.math.cos(endRad)).toFloat()
                 val cy = this.size.height / 2f + (r * kotlin.math.sin(endRad)).toFloat()
                 drawCircle(
-                    color = Color(0xFFFBE1D3).copy(alpha = 0.95f),
+                    color = progressColor.copy(alpha = 0.9f),
                     radius = 2.6.dp.toPx(),
                     center = androidx.compose.ui.geometry.Offset(cx, cy)
                 )
@@ -680,10 +696,10 @@ fun WeeklyXpChart(
     )
 
     val maxVal = (dayData.maxOfOrNull { it.second } ?: 1L).coerceAtLeast(30L)
-    val barColor = MutedSage
+    val barColor = YatraColors.learningProgress.copy(alpha = 0.72f)
     val emptyColor = MaterialTheme.colorScheme.surfaceVariant
     val ruleColor = YatraColors.hairlineBorder
-    val todayColor = SaffronSecondary
+    val todayColor = MaterialTheme.colorScheme.secondary
 
     Column(modifier = modifier.fillMaxWidth()) {
         Canvas(
@@ -733,15 +749,16 @@ fun WeeklyXpChart(
                         text = label.take(3),
                         style = MaterialTheme.typography.labelSmall,
                         fontSize = 11.sp,
-                        fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (isToday) SaffronSecondary else MaterialTheme.colorScheme.onSurfaceVariant
+                        letterSpacing = 0.3.sp,
+                        fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (isToday) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = if (value > 0) "$value" else "–",
                         style = TabularMetricStyle,
                         fontSize = 11.5.sp,
                         color = when {
-                            isToday && value > 0 -> SaffronSecondary
+                            isToday && value > 0 -> MaterialTheme.colorScheme.secondary
                             value > 0 -> MaterialTheme.colorScheme.onSurface
                             else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.48f)
                         }

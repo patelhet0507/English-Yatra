@@ -43,9 +43,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.EditorialSerif
-import com.example.ui.theme.SaffronSecondary
-import com.example.ui.theme.SoftSageMist
 import com.example.ui.theme.TealPrimaryDark
+import com.example.ui.theme.YatraColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -129,9 +128,9 @@ fun BrandOpeningOverlay(
             .background(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFF24483C),
+                        Color(0xFF21493C),
                         TealPrimaryDark,
-                        Color(0xFF0F221C)
+                        Color(0xFF0B1F19)
                     ),
                     center = Offset(420f, 380f),
                     radius = 1600f
@@ -145,6 +144,7 @@ fun BrandOpeningOverlay(
             .testTag("brand_opening_overlay"),
         contentAlignment = Alignment.Center
     ) {
+        val heroInk = YatraColors.onHeroSurface
         // Soft ambient terracotta path extending off the open journal
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
@@ -153,13 +153,46 @@ fun BrandOpeningOverlay(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFFF7F3EC).copy(alpha = 0.08f * bookAlpha.value),
+                        Color(0xFFF7F3EC).copy(alpha = 0.09f * bookAlpha.value),
                         Color.Transparent
                     ),
                     center = Offset(w * 0.5f, h * 0.38f),
                     radius = w * 0.65f
                 )
             )
+
+            // Letterpress frame: double hairline border with corner waypoints
+            val inset = 22.dp.toPx()
+            val frameAlpha = 0.16f * textAlpha.value
+            drawRect(
+                color = Color(0xFFF0E7D5).copy(alpha = frameAlpha),
+                topLeft = Offset(inset, inset),
+                size = androidx.compose.ui.geometry.Size(w - inset * 2f, h - inset * 2f),
+                style = Stroke(width = 1.dp.toPx())
+            )
+            val innerInset = 28.dp.toPx()
+            drawRect(
+                color = Color(0xFFF0E7D5).copy(alpha = frameAlpha * 0.55f),
+                topLeft = Offset(innerInset, innerInset),
+                size = androidx.compose.ui.geometry.Size(w - innerInset * 2f, h - innerInset * 2f),
+                style = Stroke(width = 1.dp.toPx())
+            )
+            val corner = 5.dp.toPx()
+            listOf(
+                Offset(innerInset, innerInset),
+                Offset(w - innerInset, innerInset),
+                Offset(innerInset, h - innerInset),
+                Offset(w - innerInset, h - innerInset)
+            ).forEach { c ->
+                val diamond = Path().apply {
+                    moveTo(c.x, c.y - corner)
+                    lineTo(c.x + corner, c.y)
+                    lineTo(c.x, c.y + corner)
+                    lineTo(c.x - corner, c.y)
+                    close()
+                }
+                drawPath(diamond, color = Color(0xFFE3B173).copy(alpha = 0.55f * textAlpha.value))
+            }
 
             val fullPath = Path().apply {
                 moveTo(-w * 0.06f, h * 0.72f)
@@ -179,13 +212,13 @@ fun BrandOpeningOverlay(
             measure.getSegment(0f, measure.length * pathProgress.value, drawnPath, true)
             drawPath(
                 path = drawnPath,
-                color = SaffronSecondary.copy(alpha = 0.46f),
-                style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
+                color = Color(0xFFD9956F).copy(alpha = 0.50f),
+                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
             )
             if (pathProgress.value > 0.45f) {
                 val pt = measure.getPosition(measure.length * 0.45f)
                 drawCircle(
-                    color = SoftSageMist.copy(alpha = ((pathProgress.value - 0.45f) * 1.8f).coerceIn(0f, 0.72f)),
+                    color = heroInk.copy(alpha = ((pathProgress.value - 0.45f) * 1.8f).coerceIn(0f, 0.72f)),
                     radius = 3.5.dp.toPx(),
                     center = pt
                 )
@@ -216,20 +249,32 @@ fun BrandOpeningOverlay(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.graphicsLayer { alpha = textAlpha.value }
             ) {
-                Text(
-                    text = "GUJARATI  TO  ENGLISH",
-                    style = MaterialTheme.typography.labelSmall,
-                    letterSpacing = 2.0.sp,
-                    color = SoftSageMist,
-                    textAlign = TextAlign.Center
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        Modifier
+                            .width(16.dp)
+                            .height(1.5.dp)
+                            .background(Color(0xFFE3B173))
+                    )
+                    Text(
+                        text = "THE ALMANAC EDITION",
+                        style = MaterialTheme.typography.labelSmall,
+                        letterSpacing = 2.0.sp,
+                        color = Color(0xFFE3B173),
+                        textAlign = TextAlign.Center
+                    )
+                }
                 Spacer(Modifier.height(10.dp))
                 Text(
                     text = "English Yatra",
                     fontFamily = EditorialSerif,
-                    fontSize = 44.sp,
-                    lineHeight = 48.sp,
-                    color = Color(0xFFF7F3EC),
+                    fontSize = 46.sp,
+                    lineHeight = 50.sp,
+                    letterSpacing = (-0.5).sp,
+                    color = Color(0xFFF7F2E7),
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(4.dp))
@@ -237,7 +282,7 @@ fun BrandOpeningOverlay(
                     text = "અંગ્રેજી યાત્રા",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Normal,
-                    color = Color(0xFFF7F3EC).copy(alpha = 0.78f),
+                    color = Color(0xFFF7F2E7).copy(alpha = 0.80f),
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(20.dp))
@@ -245,14 +290,14 @@ fun BrandOpeningOverlay(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(Modifier.width(24.dp).height(1.dp).background(SoftSageMist.copy(alpha = 0.45f)))
+                    Box(Modifier.width(24.dp).height(1.dp).background(heroInk.copy(alpha = 0.45f)))
                     Text(
                         text = if (isFirstLaunch) "Begin your calm daily journey" else "Calm daily fluency",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFF7F3EC).copy(alpha = 0.70f),
+                        color = Color(0xFFF7F2E7).copy(alpha = 0.72f),
                         letterSpacing = 0.4.sp
                     )
-                    Box(Modifier.width(24.dp).height(1.dp).background(SoftSageMist.copy(alpha = 0.45f)))
+                    Box(Modifier.width(24.dp).height(1.dp).background(heroInk.copy(alpha = 0.45f)))
                 }
             }
         }

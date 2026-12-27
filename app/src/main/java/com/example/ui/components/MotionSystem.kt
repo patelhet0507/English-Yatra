@@ -70,7 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.FredokaDisplay
+import com.example.ui.theme.EditorialSerif
 import com.example.ui.theme.YatraColors
 import com.example.ui.theme.YatraElevation
 import com.example.ui.theme.YatraRadius
@@ -281,28 +281,38 @@ fun YatraTopBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (onBack != null) {
-                IconButton(
+                val backInteraction = remember { MutableInteractionSource() }
+                Surface(
                     onClick = onBack,
+                    interactionSource = backInteraction,
+                    shape = RoundedCornerShape(YatraRadius.chip),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                    shadowElevation = 0.dp,
                     modifier = (if (backTestTag != null) Modifier.testTag(backTestTag) else Modifier)
-                        .size(48.dp)
+                        .size(42.dp)
+                        .tactilePressScale(backInteraction, pressedScale = 0.94f)
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back",
-                        tint = MaterialTheme.colorScheme.onBackground
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Back",
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             } else if (leadingIcon != null) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)),
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(YatraRadius.chip))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -314,13 +324,14 @@ fun YatraTopBar(
                 }
             }
 
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     text = title,
-                    fontFamily = FredokaDisplay,
+                    fontFamily = EditorialSerif,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 26.sp,
-                    lineHeight = 30.sp,
+                    fontSize = 24.sp,
+                    lineHeight = 28.sp,
+                    letterSpacing = (-0.2).sp,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -328,7 +339,7 @@ fun YatraTopBar(
                 if (!subtitleGu.isNullOrBlank()) {
                     GujaratiText(
                         text = subtitleGu,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
                     )
@@ -341,7 +352,7 @@ fun YatraTopBar(
                 content = trailingContent
             )
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.72f))
+        HorizontalDivider(color = YatraColors.hairlineBorder.copy(alpha = 0.8f))
     }
 }
 
@@ -396,23 +407,49 @@ fun YatraEmptyState(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 32.dp, horizontal = 24.dp),
+            .padding(vertical = 30.dp, horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        HorizontalDivider(modifier = Modifier.width(36.dp), color = MaterialTheme.colorScheme.outline)
-        Spacer(Modifier.height(4.dp))
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(30.dp)
-        )
+        // Engraved emblem medallion: tonal disc, hairline ring and diamond accents
+        Box(contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .size(74.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(YatraColors.mutedSurface),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(58.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(9.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(MaterialTheme.colorScheme.secondary)
+            )
+        }
+        Spacer(Modifier.height(2.dp))
         Text(
             text = title,
-            fontFamily = FredokaDisplay,
-            fontWeight = FontWeight.Medium,
-            fontSize = 20.sp,
+            fontFamily = EditorialSerif,
+            fontWeight = FontWeight.Normal,
+            fontSize = 22.sp,
+            lineHeight = 27.sp,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
@@ -464,7 +501,7 @@ fun DashboardSkeletonLoading(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = "English Yatra",
-                            fontFamily = FredokaDisplay,
+                            fontFamily = EditorialSerif,
                             fontWeight = FontWeight.Normal,
                             fontSize = 23.sp,
                             color = MaterialTheme.colorScheme.onBackground
