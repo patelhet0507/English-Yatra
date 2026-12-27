@@ -206,16 +206,16 @@ fun AppLogoBadge(
         StreakLogoMood.CELEBRATING -> YatraColors.heroSurface
         StreakLogoMood.HAPPY -> scheme.primary
         StreakLogoMood.CALM -> scheme.primary
-        StreakLogoMood.WORRIED -> Color(0xFF6B533E)
+        StreakLogoMood.WORRIED -> YatraColors.onHeroSurface
         StreakLogoMood.URGENT -> YatraColors.destructive
     }
     val pathAccent = when (mood) {
         StreakLogoMood.CELEBRATING -> YatraColors.heroAccent
-        StreakLogoMood.URGENT -> Color(0xFFF0C0AE)
-        StreakLogoMood.WORRIED -> Color(0xFFE6BE8A)
-        else -> Color(0xFFE3B173)
+        StreakLogoMood.URGENT -> YatraColors.destructive
+        StreakLogoMood.WORRIED -> YatraColors.onHeroSurface
+        else -> YatraColors.heroAccent
     }
-    val pageColor = Color(0xFFF7F2E7)
+    val pageColor = YatraColors.onHeroSurface
 
     Box(
         modifier = modifier

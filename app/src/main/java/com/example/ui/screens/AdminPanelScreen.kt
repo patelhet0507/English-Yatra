@@ -73,6 +73,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.testTag
 import com.example.BuildConfig
 import com.example.core.ADMIN_EMAIL
 import com.example.core.AppUpdateManager
@@ -248,7 +249,7 @@ fun AdminPanelScreen(
             AdminDeskTabs(
                 selectedTab = selectedTab,
                 openReports = openReports.size,
-                onSelect = { selectedTab = it }
+                onSelect = { tabIndex -> selectedTab = tabIndex }
             )
 
             Box(

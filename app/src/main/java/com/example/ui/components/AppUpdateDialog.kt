@@ -126,7 +126,7 @@ fun AppUpdateDialog(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Brush.linearGradient(listOf(YatraColors.heroSurface, Color(0xFF1E4F41))))
+                            .background(Brush.linearGradient(listOf(YatraColors.heroSurface, YatraColors.onHeroSurface)))
                             .padding(vertical = 22.dp, horizontal = 20.dp)
                     ) {
                         if (canDismiss) {

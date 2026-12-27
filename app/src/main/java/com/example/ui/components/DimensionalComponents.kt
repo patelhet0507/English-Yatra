@@ -188,9 +188,9 @@ fun OpenJournal3D(
     openProgress: Float,
     modifier: Modifier = Modifier,
     size: Dp = 148.dp,
-    coverColor: Color = Color(0xFF285043),
-    coverDarkColor: Color = Color(0xFF18332B),
-    pageColor: Color = Color(0xFFF7F3EC),
+    coverColor: Color = YatraColors.heroSurface,
+    coverDarkColor: Color = YatraColors.onHeroSurface,
+    pageColor: Color = YatraColors.onHeroSurface,
     accentColor: Color = YatraColors.heroAccent,
     ambientTiltDegrees: Float = 0f
 ) {
@@ -251,7 +251,8 @@ fun OpenJournal3D(
                 val layers = 4
                 for (i in layers downTo 1) {
                     val inset = i * 2.2.dp.toPx()
-                    val tint = Color(0xFFE7DFD0).copy(alpha = 0.92f - i * 0.08f)
+                    val alpha = 0.92f - i * 0.08f
+                    val tint = YatraColors.onHeroSurface.copy(alpha = alpha)
                     drawRoundRect(
                         color = tint,
                         topLeft = Offset(inset * 0.35f, inset * 0.4f),
@@ -264,9 +265,9 @@ fun OpenJournal3D(
                 drawRoundRect(
                     brush = Brush.linearGradient(
                         colors = listOf(
-                            Color(0xFFEDE6DA),
+                            YatraColors.onHeroSurface,
                             pageColor,
-                            Color(0xFFFFFDFA)
+                            YatraColors.onHeroSurface
                         ),
                         start = Offset(0f, 0f),
                         end = Offset(this.size.width, 0f)
@@ -276,7 +277,7 @@ fun OpenJournal3D(
                     cornerRadius = CornerRadius(r * 0.65f, r * 0.65f)
                 )
                 // Editorial ruled lines & tiny terracotta journey path inside page
-                val lineColor = Color(0xFFD5CCBC)
+                val lineColor = YatraColors.onHeroSurface
                 for (line in 0..4) {
                     val y = this.size.height * (0.28f + line * 0.105f)
                     drawLine(
@@ -380,7 +381,7 @@ fun OpenJournal3D(
                         size = Size(4.5.dp.toPx(), this.size.height * 0.88f)
                     )
                     // Soft editorial lines
-                    val lineColor = Color(0xFFD5CCBC)
+                    val lineColor = YatraColors.onHeroSurface
                     for (line in 0..3) {
                         val y = this.size.height * (0.34f + line * 0.11f)
                         drawLine(

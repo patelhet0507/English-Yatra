@@ -128,9 +128,9 @@ fun BrandOpeningOverlay(
             .background(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFF21493C),
+                        YatraColors.heroSurface,
                         TealPrimaryDark,
-                        Color(0xFF0B1F19)
+                        YatraColors.onHeroSurface
                     ),
                     center = Offset(420f, 380f),
                     radius = 1600f
@@ -153,7 +153,7 @@ fun BrandOpeningOverlay(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFFF7F3EC).copy(alpha = 0.09f * bookAlpha.value),
+                        YatraColors.heroSurface,
                         Color.Transparent
                     ),
                     center = Offset(w * 0.5f, h * 0.38f),
@@ -163,16 +163,15 @@ fun BrandOpeningOverlay(
 
             // Letterpress frame: double hairline border with corner waypoints
             val inset = 22.dp.toPx()
-            val frameAlpha = 0.16f * textAlpha.value
             drawRect(
-                color = Color(0xFFF0E7D5).copy(alpha = frameAlpha),
+                color = YatraColors.heroSurface,
                 topLeft = Offset(inset, inset),
                 size = androidx.compose.ui.geometry.Size(w - inset * 2f, h - inset * 2f),
                 style = Stroke(width = 1.dp.toPx())
             )
             val innerInset = 28.dp.toPx()
             drawRect(
-                color = Color(0xFFF0E7D5).copy(alpha = frameAlpha * 0.55f),
+                color = YatraColors.heroSurface,
                 topLeft = Offset(innerInset, innerInset),
                 size = androidx.compose.ui.geometry.Size(w - innerInset * 2f, h - innerInset * 2f),
                 style = Stroke(width = 1.dp.toPx())
@@ -191,7 +190,7 @@ fun BrandOpeningOverlay(
                     lineTo(c.x - corner, c.y)
                     close()
                 }
-                drawPath(diamond, color = Color(0xFFE3B173).copy(alpha = 0.55f * textAlpha.value))
+                drawPath(diamond, color = YatraColors.heroAccent)
             }
 
             val fullPath = Path().apply {
@@ -212,7 +211,7 @@ fun BrandOpeningOverlay(
             measure.getSegment(0f, measure.length * pathProgress.value, drawnPath, true)
             drawPath(
                 path = drawnPath,
-                color = Color(0xFFD9956F).copy(alpha = 0.50f),
+                color = YatraColors.heroAccent.copy(alpha = 0.50f),
                 style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
             )
             if (pathProgress.value > 0.45f) {
@@ -257,13 +256,13 @@ fun BrandOpeningOverlay(
                         Modifier
                             .width(16.dp)
                             .height(1.5.dp)
-                            .background(Color(0xFFE3B173))
+                            .background(YatraColors.heroAccent)
                     )
                     Text(
                         text = "THE ALMANAC EDITION",
                         style = MaterialTheme.typography.labelSmall,
                         letterSpacing = 2.0.sp,
-                        color = Color(0xFFE3B173),
+                        color = YatraColors.heroAccent,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -282,7 +281,7 @@ fun BrandOpeningOverlay(
                     text = "અંગ્રેજી યાત્રા",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Normal,
-                    color = Color(0xFFF7F2E7).copy(alpha = 0.80f),
+                    color = YatraColors.onHeroSurface,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(20.dp))
@@ -290,14 +289,14 @@ fun BrandOpeningOverlay(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(Modifier.width(24.dp).height(1.dp).background(heroInk.copy(alpha = 0.45f)))
+                    Box(Modifier.width(24.dp).height(1.dp).background(heroInk))
                     Text(
                         text = if (isFirstLaunch) "Begin your calm daily journey" else "Calm daily fluency",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFF7F2E7).copy(alpha = 0.72f),
+                        color = YatraColors.onHeroSurface,
                         letterSpacing = 0.4.sp
                     )
-                    Box(Modifier.width(24.dp).height(1.dp).background(heroInk.copy(alpha = 0.45f)))
+                    Box(Modifier.width(24.dp).height(1.dp).background(heroInk))
                 }
             }
         }
