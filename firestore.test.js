@@ -128,6 +128,38 @@ test("User profile CRUD respects ownership, XP delta bounds, and immutability", 
       updatedAt: new Date(Date.now() + 60000),
     })
   );
+
+  // Valid changelog acknowledgement succeeds for owner
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      lastSeenChangelogVersion: "1.2.0",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Oversized changelog version rejected
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      lastSeenChangelogVersion: "1".repeat(40),
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Empty changelog version rejected
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      lastSeenChangelogVersion: "",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Cross-user changelog acknowledgement blocked
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).update({
+      lastSeenChangelogVersion: "1.2.0",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
 });
 
 test("Subcollections enforce owner isolation and Kotlin-aligned payloads", async () => {
@@ -329,5 +361,106 @@ test("generatedLevels supports owner-only infinite AI levels beyond level 5", as
     })
   );
 });
+
+test("FCM tokens enforce strict owner isolation and schema validation", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = new Date(Date.now() - 2000);
+  const tokenDocId = "0123456789abcdef0123456789abcdef";
+
+  const validTokenDoc = {
+    token: "fcm_sample_token_value_1234567890",
+    platform: "android",
+    appVersion: "1.3.0",
+    versionCode: 4,
+    enabledTopics: ["ey_all_releases", "ey_announcements", "ey_new_features"],
+    locale: "en-US",
+    deviceModel: "Google Pixel 8",
+    updatedAt: ts,
+  };
+
+  // Unauthenticated cannot read or write tokens
+  await assertFails(
+    unauthDb.collection("users").doc(ALICE_UID).collection("fcmTokens").doc(tokenDocId).set(validTokenDoc)
+  );
+  await assertFails(
+    unauthDb.collection("users").doc(ALICE_UID).collection("fcmTokens").doc(tokenDocId).get()
+  );
+
+  // Owner can create, read, list, update, and delete own token
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("fcmTokens").doc(tokenDocId).set(validTokenDoc)
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("fcmTokens").doc(tokenDocId).get()
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("fcmTokens").get()
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("fcmTokens").doc(tokenDocId).update({
+      enabledTopics: ["ey_all_releases"],
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Cross-user read, list, and write are blocked
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("fcmTokens").doc(tokenDocId).get()
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("fcmTokens").get()
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("fcmTokens").doc(tokenDocId).set(validTokenDoc)
+  );
+
+  // Invalid platform or missing required field rejected
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("fcmTokens").doc("bad_platform_id").set({
+      ...validTokenDoc,
+      platform: "ios",
+    })
+  );
+  const { token: _omitted, ...missingToken } = validTokenDoc;
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("fcmTokens").doc("missing_token_id").set(missingToken)
+  );
+
+  // Owner can delete token on refresh or sign-out
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("fcmTokens").doc(tokenDocId).delete()
+  );
+});
+
+test("UserProfile allows owner to update push notification preferences", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = new Date(Date.now() - 5000);
+
+  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).set(validProfile(ALICE_UID, ts)));
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      notifReleases: true,
+      notifAnnouncements: false,
+      notifFeatures: true,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      notifReleases: "yes",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).update({
+      notifReleases: false,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+});
+
 
 

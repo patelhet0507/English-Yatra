@@ -67,6 +67,7 @@ import com.example.core.SpeechInputHelper
 import com.example.core.rememberTtsManager
 import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.GujaratiText
+import com.example.ui.components.ImmersiveAudioWaveform
 import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraMotion
@@ -279,11 +280,23 @@ fun SpeakingPracticeScreen(
                 animationSpec = tween(durationMillis = 120),
                 label = "mic_halo_scale"
             )
+            val outerHaloScale by animateFloatAsState(
+                targetValue = if (isListening) 1.08f + (audioLevel * 0.56f) else 1f,
+                animationSpec = tween(durationMillis = 190),
+                label = "mic_outer_halo_scale"
+            )
             Box(
-                modifier = Modifier.size(126.dp),
+                modifier = Modifier.size(144.dp),
                 contentAlignment = Alignment.Center
             ) {
                 if (isListening) {
+                    Box(
+                        modifier = Modifier
+                            .size(96.dp)
+                            .scale(outerHaloScale)
+                            .clip(CircleShape)
+                            .background(HeartCoral.copy(alpha = 0.11f))
+                    )
                     Box(
                         modifier = Modifier
                             .size(92.dp)
@@ -327,26 +340,13 @@ fun SpeakingPracticeScreen(
                 }
             }
             if (isListening) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.height(28.dp)
-                ) {
-                    listOf(0.55f, 0.9f, 1.0f, 0.85f, 0.55f).forEach { mult ->
-                        val barH by animateFloatAsState(
-                            targetValue = (6f + audioLevel * 22f * mult).coerceIn(6f, 28f),
-                            animationSpec = tween(durationMillis = 90),
-                            label = "wave_bar"
-                        )
-                        Box(
-                            modifier = Modifier
-                                .width(5.dp)
-                                .height(barH.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(HeartCoral)
-                        )
-                    }
-                }
+                ImmersiveAudioWaveform(
+                    isActive = isListening,
+                    audioLevel = audioLevel,
+                    activeColor = HeartCoral,
+                    barCount = 11,
+                    maxHeight = 36.dp
+                )
             }
             Text(
                 if (isListening) "Tap to finish recording" else "Tap mic and read aloud",

@@ -78,6 +78,7 @@ import com.example.core.rememberTtsManager
 import com.example.data.model.Lesson
 import com.example.data.model.QuestionType
 import com.example.ui.components.AnimatedProgressBar
+import com.example.ui.components.CelebrationParticleBurst
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.SpeakerIconButton
 import com.example.ui.components.YatraAtmosphericBackground
@@ -670,22 +671,31 @@ fun LessonScreen(
                                     scaleY = trophyScale.value
                                 }
                                 .clip(RoundedCornerShape(28.dp))
-                            if (isPreview) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.img_trophy_celebration),
-                                    contentDescription = "Lesson completed celebration",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = imgModifier
-                                )
-                            } else {
-                                AsyncImage(
-                                    model = ImageRequest.Builder(context)
-                                        .data(R.drawable.img_trophy_celebration)
-                                        .crossfade(true)
-                                        .build(),
-                                    contentDescription = "Lesson completed celebration",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = imgModifier
+                            Box(
+                                modifier = Modifier.size(260.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (isPreview) {
+                                    Image(
+                                        painter = painterResource(id = R.drawable.img_trophy_celebration),
+                                        contentDescription = "Lesson completed celebration",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = imgModifier
+                                    )
+                                } else {
+                                    AsyncImage(
+                                        model = ImageRequest.Builder(context)
+                                            .data(R.drawable.img_trophy_celebration)
+                                            .crossfade(true)
+                                            .build(),
+                                        contentDescription = "Lesson completed celebration",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = imgModifier
+                                    )
+                                }
+                                CelebrationParticleBurst(
+                                    triggerKey = 1,
+                                    modifier = Modifier.fillMaxSize()
                                 )
                             }
                             Spacer(Modifier.height(18.dp))

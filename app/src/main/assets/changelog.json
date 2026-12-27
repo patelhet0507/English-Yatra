@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "releases": [
+    {
+      "version": "1.3.0",
+      "versionCode": 4,
+      "releaseDate": "2026-12-27",
+      "title": "Immersive 3D Experience & Tactile Motion",
+      "titleGu": "ઇમર્સિવ 3D અનુભવ અને સ્મૂધ મોશન",
+      "summary": "A richer, more tactile English Yatra featuring an animated open-journal launch, swipeable 3D flashcards, tilting achievement medallions, and live audio waveforms.",
+      "summaryGu": "ઓપન-જર્નલ લોન્ચ, સ્વાઇપ 3D ફ્લેશકાર્ડ્સ, ટિલ્ટ થતા મેડલ અને લાઇવ ઓડિયો વેવફોર્મ સાથેનો વધુ સુંદર અનુભવ.",
+      "published": true,
+      "items": [
+        {
+          "category": "new_feature",
+          "text": "Interactive 3D swipeable flashcards",
+          "details": "Flip cards with realistic perspective depth, swipe right for Easy or left for Again with gentle haptics, directional tint hints, and calm celebration sparks."
+        },
+        {
+          "category": "new_feature",
+          "text": "Drag-to-tilt 3D achievement medallions",
+          "details": "Inspect unlocked badges in Achievements and unlock popups by dragging beveled brass medallions that shift their highlight as they tilt."
+        },
+        {
+          "category": "new_feature",
+          "text": "Live audio waveforms & story Listen/Stop control",
+          "details": "Speaking Practice reacts with dual halo rings and an 11-bar waveform, and Bilingual Stories adds a live reading strip with clean Stop control."
+        },
+        {
+          "category": "ui_ux",
+          "text": "Cinematic open-journal app launch",
+          "details": "A layered linen journal opens gracefully under warm canopy lighting on launch, with a faster path for returning learners and tap-to-skip support."
+        },
+        {
+          "category": "ui_ux",
+          "text": "Dimensional dashboard card & goal ring",
+          "details": "The Continue Learning card tilts gently to touch with shifting rim light, paired with a recessed Daily Goal Ring featuring a glowing endpoint."
+        },
+        {
+          "category": "ui_ux",
+          "text": "Botanical celebration sparks & calm tutor typing dots",
+          "details": "Lesson completions burst with muted sage and gold sparks, and Mitra AI Tutor replaces the spinner with gentle undulating typing dots."
+        },
+        {
+          "category": "improvement",
+          "text": "Full reduced-motion accessibility support",
+          "details": "All new 3D tilts, flips, waveforms, and spark effects automatically honor your device's reduced-motion preference."
+        }
+      ]
+    },
+    {
+      "version": "1.2.0",
+      "versionCode": 3,
+      "releaseDate": "2026-12-27",
+      "title": "Quiet Sanctuary Redesign & What's New",
+      "titleGu": "શાંત નવી ડિઝાઇન અને નવા ફેરફારો",
+      "summary": "A calmer, warmer English Yatra with refreshed typography, botanical artwork, and a built-in What's New timeline synced across your devices.",
+      "summaryGu": "નવા ફોન્ટ્સ, શાંત રંગો, સુંદર ચિત્રો અને તમામ ડિવાઇસમાં સિંક થતી રિલીઝ હિસ્ટ્રી સાથેનો નવો અનુભવ.",
+      "published": true,
+      "items": [
+        {
+          "category": "new_feature",
+          "text": "In-app What's New dialog after sign-in",
+          "details": "See highlights of every newly deployed release with a one-tap Got it button and quick link to the full history."
+        },
+        {
+          "category": "new_feature",
+          "text": "Release History timeline in Settings & More",
+          "details": "Browse every published release in reverse chronological order with category filters and expandable notes."
+        },
+        {
+          "category": "new_feature",
+          "text": "Cross-device release acknowledgement",
+          "details": "Once you dismiss a release update, your account remembers it everywhere so you are never shown the same popup twice."
+        },
+        {
+          "category": "ui_ux",
+          "text": "Warm Quiet Sanctuary color palette",
+          "details": "Soft ivory light mode with deep forest, muted sage, warm terracotta, and slate-teal accents, plus a soothing espresso-charcoal dark theme."
+        },
+        {
+          "category": "ui_ux",
+          "text": "Editorial typography & botanical artwork",
+          "details": "Refreshed headings with Instrument Serif, calm reading prose in Lora, clean DM Sans labels, a new landscape illustration, and a minimalist open-journal emblem."
+        },
+        {
+          "category": "ui_ux",
+          "text": "Outlined navigation & refined reading cards",
+          "details": "Clearer active versus inactive navigation icons, softer vocabulary flashcards, and relaxed spacing in Bilingual Stories."
+        },
+        {
+          "category": "bug_fix",
+          "text": "Smoother Google Sign-In cancellation handling",
+          "details": "Restored automatic sign-in on return visits and stopped false error banners when closing the sign-in sheet."
+        },
+        {
+          "category": "bug_fix",
+          "text": "Fixed AI Tutor & Smart Tools verification",
+          "details": "Resolved token validation errors so AI Tutor, Roleplay Studio, and Smart Tools respond reliably."
+        }
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "versionCode": 2,
+      "releaseDate": "2026-12-25",
+      "title": "Live Updates, Advancing Levels & Community",
+      "titleGu": "લાઇવ અપડેટ્સ, નવા લેવલ્સ અને સ્ટડી સર્કલ",
+      "summary": "Grow beyond Level 5 with AI-generated levels, learn together in Study Circles, and keep your streak safe with smarter reminders.",
+      "summaryGu": "લેવલ 5 પછીના નવા લેવલ્સ, મિત્રો સાથે સ્ટડી સર્કલ અને સ્માર્ટ સ્ટ્રીક રિમાઇન્ડર.",
+      "published": true,
+      "items": [
+        {
+          "category": "new_feature",
+          "text": "Automatic in-app update checks",
+          "details": "Checks for newly published app updates on launch with live download progress and easy installation."
+        },
+        {
+          "category": "new_feature",
+          "text": "Advancing Levels beyond Level 5 (L6+)",
+          "details": "Generate fresh, progressively challenging English levels tailored to your progress once you finish the core track."
+        },
+        {
+          "category": "new_feature",
+          "text": "Study Circles & Reward Shop",
+          "details": "Invite friends with a circle code to share weekly XP and cheers, and spend gems on streak freezes, hearts, and avatar frames."
+        },
+        {
+          "category": "improvement",
+          "text": "Streak-saver notifications",
+          "details": "Daily gentle reminders plus optional 9 PM and 11 PM warnings that stay quiet once you hit your daily goal."
+        },
+        {
+          "category": "improvement",
+          "text": "Word-of-the-Day home screen widget",
+          "details": "Keep a new English–Gujarati word visible right on your Android home screen."
+        },
+        {
+          "category": "security_performance",
+          "text": "Stricter cloud account protection",
+          "details": "Added owner-only protection for generated levels and tighter verification for live announcements and update notices."
+        }
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "versionCode": 1,
+      "releaseDate": "2026-12-23",
+      "title": "Welcome to English Yatra",
+      "titleGu": "અંગ્રેજી યાત્રાની શરૂઆત",
+      "summary": "Your complete bilingual Gujarati-to-English learning journey with structured lessons, voice practice, AI tutoring, and cloud progress sync.",
+      "summaryGu": "ગુજરાતીમાંથી સરળતાથી અંગ્રેજી શીખવા માટે પાઠ, વૉઇસ પ્રેક્ટિસ, AI ટ્યુટર અને ક્લાઉડ સિંક.",
+      "published": true,
+      "items": [
+        {
+          "category": "new_feature",
+          "text": "Structured Levels 0–5 curriculum",
+          "details": "Progressive lessons starting with full Gujarati support and gradually building confident independent English."
+        },
+        {
+          "category": "new_feature",
+          "text": "Vocabulary dictionary & spaced-repetition flashcards",
+          "details": "Search English or Gujarati words, listen to pronunciations, save favourites, and review at the right time."
+        },
+        {
+          "category": "new_feature",
+          "text": "Bilingual Stories, Mistakes Clinic & Assessments",
+          "details": "Read guided stories with slower audio, drill common mistakes, take placement and level exams, and earn completion certificates."
+        },
+        {
+          "category": "new_feature",
+          "text": "AI Tutor, Roleplay Studio & Speaking Practice",
+          "details": "Ask grammar questions in Gujarati or English, rehearse real-life dialogues, and practice pronunciation aloud."
+        },
+        {
+          "category": "new_feature",
+          "text": "XP, streaks, leaderboard & Google cloud sync",
+          "details": "Track daily goals, unlock badges, compare progress on the leaderboard, and keep everything safely backed up."
+        },
+        {
+          "category": "security_performance",
+          "text": "Private per-user data isolation & readable scaling",
+          "details": "Learner profiles, saved words, and progress stay private to each signed-in account with adjustable text sizes."
+        }
+      ]
+    }
+  ]
+}

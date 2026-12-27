@@ -74,6 +74,10 @@ service cloud.firestore {
         (!('reminderHour' in data) || (data.reminderHour is int && data.reminderHour >= 0 && data.reminderHour <= 23)) &&
         (!('reminderMinute' in data) || (data.reminderMinute is int && data.reminderMinute >= 0 && data.reminderMinute <= 59)) &&
         (!('studyCircleCode' in data) || data.studyCircleCode == null || (data.studyCircleCode is string && data.studyCircleCode.size() <= 16)) &&
+        (!('lastSeenChangelogVersion' in data) || data.lastSeenChangelogVersion == null || (data.lastSeenChangelogVersion is string && data.lastSeenChangelogVersion.size() >= 1 && data.lastSeenChangelogVersion.size() <= 32)) &&
+        (!('notifReleases' in data) || data.notifReleases is bool) &&
+        (!('notifAnnouncements' in data) || data.notifAnnouncements is bool) &&
+        (!('notifFeatures' in data) || data.notifFeatures is bool) &&
         isValidTimestamp(data.createdAt) &&
         isValidTimestamp(data.updatedAt);
     }
@@ -193,6 +197,7 @@ service cloud.firestore {
           'darkTheme', 'soundEffects', 'gujaratiHints', 'subscriptionTier',
           'gems', 'unlockedFrames', 'equippedFrame', 'fontScale',
           'reminderEnabled', 'reminderHour', 'reminderMinute', 'studyCircleCode',
+          'lastSeenChangelogVersion', 'notifReleases', 'notifAnnouncements', 'notifFeatures',
           'createdAt', 'updatedAt'
         ]) &&
         incoming().xp == 0 &&
@@ -215,6 +220,7 @@ service cloud.firestore {
             'dailyXpToday', 'dailyXpDate', 'darkTheme', 'soundEffects', 'gujaratiHints',
             'gems', 'unlockedFrames', 'equippedFrame', 'fontScale',
             'reminderEnabled', 'reminderHour', 'reminderMinute', 'studyCircleCode',
+            'lastSeenChangelogVersion', 'notifReleases', 'notifAnnouncements', 'notifFeatures',
             'updatedAt'
           ])
         )
@@ -305,6 +311,30 @@ service cloud.firestore {
           ]);
         allow update: if false;
         allow delete: if isValidId(userId) && isValidId(levelId) && isOwner(userId);
+      }
+
+      // FCM device registration tokens (strictly owner-only; never readable by other users)
+      match /fcmTokens/{tokenId} {
+        allow get: if isValidId(userId) && isValidId(tokenId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create, update: if isValidId(userId) && isValidId(tokenId) && isOwner(userId) &&
+          incoming().token is string && incoming().token.size() >= 10 && incoming().token.size() <= 4096 &&
+          incoming().platform == 'android' &&
+          incoming().appVersion is string && incoming().appVersion.size() >= 1 && incoming().appVersion.size() <= 32 &&
+          incoming().versionCode is int && incoming().versionCode >= 1 && incoming().versionCode <= 1000000 &&
+          incoming().enabledTopics is list && incoming().enabledTopics.size() <= 10 &&
+          incoming().locale is string && incoming().locale.size() <= 20 &&
+          incoming().deviceModel is string && incoming().deviceModel.size() <= 80 &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().keys().hasAll([
+            'token', 'platform', 'appVersion', 'versionCode',
+            'enabledTopics', 'locale', 'deviceModel', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'token', 'platform', 'appVersion', 'versionCode',
+            'enabledTopics', 'locale', 'deviceModel', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(tokenId) && isOwner(userId);
       }
     }
 

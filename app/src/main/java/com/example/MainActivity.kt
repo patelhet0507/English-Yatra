@@ -25,10 +25,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Home
@@ -83,21 +85,28 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.core.ApkDownloadState
 import com.example.core.AppUpdateManager
+import com.example.core.ChangelogManager
 import com.example.core.GitHubReleaseUpdater
+import com.example.core.PushDestination
+import com.example.core.PushNotificationManager
 import com.example.core.ReminderManager
 import com.example.core.configureAppCheck
 import com.example.core.handleAppCheckNewIntent
 import com.example.core.isCurrentUserAdmin
 import com.example.core.signOut
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.example.data.curriculum.CurriculumCatalog
 import com.example.data.model.Lesson
 import com.example.data.repository.YatraRepository
 import com.example.ui.components.AppLogoBadge
 import com.example.ui.components.AppUpdateDialog
 import com.example.ui.components.BrandOpeningOverlay
+import com.example.ui.components.CelebrationParticleBurst
+import com.example.ui.components.DimensionalTrophyMedallion
 import com.example.ui.components.ErrorStateView
 import com.example.ui.components.LoadingStateView
 import com.example.ui.components.StreakLogoMood
+import com.example.ui.components.WhatsNewDialog
 import com.example.ui.components.YatraModalDialog
 import com.example.ui.components.YatraModalVariant
 import com.example.ui.components.YatraMotion
@@ -109,6 +118,7 @@ import com.example.ui.screens.AnalyticsScreen
 import com.example.ui.screens.AssessmentsScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.CertificatesScreen
+import com.example.ui.screens.ChangelogScreen
 import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.LeaderboardScreen
 import com.example.ui.screens.LearningPathScreen
@@ -152,17 +162,28 @@ private val MAIN_TABS = listOf(
 )
 
 class MainActivity : ComponentActivity() {
+    private val pendingPushDestination = MutableStateFlow<PushDestination?>(null)
+
+    private fun capturePushIntent(intent: Intent?) {
+        val destination = PushNotificationManager.extractDestinationFromIntent(intent) ?: return
+        pendingPushDestination.value = destination
+        PushNotificationManager.clearDestinationExtras(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Must run BEFORE any Firebase service (Auth, Firestore, AI Logic) is accessed.
         configureAppCheck(this, intent)
         ReminderManager.ensureChannels(this)
+        PushNotificationManager.ensureChannels(this)
+        capturePushIntent(intent)
         enableEdgeToEdge()
 
         setContent {
             val auth = remember { Firebase.auth }
             var currentUser by remember { mutableStateOf(auth.currentUser) }
             var showOpeningOverlay by remember { mutableStateOf(true) }
+            val pushDestination by pendingPushDestination.collectAsStateWithLifecycle()
 
             DisposableEffect(auth) {
                 val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
@@ -182,7 +203,9 @@ class MainActivity : ComponentActivity() {
                     key(user.uid) {
                         AuthenticatedYatraApp(
                             uid = user.uid,
-                            fallbackDisplayName = user.displayName.orEmpty()
+                            fallbackDisplayName = user.displayName.orEmpty(),
+                            pendingPushDestination = pushDestination,
+                            onConsumePushDestination = { pendingPushDestination.value = null }
                         )
                     }
                 }
@@ -202,13 +225,16 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleAppCheckNewIntent(this, intent)
+        capturePushIntent(intent)
     }
 }
 
 @Composable
 private fun AuthenticatedYatraApp(
     uid: String,
-    fallbackDisplayName: String
+    fallbackDisplayName: String,
+    pendingPushDestination: PushDestination? = null,
+    onConsumePushDestination: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -253,8 +279,22 @@ private fun AuthenticatedYatraApp(
     val dailyChallenges by yatraViewModel.dailyChallenges.collectAsStateWithLifecycle()
     val toastMessage by yatraViewModel.toastMessage.collectAsStateWithLifecycle()
     val celebrationBadge by yatraViewModel.celebrationBadge.collectAsStateWithLifecycle()
+    val dismissedChangelogVersion by yatraViewModel.dismissedChangelogVersion.collectAsStateWithLifecycle()
+
+    val changelogReleases = remember(context) { ChangelogManager.loadReleases(context) }
+    val latestChangelogVersion = remember(changelogReleases) {
+        ChangelogManager.latestVersion(changelogReleases) ?: AppUpdateManager.installedVersionName
+    }
 
     val profile = (profileState as? DataUiState.Success)?.data
+    val unseenReleases = remember(changelogReleases, profile?.lastSeenChangelogVersion, dismissedChangelogVersion) {
+        ChangelogManager.unseenReleases(
+            releases = changelogReleases,
+            lastSeenVersion = profile?.lastSeenChangelogVersion,
+            sessionDismissedVersion = dismissedChangelogVersion
+        )
+    }
+    val hasUnseenChangelog = unseenReleases.isNotEmpty()
     val lessonProgress = (lessonProgressState as? DataUiState.Success)?.data ?: emptyList()
     val savedWords = (savedWordsState as? DataUiState.Success)?.data ?: emptyList()
     val xpTransactions = (xpTransactionsState as? DataUiState.Success)?.data ?: emptyList()
@@ -368,6 +408,34 @@ private fun AuthenticatedYatraApp(
         if (ReminderManager.isStreakSafeToday(context)) {
             ReminderManager.clearActiveStreakNotifications(context)
         }
+    }
+
+    var pushStatusRefreshTick by remember(uid) { mutableStateOf(0) }
+    LaunchedEffect(
+        uid,
+        profile?.notifReleases,
+        profile?.notifAnnouncements,
+        profile?.notifFeatures
+    ) {
+        val current = profile ?: return@LaunchedEffect
+        val syncedPrefs = PushNotificationManager.syncPreferencesFromProfile(context, current)
+        PushNotificationManager.syncTokenAndTopics(context, uid, syncedPrefs)
+        pushStatusRefreshTick += 1
+    }
+
+    LaunchedEffect(pendingPushDestination, profile?.onboardingCompleted) {
+        val destination = pendingPushDestination ?: return@LaunchedEffect
+        val current = profile ?: return@LaunchedEffect
+        if (!current.onboardingCompleted) return@LaunchedEffect
+        activeLesson = null
+        assessmentLevelFilter = null
+        if (MAIN_TABS.any { it.id == destination.routeOrTab }) {
+            activeRoute = null
+            activeTab = destination.routeOrTab
+        } else {
+            activeRoute = destination.routeOrTab
+        }
+        onConsumePushDestination()
     }
 
     val darkTheme = profile?.darkTheme ?: isSystemInDarkTheme()
@@ -509,6 +577,11 @@ private fun AuthenticatedYatraApp(
                                     },
                                     onUpdateFontScale = { yatraViewModel.updateFontScale(it) },
                                     onUpdateReminder = { enabled, hr, min -> yatraViewModel.updateReminderSettings(enabled, hr, min) },
+                                    pushStatusTick = pushStatusRefreshTick,
+                                    onUpdateNotificationPrefs = { releases, announcements, features ->
+                                        yatraViewModel.updateNotificationPreferences(context, releases, announcements, features)
+                                        pushStatusRefreshTick += 1
+                                    },
                                     updateConfig = appUpdateConfig,
                                     isCheckingUpdate = isCheckingUpdate,
                                     onCheckForUpdates = {
@@ -523,12 +596,24 @@ private fun AuthenticatedYatraApp(
                                         }
                                     },
                                     onOpenUpdateDialog = { showUpdateDialog = true },
+                                    latestChangelogVersion = latestChangelogVersion,
+                                    hasUnseenChangelog = hasUnseenChangelog,
+                                    onOpenChangelog = { activeRoute = "changelog" },
                                     onSubmitReport = { type, id, reason ->
                                         yatraViewModel.reportContent(type, id, reason)
                                     },
                                     onSignOut = {
-                                        signOut(credentialManager, scope)
+                                        signOut(
+                                            credentialManager = credentialManager,
+                                            scope = scope,
+                                            onBeforeSignOut = { PushNotificationManager.detachTokenOnSignOut(context) }
+                                        )
                                     },
+                                    onBack = { activeRoute = null }
+                                )
+                                "changelog" -> ChangelogScreen(
+                                    releases = changelogReleases,
+                                    installedVersionName = AppUpdateManager.installedVersionName,
                                     onBack = { activeRoute = null }
                                 )
                                 "shop" -> RewardShopScreen(
@@ -692,6 +777,8 @@ private fun AuthenticatedYatraApp(
                                                 profile = userProfile,
                                                 unlockedBadgesCount = achievements.size,
                                                 isAdmin = yatraViewModel.isAdmin,
+                                                latestVersion = latestChangelogVersion,
+                                                hasUnseenChangelog = hasUnseenChangelog,
                                                 onOpenRoute = openRoute
                                             )
                                         }
@@ -817,6 +904,24 @@ private fun AuthenticatedYatraApp(
                 confirmText = "Awesome!",
                 onConfirm = { yatraViewModel.clearCelebration() }
             ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(104.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CelebrationParticleBurst(
+                        triggerKey = celebrationBadge.hashCode().let { if (it == 0) 1 else kotlin.math.abs(it) },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    DimensionalTrophyMedallion(
+                        emoji = "🏆",
+                        unlocked = true,
+                        size = 76.dp,
+                        interactive = true
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
                 Text(
                     text = celebrationBadge!!,
                     style = MaterialTheme.typography.bodyLarge,
@@ -856,6 +961,30 @@ private fun AuthenticatedYatraApp(
                     yatraViewModel.resetApkDownloadState()
                     AppUpdateManager.dismissVersion(context, appUpdateConfig.latestVersionCode)
                     showUpdateDialog = false
+                }
+            )
+        }
+
+        // Only present What's New when signed in, onboarded, on the calm Home screen,
+        // and never during lessons, assessments, speaking, roleplay, or other modals.
+        val canShowWhatsNew = profile != null &&
+            profile.onboardingCompleted &&
+            activeLesson == null &&
+            activeRoute == null &&
+            activeTab == "home" &&
+            celebrationBadge == null &&
+            !showUpdateDialog &&
+            unseenReleases.isNotEmpty()
+
+        if (canShowWhatsNew) {
+            WhatsNewDialog(
+                unseenReleases = unseenReleases,
+                onAcknowledge = { latestVersion ->
+                    yatraViewModel.acknowledgeChangelog(latestVersion)
+                },
+                onViewHistory = { latestVersion ->
+                    yatraViewModel.acknowledgeChangelog(latestVersion)
+                    activeRoute = "changelog"
                 }
             )
         }

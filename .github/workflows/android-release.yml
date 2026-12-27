@@ -5,6 +5,31 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      notification_type:
+        description: "Action type: release (build + publish + notify), announcement, or feature"
+        required: false
+        default: "release"
+        type: choice
+        options:
+          - release
+          - announcement
+          - feature
+      notification_title:
+        description: "Custom title (required for announcement/feature notifications)"
+        required: false
+        default: ""
+        type: string
+      notification_body:
+        description: "Custom message body (required for announcement/feature notifications)"
+        required: false
+        default: ""
+        type: string
+      notification_target:
+        description: "In-app screen to open on tap (e.g., changelog, learn, vocab, speaking)"
+        required: false
+        default: "changelog"
+        type: string
 
 permissions:
   contents: write
@@ -15,6 +40,7 @@ concurrency:
 
 jobs:
   build-and-release:
+    if: github.event_name == 'push' || inputs.notification_type == 'release' || inputs.notification_type == ''
     runs-on: ubuntu-latest
 
     steps:
@@ -30,16 +56,44 @@ jobs:
       - name: Set up Gradle caching
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Compute version
+      - name: Compute version & release notes
         id: version
         run: |
-          # Strictly increasing build number (> 1 so every GitHub build updates over the base v1.0 build).
-          VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))
-          VERSION_NAME="1.0.${VERSION_CODE}"
+          # Strictly increasing build number so every GitHub build updates cleanly over prior builds.
+          VERSION_CODE=$((GITHUB_RUN_NUMBER + 2))
+          VERSION_CODE="${VERSION_CODE}" python3 - <<'PY' > release_notes.md
+          import json, os, pathlib
+          p = pathlib.Path("app/src/main/assets/changelog.json")
+          version = "1.2.0"
+          vcode = os.environ["VERSION_CODE"]
+          body = f"<!-- versionCode: {vcode} -->\nInstall or update directly from inside the English Yatra app!"
+          if p.exists():
+              data = json.loads(p.read_text(encoding="utf-8"))
+              pub = [r for r in data.get("releases", []) if r.get("published") and r.get("version")]
+              if pub:
+                  def key(r):
+                      parts = []
+                      for seg in r["version"].lstrip("vV").split("-")[0].split("."):
+                          digits = "".join(ch for ch in seg if ch.isdigit())
+                          parts.append(int(digits) if digits else 0)
+                      return tuple(parts + [0] * (3 - len(parts)))
+                  pub.sort(key=key, reverse=True)
+                  latest = pub[0]
+                  version = latest["version"]
+                  lines = [f"<!-- versionCode: {vcode} -->", f"### {latest.get('title', 'New Release')}"]
+                  if latest.get("summary"):
+                      lines.append(latest["summary"])
+                  lines.append("")
+                  for item in latest.get("items", []):
+                      lines.append(f"- **{item.get('text', '')}**: {item.get('details', '')}".rstrip(": "))
+                  body = "\n".join(lines)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"version_name={version}\n")
+              out.write(f"tag_name=v{version}\n")
+          print(body)
+          PY
           echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
-          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
-          echo "tag_name=v${VERSION_NAME}" >> "$GITHUB_OUTPUT"
-          echo "Building English Yatra v${VERSION_NAME} (code ${VERSION_CODE})"
+          echo "Building English Yatra (build ${VERSION_CODE})"
 
       - name: Prepare google-services.json
         env:
@@ -142,18 +196,82 @@ jobs:
           echo "apk_file=${DEST_APK}" >> "$GITHUB_OUTPUT"
           ls -lh "$DEST_APK"
 
+      - name: Check if this changelog version was already released
+        id: release_check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+        run: |
+          # Avoid sending duplicate push alerts if a push only triggers a rebuild of the same versionName.
+          MATCH=$(gh release list --limit 20 --json tagName --jq "[.[].tagName | select(startswith(\"v${VERSION_NAME}-\"))] | length")
+          if [ "${MATCH:-0}" -gt 0 ]; then
+            echo "is_new_version=false" >> "$GITHUB_OUTPUT"
+            echo "Version v${VERSION_NAME} was already released earlier; skipping duplicate push alert."
+          else
+            echo "is_new_version=true" >> "$GITHUB_OUTPUT"
+            echo "Version v${VERSION_NAME} is new; release push notification will be sent if configured."
+          fi
+
       - name: Publish GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.version.outputs.tag_name }}
+          tag_name: ${{ steps.version.outputs.tag_name }}-b${{ steps.version.outputs.version_code }}
           name: English Yatra v${{ steps.version.outputs.version_name }}
-          body: |
-            <!-- versionCode: ${{ steps.version.outputs.version_code }} -->
-            Automatic build pushed from `main` (Build #${{ steps.version.outputs.version_code }}).
-
-            Install or update directly from inside the English Yatra app!
+          body_path: release_notes.md
           draft: false
           prerelease: false
           generate_release_notes: true
           make_latest: "true"
           files: ${{ steps.apk.outputs.apk_file }}
+
+      - name: Send FCM release push notification
+        if: steps.release_check.outputs.is_new_version == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::warning::Release published, but FCM push notification was NOT sent because the FIREBASE_SERVICE_ACCOUNT_JSON GitHub Secret is missing. Add a Firebase service account JSON secret to enable automatic release alerts."
+            exit 0
+          fi
+          python3 -m pip install --quiet google-auth requests
+          python3 scripts/send_fcm_notification.py \
+            --from-changelog \
+            --version "$VERSION_NAME" \
+            --version-code "$VERSION_CODE" \
+            --dedupe-id "release_${VERSION_NAME}"
+
+  send-custom-notification:
+    if: github.event_name == 'workflow_dispatch' && (inputs.notification_type == 'announcement' || inputs.notification_type == 'feature')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Send FCM announcement or feature notification
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          NOTIF_TYPE: ${{ inputs.notification_type }}
+          NOTIF_TITLE: ${{ inputs.notification_title }}
+          NOTIF_BODY: ${{ inputs.notification_body }}
+          NOTIF_TARGET: ${{ inputs.notification_target }}
+          DEDUPE_ID: "dispatch_${{ github.run_id }}"
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::error::Missing FIREBASE_SERVICE_ACCOUNT_JSON GitHub Secret. Cannot send push notification."
+            exit 1
+          fi
+          if [ -z "$NOTIF_TITLE" ] || [ -z "$NOTIF_BODY" ]; then
+            echo "::error::Both notification_title and notification_body are required for announcement/feature alerts."
+            exit 1
+          fi
+          python3 -m pip install --quiet google-auth requests
+          python3 scripts/send_fcm_notification.py \
+            --type "$NOTIF_TYPE" \
+            --title "$NOTIF_TITLE" \
+            --body "$NOTIF_BODY" \
+            --target "$NOTIF_TARGET" \
+            --dedupe-id "$DEDUPE_ID"
+

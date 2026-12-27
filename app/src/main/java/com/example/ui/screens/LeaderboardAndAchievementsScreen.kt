@@ -56,6 +56,7 @@ import com.example.data.model.LeaderboardEntry
 import com.example.data.model.UnlockedAchievement
 import com.example.data.model.UserProfile
 import com.example.ui.components.AnimatedProgressBar
+import com.example.ui.components.DimensionalTrophyMedallion
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
@@ -333,18 +334,12 @@ private fun AchievementBadgeCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(54.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (isUnlocked) XpGold.copy(alpha = 0.25f)
-                        else MaterialTheme.colorScheme.surfaceVariant
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(badge.emoji, fontSize = 26.sp)
-            }
+            DimensionalTrophyMedallion(
+                emoji = badge.emoji,
+                unlocked = isUnlocked,
+                size = 58.dp,
+                interactive = isUnlocked
+            )
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -370,12 +365,26 @@ private fun AchievementBadgeCard(
                     color = if (isUnlocked) SuccessGreen else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text(
-                    text = "${minOf(currentValue, badge.targetValue)} / ${badge.targetValue}",
-                    style = TabularMetricStyle,
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${minOf(currentValue, badge.targetValue)} / ${badge.targetValue}",
+                        style = TabularMetricStyle,
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (isUnlocked) {
+                        Text(
+                            text = "Drag medal to tilt",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
+                        )
+                    }
+                }
             }
         }
     }

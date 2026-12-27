@@ -132,10 +132,18 @@ fun onGoogleSignInClicked(
 fun signOut(
     credentialManager: CredentialManager,
     scope: CoroutineScope,
+    onBeforeSignOut: (suspend () -> Unit)? = null,
     onSignOutComplete: () -> Unit = {}
 ) {
     scope.launch {
         withContext(NonCancellable) {
+            if (onBeforeSignOut != null) {
+                try {
+                    onBeforeSignOut()
+                } catch (e: Exception) {
+                    Log.w("Auth", "Pre-sign-out cleanup failed: ${e.message}")
+                }
+            }
             try {
                 credentialManager.clearCredentialState(ClearCredentialStateRequest())
             } catch (e: Exception) {

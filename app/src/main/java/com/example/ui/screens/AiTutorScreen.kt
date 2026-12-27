@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.rememberTtsManager
+import com.example.ui.components.EditorialTypingDots
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.MitraAvatar
 import com.example.ui.components.SpeakerIconButton
@@ -347,15 +348,14 @@ fun AiTutorScreen(viewModel: AiTutorViewModel) {
                                                 )
                                                 Spacer(Modifier.height(3.dp))
                                                 if (msg.text.isEmpty() && msg.isStreaming) {
-                                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                                        CircularProgressIndicator(
-                                                            modifier = Modifier.size(14.dp),
-                                                            strokeWidth = 2.dp,
-                                                            color = MaterialTheme.colorScheme.primary
-                                                        )
-                                                        Spacer(Modifier.width(8.dp))
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        modifier = Modifier.padding(vertical = 4.dp)
+                                                    ) {
+                                                        EditorialTypingDots()
+                                                        Spacer(Modifier.width(10.dp))
                                                         Text(
-                                                            "Writing a reply...",
+                                                            "Mitra is thinking...",
                                                             style = MaterialTheme.typography.bodySmall,
                                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                                         )

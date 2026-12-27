@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Healing
 import androidx.compose.material.icons.outlined.Leaderboard
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WorkspacePremium
@@ -77,6 +78,8 @@ fun MoreHubScreen(
     profile: UserProfile,
     unlockedBadgesCount: Int,
     isAdmin: Boolean,
+    latestVersion: String = "1.2.0",
+    hasUnseenChangelog: Boolean = false,
     onOpenRoute: (String) -> Unit
 ) {
     YatraAtmosphericBackground {
@@ -107,6 +110,15 @@ fun MoreHubScreen(
             )
             val accountRows = buildList {
                 add(HubRowData("English Yatra Pro", "પ્લાન્સ અને પ્રીમિયમ સુવિધાઓ", Icons.Outlined.WorkspacePremium, "pricing", accent = true))
+                add(
+                    HubRowData(
+                        title = if (hasUnseenChangelog) "What's New · v$latestVersion (New)" else "What's New & Release History",
+                        subtitleGu = "નવા ફેરફારો અને અપડેટ્સની સંપૂર્ણ વિગતો",
+                        icon = Icons.Outlined.NewReleases,
+                        route = "changelog",
+                        accent = hasUnseenChangelog
+                    )
+                )
                 add(HubRowData("Settings & Streak Alerts", "થીમ, ફોન્ટ સાઈઝ, રિમાઇન્ડર અને લૉગઆઉટ", Icons.Outlined.Settings, "settings"))
                 if (isAdmin) {
                     add(HubRowData("Admin Console", "પાઠ, શબ્દો, આંકડા અને રિપોર્ટ્સ", Icons.Outlined.AdminPanelSettings, "admin", accent = true))

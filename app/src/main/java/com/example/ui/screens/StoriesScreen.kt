@@ -38,6 +38,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.SlowMotionVideo
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -45,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +64,7 @@ import com.example.data.curriculum.BilingualStory
 import com.example.data.curriculum.StoriesAndClinicData
 import com.example.data.curriculum.StoryGlossWord
 import com.example.ui.components.GujaratiText
+import com.example.ui.components.ImmersiveAudioWaveform
 import com.example.ui.components.SpeakerIconButton
 import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
@@ -155,12 +158,23 @@ fun StoriesScreen(
             var activeWord by remember { mutableStateOf<StoryGlossWord?>(null) }
             val answers = remember(story.id) { mutableStateMapOf<String, String>() }
             var completed by remember(story.id) { mutableStateOf(false) }
+            var isPlayingStory by remember(story.id) { mutableStateOf(false) }
+
+            DisposableEffect(story.id) {
+                onDispose {
+                    tts.stop()
+                    isPlayingStory = false
+                }
+            }
 
             Column(modifier = Modifier.fillMaxSize()) {
                 YatraTopBar(
                     title = story.title,
                     subtitleGu = story.titleGu,
-                    onBack = { selectedStory = null }
+                    onBack = {
+                        tts.stop()
+                        selectedStory = null
+                    }
                 )
 
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -196,11 +210,43 @@ fun StoriesScreen(
                             )
                             Spacer(Modifier.weight(1f))
                             YatraPrimaryButton(
-                                text = "Listen",
-                                leadingIcon = Icons.Rounded.VolumeUp,
-                                onClick = { tts.speak(story.paragraphsEn.joinToString(" "), slow = slowSpeed) },
+                                text = if (isPlayingStory) "Stop" else "Listen",
+                                leadingIcon = if (isPlayingStory) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
+                                onClick = {
+                                    if (isPlayingStory) {
+                                        tts.stop()
+                                        isPlayingStory = false
+                                    } else {
+                                        tts.speak(story.paragraphsEn.joinToString(" "), slow = slowSpeed)
+                                        isPlayingStory = true
+                                    }
+                                },
                                 height = YatraLayout.buttonHeightCompact
                             )
+                        }
+                        AnimatedVisibility(visible = isPlayingStory) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f))
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = if (slowSpeed) "Reading slowly (0.75x)..." else "Reading aloud...",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                ImmersiveAudioWaveform(
+                                    isActive = isPlayingStory,
+                                    audioLevel = 0.35f,
+                                    barCount = 9,
+                                    activeColor = MaterialTheme.colorScheme.primary,
+                                    maxHeight = 22.dp
+                                )
+                            }
                         }
 
                         story.paragraphsEn.forEachIndexed { idx, paraEn ->

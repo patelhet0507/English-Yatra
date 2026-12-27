@@ -45,6 +45,10 @@ data class UserProfile(
     val reminderHour: Long = 19L,
     val reminderMinute: Long = 0L,
     val studyCircleCode: String? = null,
+    val lastSeenChangelogVersion: String? = null,
+    val notifReleases: Boolean = true,
+    val notifAnnouncements: Boolean = true,
+    val notifFeatures: Boolean = true,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {

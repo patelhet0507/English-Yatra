@@ -68,6 +68,9 @@ class YatraViewModel(
     private val _celebrationBadge = MutableStateFlow<String?>(null)
     val celebrationBadge: StateFlow<String?> = _celebrationBadge.asStateFlow()
 
+    private val _dismissedChangelogVersion = MutableStateFlow<String?>(null)
+    val dismissedChangelogVersion: StateFlow<String?> = _dismissedChangelogVersion.asStateFlow()
+
     private fun <T> kotlinx.coroutines.flow.Flow<T>.toSafeStateFlow(
         fallbackMsg: String
     ): StateFlow<DataUiState<T>> =
@@ -418,6 +421,47 @@ class YatraViewModel(
             repository.updateReminderSettings(enabled, hour, minute)
                 .onSuccess {
                     _toastMessage.value = if (enabled) "Daily reminder scheduled!" else "Daily reminder turned off."
+                }
+        }
+    }
+
+    fun acknowledgeChangelog(version: String) {
+        val clean = com.example.core.ChangelogManager.sanitizeVersionForFirestore(version)
+        if (clean.isEmpty()) return
+        _dismissedChangelogVersion.value = clean
+        viewModelScope.launch {
+            repository.acknowledgeChangelogVersion(clean)
+        }
+    }
+
+    fun updateNotificationPreferences(
+        context: Context,
+        releases: Boolean,
+        announcements: Boolean,
+        features: Boolean
+    ) {
+        val prefs = com.example.core.NotificationPreferences(
+            releases = releases,
+            announcements = announcements,
+            features = features
+        )
+        com.example.core.PushNotificationManager.savePreferencesLocally(context, prefs)
+        viewModelScope.launch {
+            val syncRes = com.example.core.PushNotificationManager.syncTokenAndTopics(
+                context = context,
+                uid = uid,
+                preferences = prefs
+            )
+            repository.updateNotificationPreferences(releases, announcements, features)
+                .onSuccess {
+                    if (syncRes.isSuccess) {
+                        _toastMessage.value = "Notification preferences updated."
+                    } else {
+                        _toastMessage.value = "Preferences saved. Push sync will retry automatically."
+                    }
+                }
+                .onFailure {
+                    _toastMessage.value = it.message ?: "Could not save notification preferences."
                 }
         }
     }

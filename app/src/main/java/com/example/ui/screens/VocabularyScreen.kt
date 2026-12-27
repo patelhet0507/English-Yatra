@@ -1,7 +1,10 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -9,6 +12,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -46,15 +50,20 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -66,6 +75,7 @@ import com.example.data.curriculum.VocabularyCatalog
 import com.example.data.model.SavedWord
 import com.example.data.model.VocabWord
 import com.example.ui.components.AnimatedProgressBar
+import com.example.ui.components.CelebrationParticleBurst
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.SpeakerIconButton
 import com.example.ui.components.YatraAccentButton
@@ -83,6 +93,10 @@ import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.TabularMetricStyle
 import com.example.ui.theme.YatraLayout
 import com.example.ui.theme.YatraRadius
+import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
 
 @Composable
 fun VocabularyScreen(
@@ -120,6 +134,7 @@ fun VocabularyScreen(
 
     var reviewIndex by remember { mutableIntStateOf(0) }
     var showAnswer by remember { mutableStateOf(false) }
+    var masteryBurstKey by remember { mutableIntStateOf(0) }
 
     YatraAtmosphericBackground {
         BoxWithConstraints(
@@ -353,116 +368,250 @@ fun VocabularyScreen(
                                 Spacer(Modifier.height(22.dp))
 
                                 val density = LocalDensity.current.density
+                                val haptic = LocalHapticFeedback.current
+                                val scope = rememberCoroutineScope()
+                                val swipeThresholdPx = 115f * density
+                                val dragOffset = remember(card.id, reviewIndex) { Animatable(0f) }
+                                var crossedThreshold by remember(card.id, reviewIndex) { mutableStateOf(false) }
+                                val dragFraction = (dragOffset.value / swipeThresholdPx).coerceIn(-1.4f, 1.4f)
                                 val flipRotation by animateFloatAsState(
                                     targetValue = if (showAnswer) 180f else 0f,
-                                    animationSpec = if (reducedMotion) tween(0) else tween(durationMillis = 360, easing = YatraMotion.StandardEase),
+                                    animationSpec = if (reducedMotion) tween(0) else spring(
+                                        dampingRatio = 0.78f,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    ),
                                     label = "flashcard_flip"
                                 )
-                                Surface(
-                                    onClick = { showAnswer = !showAnswer },
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(
-                                        1.dp,
-                                        if (flipRotation > 90f) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.outline
-                                    ),
-                                    shadowElevation = 0.dp,
+                                val flipSine = sin((flipRotation * PI / 180.0).toFloat()).coerceIn(0f, 1f)
+                                val dragOverlayColor = when {
+                                    dragFraction > 0.12f -> SuccessGreen.copy(alpha = (abs(dragFraction) * 0.16f).coerceAtMost(0.18f))
+                                    dragFraction < -0.12f -> HeartCoral.copy(alpha = (abs(dragFraction) * 0.16f).coerceAtMost(0.18f))
+                                    else -> Color.Transparent
+                                }
+                                val dynamicElevation = if (reducedMotion) 2.dp else (3f + flipSine * 10f + abs(dragFraction) * 8f).dp
+
+                                val submitCard: (Int) -> Unit = { quality ->
+                                    if (quality == 4) {
+                                        masteryBurstKey++
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    }
+                                    onReviewWord(card, quality)
+                                    showAnswer = false
+                                    reviewIndex++
+                                }
+
+                                Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .widthIn(max = YatraLayout.maxNarrowWidth)
-                                        .height(280.dp)
-                                        .graphicsLayer {
-                                            if (!reducedMotion) {
-                                                rotationY = flipRotation
-                                                cameraDistance = 12f * density
-                                            }
-                                        }
+                                        .height(292.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    if (flipRotation <= 90f && !(reducedMotion && showAnswer)) {
-                                        Column(
-                                            modifier = Modifier.fillMaxSize().padding(28.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Center
-                                        ) {
-                                            Text(
-                                                text = card.category.uppercase(),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                letterSpacing = 1.sp,
-                                                color = MaterialTheme.colorScheme.secondary
-                                            )
-                                            Spacer(Modifier.height(14.dp))
-                                            Text(
-                                                card.word,
-                                                fontFamily = EditorialSerif,
-                                                fontSize = 40.sp,
-                                                fontWeight = FontWeight.Normal,
-                                                color = MaterialTheme.colorScheme.onBackground,
-                                                textAlign = TextAlign.Center
-                                            )
-                                            Spacer(Modifier.height(10.dp))
-                                            SpeakerIconButton(onClick = { tts.speak(card.word) })
-                                            Spacer(Modifier.height(16.dp))
-                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                Icon(
-                                                    Icons.Rounded.FlipToBack,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                                Text(
-                                                    "Tap to reveal Gujarati meaning",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    Surface(
+                                        onClick = { showAnswer = !showAnswer },
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = MaterialTheme.colorScheme.surface,
+                                        border = BorderStroke(
+                                            1.dp,
+                                            when {
+                                                dragFraction > 0.35f -> SuccessGreen.copy(alpha = 0.75f)
+                                                dragFraction < -0.35f -> HeartCoral.copy(alpha = 0.75f)
+                                                flipRotation > 90f -> MaterialTheme.colorScheme.primary
+                                                else -> MaterialTheme.colorScheme.outline
+                                            }
+                                        ),
+                                        shadowElevation = dynamicElevation,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(280.dp)
+                                            .pointerInput(card.id, reviewIndex, showAnswer) {
+                                                if (!showAnswer) return@pointerInput
+                                                detectHorizontalDragGestures(
+                                                    onDragCancel = {
+                                                        crossedThreshold = false
+                                                        scope.launch {
+                                                            dragOffset.animateTo(
+                                                                0f,
+                                                                spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)
+                                                            )
+                                                        }
+                                                    },
+                                                    onDragEnd = {
+                                                        val finalOffset = dragOffset.value
+                                                        crossedThreshold = false
+                                                        when {
+                                                            finalOffset >= swipeThresholdPx -> {
+                                                                scope.launch {
+                                                                    if (!reducedMotion) {
+                                                                        dragOffset.animateTo(
+                                                                            swipeThresholdPx * 2.8f,
+                                                                            tween(durationMillis = 190)
+                                                                        )
+                                                                    }
+                                                                    submitCard(4)
+                                                                }
+                                                            }
+                                                            finalOffset <= -swipeThresholdPx -> {
+                                                                scope.launch {
+                                                                    if (!reducedMotion) {
+                                                                        dragOffset.animateTo(
+                                                                            -swipeThresholdPx * 2.8f,
+                                                                            tween(durationMillis = 190)
+                                                                        )
+                                                                    }
+                                                                    submitCard(1)
+                                                                }
+                                                            }
+                                                            else -> {
+                                                                scope.launch {
+                                                                    dragOffset.animateTo(
+                                                                        0f,
+                                                                        spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMediumLow)
+                                                                    )
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    onHorizontalDrag = { change, dragAmount ->
+                                                        change.consume()
+                                                        val next = (dragOffset.value + dragAmount).coerceIn(-swipeThresholdPx * 1.9f, swipeThresholdPx * 1.9f)
+                                                        val nowCrossed = abs(next) >= swipeThresholdPx
+                                                        if (nowCrossed && !crossedThreshold) {
+                                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                        }
+                                                        crossedThreshold = nowCrossed
+                                                        scope.launch { dragOffset.snapTo(next) }
+                                                    }
                                                 )
                                             }
-                                        }
-                                    } else {
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .graphicsLayer {
-                                                    if (!reducedMotion) rotationY = 180f
+                                            .graphicsLayer {
+                                                if (!reducedMotion) {
+                                                    val midpointDip = 1f - (0.055f * flipSine)
+                                                    rotationY = flipRotation + (dragFraction * 7.5f)
+                                                    rotationZ = dragFraction * 6.5f
+                                                    translationX = dragOffset.value
+                                                    scaleX = midpointDip
+                                                    scaleY = midpointDip
+                                                    cameraDistance = 14f * density
                                                 }
-                                                .padding(28.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Center
-                                        ) {
-                                            Text(
-                                                card.word,
-                                                fontFamily = EditorialSerif,
-                                                fontSize = 26.sp,
-                                                fontWeight = FontWeight.Normal,
-                                                color = MaterialTheme.colorScheme.onBackground
-                                            )
-                                            Spacer(Modifier.height(8.dp))
-                                            GujaratiText(
-                                                "${card.gujarati}  (${card.pronunciation})",
-                                                fontSize = 20.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                textAlign = TextAlign.Center
-                                            )
-                                            Spacer(Modifier.height(14.dp))
-                                            HorizontalDivider(modifier = Modifier.width(48.dp), color = MaterialTheme.colorScheme.outline)
-                                            Spacer(Modifier.height(14.dp))
-                                            Text(
-                                                "“${card.exampleEn}”",
-                                                fontFamily = ReadingSerif,
-                                                fontStyle = FontStyle.Italic,
-                                                style = MaterialTheme.typography.bodyLarge,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                textAlign = TextAlign.Center
-                                            )
-                                            Spacer(Modifier.height(4.dp))
-                                            GujaratiText(card.exampleGu, fontSize = 13.sp, textAlign = TextAlign.Center)
-                                            Spacer(Modifier.height(8.dp))
-                                            SpeakerIconButton(onClick = { tts.speak(card.exampleEn) }, contentDescription = "Listen to example")
+                                            }
+                                            .testTag("vocab_flashcard")
+                                    ) {
+                                        Box(modifier = Modifier.fillMaxSize().background(dragOverlayColor)) {
+                                            if (flipRotation <= 90f && !(reducedMotion && showAnswer)) {
+                                                Column(
+                                                    modifier = Modifier.fillMaxSize().padding(28.dp),
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.Center
+                                                ) {
+                                                    Text(
+                                                        text = card.category.uppercase(),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        letterSpacing = 1.sp,
+                                                        color = MaterialTheme.colorScheme.secondary
+                                                    )
+                                                    Spacer(Modifier.height(14.dp))
+                                                    Text(
+                                                        card.word,
+                                                        fontFamily = EditorialSerif,
+                                                        fontSize = 40.sp,
+                                                        fontWeight = FontWeight.Normal,
+                                                        color = MaterialTheme.colorScheme.onBackground,
+                                                        textAlign = TextAlign.Center
+                                                    )
+                                                    Spacer(Modifier.height(10.dp))
+                                                    SpeakerIconButton(onClick = { tts.speak(card.word) })
+                                                    Spacer(Modifier.height(16.dp))
+                                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                        Icon(
+                                                            Icons.Rounded.FlipToBack,
+                                                            contentDescription = null,
+                                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            modifier = Modifier.size(16.dp)
+                                                        )
+                                                        Text(
+                                                            "Tap to reveal Gujarati meaning",
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                    }
+                                                }
+                                            } else {
+                                                Column(
+                                                    modifier = Modifier
+                                                        .fillMaxSize()
+                                                        .graphicsLayer {
+                                                            if (!reducedMotion) rotationY = 180f
+                                                        }
+                                                        .padding(28.dp),
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.Center
+                                                ) {
+                                                    Text(
+                                                        card.word,
+                                                        fontFamily = EditorialSerif,
+                                                        fontSize = 26.sp,
+                                                        fontWeight = FontWeight.Normal,
+                                                        color = MaterialTheme.colorScheme.onBackground
+                                                    )
+                                                    Spacer(Modifier.height(8.dp))
+                                                    GujaratiText(
+                                                        "${card.gujarati}  (${card.pronunciation})",
+                                                        fontSize = 20.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                        textAlign = TextAlign.Center
+                                                    )
+                                                    Spacer(Modifier.height(14.dp))
+                                                    HorizontalDivider(modifier = Modifier.width(48.dp), color = MaterialTheme.colorScheme.outline)
+                                                    Spacer(Modifier.height(14.dp))
+                                                    Text(
+                                                        "“${card.exampleEn}”",
+                                                        fontFamily = ReadingSerif,
+                                                        fontStyle = FontStyle.Italic,
+                                                        style = MaterialTheme.typography.bodyLarge,
+                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                        textAlign = TextAlign.Center
+                                                    )
+                                                    Spacer(Modifier.height(4.dp))
+                                                    GujaratiText(card.exampleGu, fontSize = 13.sp, textAlign = TextAlign.Center)
+                                                    Spacer(Modifier.height(8.dp))
+                                                    SpeakerIconButton(onClick = { tts.speak(card.exampleEn) }, contentDescription = "Listen to example")
+                                                }
+                                            }
+
+                                            // Directional swipe badge feedback while dragging
+                                            if (showAnswer && abs(dragFraction) > 0.25f) {
+                                                val isRight = dragFraction > 0f
+                                                Surface(
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = (if (isRight) SuccessGreen else HeartCoral).copy(alpha = 0.9f),
+                                                    modifier = Modifier
+                                                        .align(if (isRight) Alignment.TopStart else Alignment.TopEnd)
+                                                        .padding(14.dp)
+                                                        .graphicsLayer {
+                                                            if (!reducedMotion && flipRotation > 90f) rotationY = 180f
+                                                        }
+                                                ) {
+                                                    Text(
+                                                        text = if (isRight) "EASY" else "AGAIN",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = Color.White,
+                                                        letterSpacing = 1.sp,
+                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
+                                    // Non-blocking botanical particle burst above card on Easy mastery
+                                    CelebrationParticleBurst(
+                                        triggerKey = masteryBurstKey,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
                                 }
 
-                                Spacer(Modifier.height(20.dp))
+                                Spacer(Modifier.height(16.dp))
                                 if (!showAnswer) {
                                     YatraPrimaryButton(
                                         text = "Reveal Meaning • અર્થ જુઓ",
@@ -471,37 +620,31 @@ fun VocabularyScreen(
                                         modifier = Modifier.fillMaxWidth().widthIn(max = YatraLayout.maxNarrowWidth)
                                     )
                                 } else {
+                                    Text(
+                                        text = "Swipe right = Easy · Swipe left = Again",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(bottom = 10.dp)
+                                    )
                                     Row(
                                         modifier = Modifier.fillMaxWidth().widthIn(max = YatraLayout.maxNarrowWidth),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         YatraSecondaryButton(
                                             text = "Again",
-                                            onClick = {
-                                                onReviewWord(card, 1)
-                                                showAnswer = false
-                                                reviewIndex++
-                                            },
+                                            onClick = { submitCard(1) },
                                             height = 48.dp,
                                             modifier = Modifier.weight(1f)
                                         )
                                         YatraAccentButton(
                                             text = "Good",
-                                            onClick = {
-                                                onReviewWord(card, 2)
-                                                showAnswer = false
-                                                reviewIndex++
-                                            },
+                                            onClick = { submitCard(2) },
                                             height = 48.dp,
                                             modifier = Modifier.weight(1f)
                                         )
                                         YatraSuccessButton(
                                             text = "Easy",
-                                            onClick = {
-                                                onReviewWord(card, 4)
-                                                showAnswer = false
-                                                reviewIndex++
-                                            },
+                                            onClick = { submitCard(4) },
                                             height = 48.dp,
                                             modifier = Modifier.weight(1f)
                                         )

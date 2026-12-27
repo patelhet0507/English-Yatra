@@ -869,6 +869,56 @@ class YatraRepository(private val db: FirebaseFirestore) {
         }
     }
 
+    suspend fun acknowledgeChangelogVersion(rawVersion: String): Result<Unit> {
+        var path = "users/unknown"
+        return try {
+            val uid = requireUserId()
+            path = "users/$uid"
+            val safeVersion = com.example.core.ChangelogManager.sanitizeVersionForFirestore(rawVersion)
+            if (safeVersion.isEmpty()) {
+                return Result.failure(IllegalArgumentException("Invalid changelog version."))
+            }
+            db.collection("users").document(uid).update(
+                mapOf(
+                    "lastSeenChangelogVersion" to safeVersion,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateNotificationPreferences(
+        releases: Boolean,
+        announcements: Boolean,
+        features: Boolean
+    ): Result<Unit> {
+        var path = "users/unknown"
+        return try {
+            val uid = requireUserId()
+            path = "users/$uid"
+            db.collection("users").document(uid).update(
+                mapOf(
+                    "notifReleases" to releases,
+                    "notifAnnouncements" to announcements,
+                    "notifFeatures" to features,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
     // Study Circles (Friends)
     fun observeStudyCircle(uid: String, code: String): Flow<StudyCircle?> = flow {
         val path = "studyCircles/$code"

@@ -32,6 +32,10 @@
         "soundEffects": { "type": "boolean", "description": "Audio feedback preference." },
         "gujaratiHints": { "type": "boolean", "description": "Show Gujarati pronunciation hints." },
         "subscriptionTier": { "type": "string", "enum": ["free", "pro"], "description": "Plan tier." },
+        "lastSeenChangelogVersion": { "type": "string", "description": "Last semantic release version acknowledged by the user in What's New." },
+        "notifReleases": { "type": "boolean", "description": "Opt-in for new app release and update push notifications." },
+        "notifAnnouncements": { "type": "boolean", "description": "Opt-in for important announcements push notifications." },
+        "notifFeatures": { "type": "boolean", "description": "Opt-in for new learning feature push notifications." },
         "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
       },
@@ -168,6 +172,22 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["reporterId", "contentType", "contentId", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "FcmToken": {
+      "title": "FcmToken",
+      "description": "Device-level Firebase Cloud Messaging registration token scoped strictly to its owner.",
+      "type": "object",
+      "properties": {
+        "token": { "type": "string" },
+        "platform": { "type": "string", "enum": ["android"] },
+        "appVersion": { "type": "string" },
+        "versionCode": { "type": "integer" },
+        "enabledTopics": { "type": "array" },
+        "locale": { "type": "string" },
+        "deviceModel": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["token", "platform", "appVersion", "versionCode", "enabledTopics", "locale", "deviceModel", "updatedAt"]
     }
   },
   "firestore": {
@@ -194,6 +214,10 @@
     "/users/{userId}/assessments/{assessmentId}": {
       "schema": { "$ref": "#/entities/AssessmentRecord" },
       "description": "Completed assessment and placement test results."
+    },
+    "/users/{userId}/fcmTokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/FcmToken" },
+      "description": "Owner-only FCM device registration tokens and subscribed topic metadata."
     },
     "/leaderboard/{userId}": {
       "schema": { "$ref": "#/entities/LeaderboardEntry" },

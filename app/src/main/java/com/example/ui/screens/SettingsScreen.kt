@@ -30,6 +30,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -62,6 +65,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.core.AppUpdateManager
+import com.example.core.PushNotificationManager
 import com.example.core.ReminderManager
 import com.example.data.model.AppUpdateConfig
 import com.example.data.model.UserProfile
@@ -98,10 +102,15 @@ fun SettingsScreen(
     ) -> Unit,
     onUpdateFontScale: (String) -> Unit = {},
     onUpdateReminder: (enabled: Boolean, hour: Int, minute: Int) -> Unit = { _, _, _ -> },
+    pushStatusTick: Int = 0,
+    onUpdateNotificationPrefs: (releases: Boolean, announcements: Boolean, features: Boolean) -> Unit = { _, _, _ -> },
     updateConfig: AppUpdateConfig? = null,
     isCheckingUpdate: Boolean = false,
     onCheckForUpdates: () -> Unit = {},
     onOpenUpdateDialog: () -> Unit = {},
+    latestChangelogVersion: String = AppUpdateManager.installedVersionName,
+    hasUnseenChangelog: Boolean = false,
+    onOpenChangelog: () -> Unit = {},
     onSubmitReport: (contentType: String, contentId: String, reason: String) -> Unit,
     onSignOut: () -> Unit,
     onBack: () -> Unit
@@ -120,24 +129,57 @@ fun SettingsScreen(
     var reminderEnabled by remember(profile?.reminderEnabled) { mutableStateOf(profile?.reminderEnabled ?: false) }
     var reminderHour by remember(profile?.reminderHour) { mutableIntStateOf((profile?.reminderHour ?: 19L).toInt()) }
     var urgentAlertsEnabled by remember { mutableStateOf(ReminderManager.isUrgentAlertsEnabled(context)) }
+    var notifReleases by remember(profile?.notifReleases) { mutableStateOf(profile?.notifReleases ?: true) }
+    var notifAnnouncements by remember(profile?.notifAnnouncements) { mutableStateOf(profile?.notifAnnouncements ?: true) }
+    var notifFeatures by remember(profile?.notifFeatures) { mutableStateOf(profile?.notifFeatures ?: true) }
+    val pushStatus = remember(pushStatusTick, notifReleases, notifAnnouncements, notifFeatures) {
+        PushNotificationManager.getRegistrationStatus(context)
+    }
     val streakSafeToday = remember(profile?.lastActiveDate, profile?.dailyXpToday, profile?.dailyXpDate) {
         ReminderManager.isStreakSafeToday(context)
     }
     var showReportDialog by remember { mutableStateOf(false) }
     var pendingPreviewType by remember { mutableStateOf<String?>(null) }
+    var pendingPushCategory by remember { mutableStateOf<String?>(null) }
 
     fun firePreview(type: String) {
         val ok = when (type) {
             "evening" -> ReminderManager.sendPreviewEveningWarning(context)
             "final" -> ReminderManager.sendPreviewFinalWarning(context)
+            "release" -> PushNotificationManager.sendReleasePreviewNotification(context)
             else -> ReminderManager.sendPreviewNotification(context)
         }
         val msg = if (ok) {
-            "Notification sent! Pull down your notification bar."
+            if (type == "release") "Preview sent! Tap it to open What's New."
+            else "Notification sent! Pull down your notification bar."
         } else {
             "Notifications are blocked in Android Settings."
         }
         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+    }
+
+    val pushPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val pending = pendingPushCategory
+        pendingPushCategory = null
+        if (granted) {
+            when (pending) {
+                "releases" -> {
+                    notifReleases = true
+                    onUpdateNotificationPrefs(true, notifAnnouncements, notifFeatures)
+                }
+                "announcements" -> {
+                    notifAnnouncements = true
+                    onUpdateNotificationPrefs(notifReleases, true, notifFeatures)
+                }
+                "features" -> {
+                    notifFeatures = true
+                    onUpdateNotificationPrefs(notifReleases, notifAnnouncements, true)
+                }
+                "preview_release" -> firePreview("release")
+            }
+        } else {
+            Toast.makeText(context, "Allow Notifications to receive app updates & announcements.", Toast.LENGTH_SHORT).show()
+        }
     }
 
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -155,10 +197,29 @@ fun SettingsScreen(
         }
     }
 
+    fun requestOrTogglePush(categoryKey: String, enable: Boolean) {
+        if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !ReminderManager.hasNotificationPermission(context)) {
+            pendingPushCategory = categoryKey
+            pushPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
+        when (categoryKey) {
+            "releases" -> notifReleases = enable
+            "announcements" -> notifAnnouncements = enable
+            "features" -> notifFeatures = enable
+        }
+        onUpdateNotificationPrefs(notifReleases, notifAnnouncements, notifFeatures)
+    }
+
     fun requestOrSendPreview(type: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !ReminderManager.hasNotificationPermission(context)) {
-            pendingPreviewType = type
-            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            if (type == "release") {
+                pendingPushCategory = "preview_release"
+                pushPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                pendingPreviewType = type
+                notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
         } else if (!ReminderManager.areNotificationsFullyEnabled(context)) {
             Toast.makeText(context, "Enable notifications for English Yatra in Android Settings.", Toast.LENGTH_SHORT).show()
             ReminderManager.openNotificationSettings(context)
@@ -513,6 +574,84 @@ fun SettingsScreen(
                 }
 
                 YatraCard(modifier = Modifier.fillMaxWidth()) {
+                    val notifAllowed = ReminderManager.areNotificationsFullyEnabled(context)
+                    val statusBadge = when {
+                        !notifAllowed -> "Permission Needed"
+                        pushStatus.lastError != null -> "Sync Pending"
+                        pushStatus.hasToken && pushStatus.lastSyncedAtMs > 0L -> "Connected"
+                        else -> "Registering"
+                    }
+                    val statusDetail = when {
+                        !notifAllowed -> "Turn on Android notifications to receive updates even when the app is closed."
+                        pushStatus.lastError != null -> "Last sync issue: ${pushStatus.lastError}"
+                        pushStatus.hasToken && pushStatus.lastSyncedAtMs > 0L -> "This device is registered for updates & announcements."
+                        else -> "Waiting to finish registering this device with push services."
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Campaign, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    "Push Updates",
+                                    fontFamily = FredokaDisplay,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            YatraPillBadge(
+                                text = statusBadge,
+                                containerColor = if (statusBadge == "Connected") MaterialTheme.colorScheme.primaryContainer
+                                else MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = if (statusBadge == "Connected") MaterialTheme.colorScheme.onPrimaryContainer
+                                else MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                        Text(
+                            text = statusDetail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        PreferenceSwitchRow(
+                            icon = Icons.Rounded.RocketLaunch,
+                            title = "App Releases & Updates",
+                            subtitle = "Notify when a new version is published",
+                            checked = notifReleases,
+                            onCheckedChange = { requestOrTogglePush("releases", it) },
+                            switchTestTag = "push_toggle_releases"
+                        )
+                        PreferenceSwitchRow(
+                            icon = Icons.Rounded.Campaign,
+                            title = "Announcements & Tips",
+                            subtitle = "Important community updates and guidance",
+                            checked = notifAnnouncements,
+                            onCheckedChange = { requestOrTogglePush("announcements", it) },
+                            switchTestTag = "push_toggle_announcements"
+                        )
+                        PreferenceSwitchRow(
+                            icon = Icons.Rounded.AutoAwesome,
+                            title = "New Learning Features",
+                            subtitle = "Alerts for new lessons, stories, and tools",
+                            checked = notifFeatures,
+                            onCheckedChange = { requestOrTogglePush("features", it) },
+                            switchTestTag = "push_toggle_features"
+                        )
+                        YatraSecondaryButton(
+                            text = "Preview Release Alert (Opens What's New)",
+                            onClick = { requestOrSendPreview("release") },
+                            leadingIcon = Icons.Outlined.NewReleases,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("test_release_push_button")
+                        )
+                    }
+                }
+
+                YatraCard(modifier = Modifier.fillMaxWidth()) {
                     val hasUpdate = AppUpdateManager.isBuildUpdateAvailable(updateConfig) ||
                         AppUpdateManager.isContentUpdateAvailable(context, updateConfig)
                     val checkedLabel = remember(isCheckingUpdate, updateConfig?.updatedAt) {
@@ -564,6 +703,14 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("settings_check_updates_button")
+                        )
+                        YatraSecondaryButton(
+                            text = if (hasUnseenChangelog) "What's New · v$latestChangelogVersion (New)" else "What's New & Release History",
+                            onClick = onOpenChangelog,
+                            leadingIcon = Icons.Outlined.NewReleases,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("settings_changelog_button")
                         )
                     }
                 }
@@ -635,7 +782,8 @@ private fun PreferenceSwitchRow(
     title: String,
     subtitle: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    switchTestTag: String? = null
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -647,6 +795,10 @@ private fun PreferenceSwitchRow(
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = if (switchTestTag != null) Modifier.testTag(switchTestTag) else Modifier
+        )
     }
 }

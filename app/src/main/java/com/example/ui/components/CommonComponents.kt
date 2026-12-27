@@ -592,21 +592,57 @@ fun DailyGoalRing(
     )
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val stroke = 6.dp.toPx()
+            val stroke = 6.5.dp.toPx()
+            val inset = stroke / 2f + 1.dp.toPx()
+            val arcSize = androidx.compose.ui.geometry.Size(this.size.width - inset * 2f, this.size.height - inset * 2f)
+            val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
+            // Soft recessed outer ambient ring shadow
+            drawArc(
+                color = Color.Black.copy(alpha = 0.14f),
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft + androidx.compose.ui.geometry.Offset(0f, 1.5.dp.toPx()),
+                size = arcSize,
+                style = Stroke(width = stroke, cap = StrokeCap.Round)
+            )
+            // Base recessed track
             drawArc(
                 color = trackColor,
                 startAngle = 0f,
                 sweepAngle = 360f,
                 useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
                 style = Stroke(width = stroke, cap = StrokeCap.Round)
             )
             if (animatedSweep > 0f) {
+                // Dimensional warm arc sweep
                 drawArc(
-                    color = progressColor,
+                    brush = androidx.compose.ui.graphics.Brush.sweepGradient(
+                        colors = listOf(
+                            progressColor.copy(alpha = 0.90f),
+                            progressColor,
+                            Color(0xFFE69878),
+                            progressColor
+                        )
+                    ),
                     startAngle = -90f,
                     sweepAngle = 360f * animatedSweep,
                     useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
                     style = Stroke(width = stroke, cap = StrokeCap.Round)
+                )
+                // Illuminated endpoint bead
+                val endRad = Math.toRadians((-90.0 + 360.0 * animatedSweep))
+                val r = arcSize.width / 2f
+                val cx = this.size.width / 2f + (r * kotlin.math.cos(endRad)).toFloat()
+                val cy = this.size.height / 2f + (r * kotlin.math.sin(endRad)).toFloat()
+                drawCircle(
+                    color = Color(0xFFFBE1D3).copy(alpha = 0.95f),
+                    radius = 2.6.dp.toPx(),
+                    center = androidx.compose.ui.geometry.Offset(cx, cy)
                 )
             }
         }

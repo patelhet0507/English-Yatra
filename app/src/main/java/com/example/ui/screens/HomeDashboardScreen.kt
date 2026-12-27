@@ -85,8 +85,10 @@ import com.example.data.model.XpTransaction
 import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.AppLogoBadge
 import com.example.ui.components.DailyGoalRing
+import com.example.ui.components.DimensionalTiltSurface
 import com.example.ui.components.GamificationStatsStrip
 import com.example.ui.components.GujaratiText
+import com.example.ui.components.OpenJournal3D
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.SpeakerIconButton
 import com.example.ui.components.StaggeredEntrance
@@ -419,12 +421,27 @@ fun HomeDashboardScreen(
                 item {
                     StaggeredEntrance(index = 0) {
                         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Surface(
+                            DimensionalTiltSurface(
                                 shape = RoundedCornerShape(26.dp),
-                                color = TealPrimaryDark,
-                                shadowElevation = 0.dp,
+                                containerColor = TealPrimaryDark,
+                                elevation = 12.dp,
+                                maxTiltDegrees = 4.5f,
+                                onClick = { onContinueLesson(nextLesson) },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
+                                // Subtle ambient 3D open journal motif nestled softly in the corner
+                                OpenJournal3D(
+                                    openProgress = 0.92f,
+                                    size = 112.dp,
+                                    coverColor = Color(0xFF285043),
+                                    coverDarkColor = Color(0xFF142A23),
+                                    pageColor = Color(0xFFF7F3EC).copy(alpha = 0.16f),
+                                    accentColor = SaffronSecondary.copy(alpha = 0.55f),
+                                    ambientTiltDegrees = -10f,
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(top = 6.dp, end = 64.dp)
+                                )
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -472,7 +489,7 @@ fun HomeDashboardScreen(
                                             progressColor = SaffronSecondary,
                                             textColor = Color(0xFFF7F3EC),
                                             subtextColor = Color(0xFFA9C3B6),
-                                            size = 82.dp
+                                            size = 84.dp
                                         )
                                     }
 
@@ -633,11 +650,12 @@ fun HomeDashboardScreen(
                                     interactionSource = studioInteraction,
                                     shape = RoundedCornerShape(YatraRadius.card),
                                     color = bg,
-                                    shadowElevation = 0.dp,
+                                    border = BorderStroke(YatraStroke.hairline, fg.copy(alpha = 0.14f)),
+                                    shadowElevation = 2.dp,
                                     modifier = Modifier
                                         .width(164.dp)
                                         .height(132.dp)
-                                        .tactilePressScale(studioInteraction, pressedScale = 0.975f)
+                                        .tactilePressScale(studioInteraction, pressedScale = 0.96f)
                                 ) {
                                     Column(
                                         modifier = Modifier
