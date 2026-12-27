@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -47,11 +49,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,18 +85,21 @@ import com.example.data.model.LessonProgress
 import com.example.data.model.UnlockedAchievement
 import com.example.data.model.UserProfile
 import com.example.data.model.XpTransaction
+import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.AppLogoBadge
 import com.example.ui.components.DailyGoalRing
 import com.example.ui.components.GamificationStatsStrip
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.SpeakerIconButton
+import com.example.ui.components.StaggeredEntrance
 import com.example.ui.components.StreakLogoMood
 import com.example.ui.components.UserAvatar
 import com.example.ui.components.WeeklyXpChart
 import com.example.ui.components.computeStreakLogoMood
 import com.example.ui.components.streakMoodBadgeText
 import com.example.ui.components.streakMoodContentDescription
+import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.GemCyan
 import com.example.ui.theme.HeartCoral
@@ -161,6 +166,14 @@ fun HomeDashboardScreen(
         val grouped = xpTransactions.groupBy { it.dateKey }.mapValues { (_, list) -> list.sumOf { it.amount } }
         DateUtils.last7DayKeys().map { (key, label) -> label to (grouped[key] ?: 0L) }
     }
+    val weeklyXpTotal = remember(weeklyData) { weeklyData.sumOf { it.second } }
+    val weeklyActiveDays = remember(weeklyData) { weeklyData.count { it.second > 0L } }
+    val currentLevelLessons = remember(allLessons, nextLesson.levelIndex) {
+        allLessons.filter { it.levelIndex == nextLesson.levelIndex }
+    }
+    val currentLevelCompletedCount = remember(currentLevelLessons, completedIds) {
+        currentLevelLessons.count { it.id in completedIds }
+    }
 
     val studioFeatures = remember {
         listOf(
@@ -193,12 +206,15 @@ fun HomeDashboardScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
+                    val logoInteraction = remember { MutableInteractionSource() }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .clickable { showMoodPreview = true }
+                            .heightIn(min = 48.dp)
+                            .tactilePressScale(logoInteraction, pressedScale = 0.97f)
+                            .clickable(interactionSource = logoInteraction, indication = null) { showMoodPreview = true }
                             .testTag("home_mood_logo")
                     ) {
                         AppLogoBadge(
@@ -280,12 +296,14 @@ fun HomeDashboardScreen(
 
             // Roomy Greeting Header with signed-in Google account profile photo
             item {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpenRoute("settings") }
-                ) {
+                StaggeredEntrance(index = 0) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .clickable { onOpenRoute("settings") }
+                    ) {
                     UserAvatar(
                         photoUrl = profile.photoUrl,
                         emoji = profile.avatarEmoji,
@@ -319,6 +337,7 @@ fun HomeDashboardScreen(
                             )
                         }
                     }
+                }
                 }
             }
 
@@ -426,6 +445,7 @@ fun HomeDashboardScreen(
 
             // Signature Hero Continue Learning Card (Calm Botanical Sage)
             item {
+                StaggeredEntrance(index = 1) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -461,8 +481,13 @@ fun HomeDashboardScreen(
                                 shape = RoundedCornerShape(50),
                                 color = Color.White.copy(alpha = 0.18f)
                             ) {
+                                val levelProgressLabel = if (currentLevelLessons.isNotEmpty()) {
+                                    "LEVEL ${nextLesson.levelIndex}  •  $currentLevelCompletedCount/${currentLevelLessons.size} DONE"
+                                } else {
+                                    "LEVEL ${nextLesson.levelIndex}  •  NEXT LESSON"
+                                }
                                 Text(
-                                    text = "LEVEL ${nextLesson.levelIndex}  •  NEXT LESSON",
+                                    text = levelProgressLabel,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold,
@@ -486,8 +511,10 @@ fun HomeDashboardScreen(
                                 fontSize = 14.sp
                             )
                             Spacer(Modifier.height(14.dp))
+                            val ctaInteraction = remember { MutableInteractionSource() }
                             Button(
                                 onClick = { onContinueLesson(nextLesson) },
+                                interactionSource = ctaInteraction,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = SaffronSecondary,
                                     contentColor = Color.White
@@ -495,7 +522,9 @@ fun HomeDashboardScreen(
                                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
                                 shape = RoundedCornerShape(16.dp),
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                                modifier = Modifier.testTag("continue_learning_button")
+                                modifier = Modifier
+                                    .tactilePressScale(ctaInteraction, pressedScale = 0.96f)
+                                    .testTag("continue_learning_button")
                             ) {
                                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(6.dp))
@@ -528,15 +557,16 @@ fun HomeDashboardScreen(
                                 )
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    text = "Daily Goal",
+                                    text = if (dailyRatio >= 1f) "Goal Hit!" else "Daily Goal",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White.copy(alpha = 0.9f),
+                                    color = Color.White.copy(alpha = 0.92f),
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 10.sp
                                 )
                             }
                         }
                     }
+                }
                 }
             }
 
@@ -551,13 +581,16 @@ fun HomeDashboardScreen(
                     )
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(studioFeatures, key = { it.route }) { feature ->
+                            val studioInteraction = remember { MutableInteractionSource() }
                             Surface(
+                                onClick = { onOpenRoute(feature.route) },
+                                interactionSource = studioInteraction,
                                 shape = RoundedCornerShape(22.dp),
                                 shadowElevation = 3.dp,
                                 modifier = Modifier
                                     .width(152.dp)
                                     .height(126.dp)
-                                    .clickable { onOpenRoute(feature.route) }
+                                    .tactilePressScale(studioInteraction, pressedScale = 0.95f)
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -747,12 +780,10 @@ fun HomeDashboardScreen(
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    LinearProgressIndicator(
-                                        progress = { (challenge.progress.toFloat() / challenge.target.coerceAtLeast(1)).coerceIn(0f, 1f) },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(7.dp)
-                                            .clip(RoundedCornerShape(50)),
+                                    AnimatedProgressBar(
+                                        progress = (challenge.progress.toFloat() / challenge.target.coerceAtLeast(1)).coerceIn(0f, 1f),
+                                        modifier = Modifier.weight(1f),
+                                        height = 7.dp,
                                         color = if (done) SuccessGreen else MaterialTheme.colorScheme.primary,
                                         trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                                     )
@@ -784,14 +815,17 @@ fun HomeDashboardScreen(
                                 val lvlColor = Color(
                                     levels.firstOrNull { it.index == lesson.levelIndex }?.colorHex ?: 0xFF588157L
                                 )
+                                val recInteraction = remember { MutableInteractionSource() }
                                 Surface(
+                                    onClick = { onContinueLesson(lesson) },
+                                    interactionSource = recInteraction,
                                     shape = RoundedCornerShape(22.dp),
                                     color = MaterialTheme.colorScheme.surface,
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.8f)),
                                     shadowElevation = 2.dp,
                                     modifier = Modifier
                                         .width(214.dp)
-                                        .clickable { onContinueLesson(lesson) }
+                                        .tactilePressScale(recInteraction, pressedScale = 0.96f)
                                 ) {
                                     Column(modifier = Modifier.padding(16.dp)) {
                                         Row(
@@ -865,7 +899,7 @@ fun HomeDashboardScreen(
                     Column(modifier = Modifier.padding(16.dp)) {
                         SectionHeader(
                             title = "Weekly Progress",
-                            subtitleGu = "છેલ્લા 7 દિવસનો XP ઇતિહાસ",
+                            subtitleGu = "${weeklyXpTotal} XP • $weeklyActiveDays/7 active days this week",
                             actionLabel = "Analytics",
                             onAction = { onOpenRoute("analytics") }
                         )
@@ -983,12 +1017,17 @@ private fun QuickActionTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val tileInteraction = remember { MutableInteractionSource() }
     Surface(
+        onClick = onClick,
+        interactionSource = tileInteraction,
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.75f)),
         shadowElevation = 1.dp,
-        modifier = modifier.clickable(onClick = onClick)
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .tactilePressScale(tileInteraction, pressedScale = 0.94f)
     ) {
         Column(
             modifier = Modifier.padding(vertical = 13.dp, horizontal = 6.dp),

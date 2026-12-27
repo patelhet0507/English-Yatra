@@ -1,7 +1,17 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,12 +32,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.FlipToBack
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,6 +55,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -55,8 +66,14 @@ import com.example.core.rememberTtsManager
 import com.example.data.curriculum.VocabularyCatalog
 import com.example.data.model.SavedWord
 import com.example.data.model.VocabWord
+import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.SpeakerIconButton
+import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraEmptyState
+import com.example.ui.components.YatraMotion
+import com.example.ui.components.rememberPrefersReducedMotion
+import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.HeartCoral
 import com.example.ui.theme.SuccessGreen
@@ -68,6 +85,7 @@ fun VocabularyScreen(
     onReviewWord: (VocabWord, Int) -> Unit
 ) {
     val tts = rememberTtsManager()
+    val reducedMotion = rememberPrefersReducedMotion()
     var activeTab by remember { mutableIntStateOf(0) } // 0: Library, 1: Spaced Review
     var query by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
@@ -97,7 +115,12 @@ fun VocabularyScreen(
     var reviewIndex by remember { mutableIntStateOf(0) }
     var showAnswer by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Column(modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -105,7 +128,7 @@ fun VocabularyScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("Vocabulary Builder", fontFamily = FredokaDisplay, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Text("Vocabulary Builder", fontFamily = FredokaDisplay, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     GujaratiText("${VocabularyCatalog.allWords.size}+ શબ્દો • ગુજરાતી ઉચ્ચાર સાથે", fontSize = 12.sp)
                 }
                 Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer) {
@@ -119,158 +142,288 @@ fun VocabularyScreen(
                 }
             }
 
-            TabRow(selectedTabIndex = activeTab) {
-                Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("Library (${filtered.size})") })
-                Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text("Flashcard Review") })
+            TabRow(
+                selectedTabIndex = activeTab,
+                containerColor = MaterialTheme.colorScheme.background
+            ) {
+                Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("Library (${filtered.size})", fontWeight = FontWeight.SemiBold) })
+                Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text("Flashcard Review", fontWeight = FontWeight.SemiBold) })
             }
 
-            if (activeTab == 0) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                    placeholder = { Text("Search English or ગુજરાતી...") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).testTag("vocab_search_input")
-                )
-
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    item {
-                        FilterChip(
-                            selected = onlyFavs,
-                            onClick = { onlyFavs = !onlyFavs },
-                            label = { Text("♥ Favourites") }
-                        )
-                    }
-                    items(VocabularyCatalog.categories) { cat ->
-                        FilterChip(
-                            selected = selectedCategory == cat,
-                            onClick = { selectedCategory = cat },
-                            label = { Text(cat) }
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(6.dp))
-
-                if (filtered.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Rounded.Psychology, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.height(8.dp))
-                            Text("No words matched your filter.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                } else {
-                    LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        items(filtered, key = { it.id }) { word ->
-                            val sw = savedMap[word.id]
-                            VocabCard(
-                                word = word,
-                                saved = sw,
-                                onSpeak = { tts.speak(word.word) },
-                                onSpeakExample = { tts.speak(word.exampleEn) },
-                                onToggleFav = { onToggleFavourite(word) }
-                            )
-                        }
-                    }
-                }
-            } else {
-                // Spaced Repetition Flashcard Mode
-                val card = dueForReview.getOrNull(reviewIndex % dueForReview.size.coerceAtLeast(1))
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    if (card == null) {
-                        Text("All caught up! 🎉", fontFamily = FredokaDisplay, fontSize = 24.sp)
-                    } else {
-                        Text(
-                            "Spaced Repetition • Card ${(reviewIndex % dueForReview.size) + 1} of ${dueForReview.size}",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        Card(
-                            shape = RoundedCornerShape(28.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+            AnimatedContent(
+                targetState = activeTab,
+                transitionSpec = {
+                    if (reducedMotion) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                    else fadeIn(tween(YatraMotion.DurationStandard)) togetherWith fadeOut(tween(YatraMotion.DurationFast))
+                },
+                label = "vocab_tab_transition"
+            ) { tab ->
+                if (tab == 0) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        OutlinedTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                            placeholder = { Text("Search English or ગુજરાતી...") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(16.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(270.dp)
-                                .clickable { showAnswer = !showAnswer }
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                                .testTag("vocab_search_input")
+                        )
+
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Column(
-                                modifier = Modifier.fillMaxSize().padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Text(card.category, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
-                                Spacer(Modifier.height(8.dp))
-                                Text(card.word, fontFamily = FredokaDisplay, fontSize = 32.sp, fontWeight = FontWeight.Bold)
-                                SpeakerIconButton(onClick = { tts.speak(card.word) })
-                                if (showAnswer) {
-                                    Spacer(Modifier.height(10.dp))
-                                    GujaratiText(
-                                        "${card.gujarati}  (${card.pronunciation})",
-                                        fontSize = 20.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Spacer(Modifier.height(8.dp))
-                                    Text(card.exampleEn, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-                                    GujaratiText(card.exampleGu, fontSize = 13.sp, textAlign = TextAlign.Center)
-                                } else {
-                                    Spacer(Modifier.height(14.dp))
-                                    Text("Tap card to reveal Gujarati meaning", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+                            item {
+                                FilterChip(
+                                    selected = onlyFavs,
+                                    onClick = { onlyFavs = !onlyFavs },
+                                    label = { Text("♥ Favourites") }
+                                )
+                            }
+                            items(VocabularyCatalog.categories) { cat ->
+                                FilterChip(
+                                    selected = selectedCategory == cat,
+                                    onClick = { selectedCategory = cat },
+                                    label = { Text(cat) }
+                                )
                             }
                         }
 
-                        Spacer(Modifier.height(18.dp))
-                        if (!showAnswer) {
-                            Button(
-                                onClick = { showAnswer = true },
-                                modifier = Modifier.fillMaxWidth().height(52.dp)
-                            ) { Text("Show Answer • અર્થ જુઓ") }
+                        Spacer(Modifier.height(6.dp))
+
+                        if (filtered.isEmpty()) {
+                            Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                                YatraEmptyState(
+                                    icon = Icons.Rounded.Psychology,
+                                    title = "No words matched your filter",
+                                    subtitleGu = "અન્ય કેટેગરી અથવા અલગ શબ્દ લખીને શોધો."
+                                )
+                            }
                         } else {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(
-                                    onClick = {
-                                        onReviewWord(card, 1)
-                                        showAnswer = false
-                                        reviewIndex++
-                                    },
-                                    modifier = Modifier.weight(1f).height(50.dp)
-                                ) { Text("Again") }
+                            LazyColumn(
+                                contentPadding = PaddingValues(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                items(filtered, key = { it.id }) { word ->
+                                    val sw = savedMap[word.id]
+                                    VocabCard(
+                                        word = word,
+                                        saved = sw,
+                                        onSpeak = { tts.speak(word.word) },
+                                        onSpeakExample = { tts.speak(word.exampleEn) },
+                                        onToggleFav = { onToggleFavourite(word) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    // Spaced Repetition 3D Flip Flashcard Mode
+                    val card = dueForReview.getOrNull(reviewIndex % dueForReview.size.coerceAtLeast(1))
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        if (card == null) {
+                            YatraEmptyState(
+                                icon = Icons.Rounded.Psychology,
+                                title = "All caught up! 🎉",
+                                subtitleGu = "તમે આજના બધા ફ્લેશકાર્ડ્સ પૂરા કરી લીધા છે."
+                            )
+                        } else {
+                            val currentIdx = (reviewIndex % dueForReview.size) + 1
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "Spaced Repetition",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = MaterialTheme.colorScheme.primaryContainer
+                                ) {
+                                    Text(
+                                        "$currentIdx of ${dueForReview.size}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            AnimatedProgressBar(
+                                progress = currentIdx.toFloat() / dueForReview.size.coerceAtLeast(1),
+                                modifier = Modifier.fillMaxWidth(),
+                                height = 7.dp
+                            )
+                            Spacer(Modifier.height(18.dp))
+
+                            AnimatedContent(
+                                targetState = card.id + "_$reviewIndex",
+                                transitionSpec = {
+                                    if (reducedMotion) {
+                                        fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                                    } else {
+                                        (fadeIn(tween(YatraMotion.DurationStandard)) +
+                                            slideInHorizontally(tween(YatraMotion.DurationStandard)) { it / 6 }) togetherWith
+                                            (fadeOut(tween(YatraMotion.DurationFast)) +
+                                                slideOutHorizontally(tween(YatraMotion.DurationFast)) { -it / 6 })
+                                    }
+                                },
+                                label = "flashcard_slide"
+                            ) { _ ->
+                                val density = LocalDensity.current.density
+                                val flipRotation by animateFloatAsState(
+                                    targetValue = if (showAnswer) 180f else 0f,
+                                    animationSpec = if (reducedMotion) tween(0) else tween(durationMillis = 420, easing = YatraMotion.StandardEase),
+                                    label = "flashcard_flip"
+                                )
+                                val cardInteraction = remember { MutableInteractionSource() }
+                                Surface(
+                                    onClick = { showAnswer = !showAnswer },
+                                    interactionSource = cardInteraction,
+                                    shape = RoundedCornerShape(28.dp),
+                                    color = if (flipRotation > 90f) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                                    else MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(
+                                        2.dp,
+                                        if (flipRotation > 90f) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                                        else MaterialTheme.colorScheme.outline.copy(alpha = 0.8f)
+                                    ),
+                                    shadowElevation = 4.dp,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(280.dp)
+                                        .tactilePressScale(cardInteraction, pressedScale = 0.98f)
+                                        .graphicsLayer {
+                                            if (!reducedMotion) {
+                                                rotationY = flipRotation
+                                                cameraDistance = 12f * density
+                                            }
+                                        }
+                                ) {
+                                    if (flipRotation <= 90f && !(reducedMotion && showAnswer)) {
+                                        // Front side: Word + Audio + Tap Hint
+                                        Column(
+                                            modifier = Modifier.fillMaxSize().padding(24.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
+                                        ) {
+                                            Surface(
+                                                shape = RoundedCornerShape(50),
+                                                color = MaterialTheme.colorScheme.secondaryContainer
+                                            ) {
+                                                Text(
+                                                    card.category,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                                )
+                                            }
+                                            Spacer(Modifier.height(14.dp))
+                                            Text(card.word, fontFamily = FredokaDisplay, fontSize = 34.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                                            Spacer(Modifier.height(10.dp))
+                                            SpeakerIconButton(onClick = { tts.speak(card.word) })
+                                            Spacer(Modifier.height(16.dp))
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                Icon(
+                                                    Icons.Rounded.FlipToBack,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Text(
+                                                    "Tap card to flip for Gujarati",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        // Back side: Gujarati + Example + Pronunciation
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .graphicsLayer {
+                                                    if (!reducedMotion) rotationY = 180f
+                                                }
+                                                .padding(24.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
+                                        ) {
+                                            Text(card.word, fontFamily = FredokaDisplay, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                            Spacer(Modifier.height(6.dp))
+                                            GujaratiText(
+                                                "${card.gujarati}  (${card.pronunciation})",
+                                                fontSize = 21.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                textAlign = TextAlign.Center
+                                            )
+                                            Spacer(Modifier.height(12.dp))
+                                            Text(card.exampleEn, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+                                            Spacer(Modifier.height(4.dp))
+                                            GujaratiText(card.exampleGu, fontSize = 13.sp, textAlign = TextAlign.Center)
+                                            Spacer(Modifier.height(12.dp))
+                                            SpeakerIconButton(onClick = { tts.speak(card.exampleEn) }, contentDescription = "Listen to example")
+                                        }
+                                    }
+                                }
+                            }
+
+                            Spacer(Modifier.height(20.dp))
+                            if (!showAnswer) {
+                                val showInteraction = remember { MutableInteractionSource() }
                                 Button(
-                                    onClick = {
-                                        onReviewWord(card, 2)
-                                        showAnswer = false
-                                        reviewIndex++
-                                    },
-                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                                    modifier = Modifier.weight(1f).height(50.dp)
-                                ) { Text("Good") }
-                                Button(
-                                    onClick = {
-                                        onReviewWord(card, 4)
-                                        showAnswer = false
-                                        reviewIndex++
-                                    },
-                                    colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
-                                    modifier = Modifier.weight(1f).height(50.dp)
-                                ) { Text("Easy") }
+                                    onClick = { showAnswer = true },
+                                    interactionSource = showInteraction,
+                                    shape = RoundedCornerShape(18.dp),
+                                    modifier = Modifier.fillMaxWidth().height(52.dp).tactilePressScale(showInteraction)
+                                ) { Text("Flip Card • અર્થ જુઓ", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+                            } else {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            onReviewWord(card, 1)
+                                            showAnswer = false
+                                            reviewIndex++
+                                        },
+                                        shape = RoundedCornerShape(16.dp),
+                                        modifier = Modifier.weight(1f).height(50.dp)
+                                    ) { Text("Again", fontWeight = FontWeight.Bold) }
+                                    Button(
+                                        onClick = {
+                                            onReviewWord(card, 2)
+                                            showAnswer = false
+                                            reviewIndex++
+                                        },
+                                        shape = RoundedCornerShape(16.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
+                                        modifier = Modifier.weight(1f).height(50.dp)
+                                    ) { Text("Good", fontWeight = FontWeight.Bold) }
+                                    Button(
+                                        onClick = {
+                                            onReviewWord(card, 4)
+                                            showAnswer = false
+                                            reviewIndex++
+                                        },
+                                        shape = RoundedCornerShape(16.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
+                                        modifier = Modifier.weight(1f).height(50.dp)
+                                    ) { Text("Easy", fontWeight = FontWeight.Bold) }
+                                }
                             }
                         }
                     }
@@ -288,57 +441,64 @@ private fun VocabCard(
     onSpeakExample: () -> Unit,
     onToggleFav: () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+    YatraCard(
+        shape = RoundedCornerShape(20.dp),
+        contentPadding = PaddingValues(14.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(word.word, fontFamily = FredokaDisplay, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.width(8.dp))
-                        Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-                            Text(
-                                "L${word.level}",
-                                style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(word.word, fontFamily = FredokaDisplay, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(8.dp))
+                    Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                        Text(
+                            "L${word.level}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
                     }
-                    GujaratiText(
-                        "${word.gujarati}  •  ${word.pronunciation}",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
                 }
-                SpeakerIconButton(onClick = onSpeak, contentDescription = "Speak ${word.word}")
-                IconButton(onClick = onToggleFav) {
-                    Icon(
-                        imageVector = if (saved?.favourite == true) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = "Save to favourites",
-                        tint = if (saved?.favourite == true) HeartCoral else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                GujaratiText(
+                    "${word.gujarati}  •  ${word.pronunciation}",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
-            Spacer(Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth().clickable(onClick = onSpeakExample),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(word.exampleEn, style = MaterialTheme.typography.bodyMedium)
-                    GujaratiText(word.exampleGu, fontSize = 12.sp)
-                }
+            SpeakerIconButton(onClick = onSpeak, contentDescription = "Speak ${word.word}")
+            IconButton(onClick = onToggleFav, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    imageVector = if (saved?.favourite == true) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    contentDescription = "Save to favourites",
+                    tint = if (saved?.favourite == true) HeartCoral else MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-            if (saved != null && saved.masteryLevel > 0) {
-                Spacer(Modifier.height(4.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onSpeakExample),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(word.exampleEn, style = MaterialTheme.typography.bodyMedium)
+                GujaratiText(word.exampleGu, fontSize = 12.sp)
+            }
+        }
+        if (saved != null && saved.masteryLevel > 0) {
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AnimatedProgressBar(
+                    progress = (saved.masteryLevel / 5f).coerceIn(0f, 1f),
+                    modifier = Modifier.weight(1f),
+                    height = 5.dp,
+                    color = SuccessGreen
+                )
                 Text(
-                    "Mastery ${saved.masteryLevel}/5 • Reviewed ${saved.reviewCount}x",
+                    "Mastery ${saved.masteryLevel}/5",
                     style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
                     color = SuccessGreen
                 )
             }

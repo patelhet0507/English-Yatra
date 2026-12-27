@@ -55,7 +55,11 @@ val IndigoDarkTertiary = Color(0xFF9FB0D1)
 val IndigoDarkContainer = Color(0xFF263044)
 val OnIndigoDarkContainer = Color(0xFFDCE4F2)
 
-// Extra serene accent helpers
+// Extra serene accent helpers & layered surface tones
 val SoftSageMist = Color(0xFFA3B19B)
 val SoftLavender = Color(0xFF8D7FA6)
 val SoftClay = Color(0xFFC27B66)
+val CreamElevated = Color(0xFFFCFBF8)
+val CreamMuted = Color(0xFFF5F1EA)
+val MidnightElevated = Color(0xFF212924)
+val MidnightMuted = Color(0xFF1A201C)

@@ -1,8 +1,12 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,28 +21,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,14 +52,20 @@ import com.example.data.model.AchievementMetric
 import com.example.data.model.LeaderboardEntry
 import com.example.data.model.UnlockedAchievement
 import com.example.data.model.UserProfile
+import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.GujaratiText
+import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraEmptyState
+import com.example.ui.components.YatraMotion
+import com.example.ui.components.YatraTopBar
+import com.example.ui.components.rememberPrefersReducedMotion
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.SaffronSecondary
 import com.example.ui.theme.SuccessContainer
 import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.TabularMetricStyle
 import com.example.ui.theme.XpGold
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LeaderboardScreen(
     entries: List<LeaderboardEntry>,
@@ -72,6 +74,7 @@ fun LeaderboardScreen(
 ) {
     BackHandler { onBack() }
     var activeTab by remember { mutableIntStateOf(0) } // 0: Weekly, 1: Monthly, 2: Global
+    val reducedMotion = rememberPrefersReducedMotion()
 
     val sortedEntries = remember(entries, activeTab) {
         when (activeTab) {
@@ -81,112 +84,152 @@ fun LeaderboardScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {
-                Column {
-                    Text("Leaderboard", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold)
-                    GujaratiText("ગુજરાત અને વિશ્વના વિદ્યાર્થીઓ", fontSize = 12.sp)
-                }
-            },
-            navigationIcon = {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("leaderboard_back_button")) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                }
-            }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        YatraTopBar(
+            title = "Leaderboard",
+            subtitleGu = "ગુજરાત અને વિશ્વના વિદ્યાર્થીઓ",
+            onBack = onBack,
+            backTestTag = "leaderboard_back_button",
+            leadingIcon = Icons.Rounded.Leaderboard
         )
 
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Column(modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp).fillMaxSize()) {
-                TabRow(selectedTabIndex = activeTab) {
-                    Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("Weekly") })
-                    Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text("Monthly") })
-                    Tab(selected = activeTab == 2, onClick = { activeTab = 2 }, text = { Text("Global") })
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 720.dp)
+                    .fillMaxSize()
+            ) {
+                TabRow(
+                    selectedTabIndex = activeTab,
+                    containerColor = MaterialTheme.colorScheme.surface
+                ) {
+                    Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("Weekly", fontWeight = FontWeight.SemiBold) })
+                    Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text("Monthly", fontWeight = FontWeight.SemiBold) })
+                    Tab(selected = activeTab == 2, onClick = { activeTab = 2 }, text = { Text("Global", fontWeight = FontWeight.SemiBold) })
                 }
 
-                if (sortedEntries.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = XpGold, modifier = Modifier.size(56.dp))
-                            Text("Be the first on the board!", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            GujaratiText("પાઠ પૂર્ણ કરો અને XP મેળવીને ટોચ પર આવો!")
+                AnimatedContent(
+                    targetState = activeTab,
+                    transitionSpec = {
+                        if (reducedMotion) {
+                            fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                        } else {
+                            fadeIn(tween(YatraMotion.DurationFast)) togetherWith fadeOut(tween(YatraMotion.DurationFast))
                         }
-                    }
-                } else {
-                    LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        itemsIndexed(sortedEntries, key = { idx, it -> it.userId.ifBlank { "row_$idx" } }) { idx, entry ->
-                            val rank = idx + 1
-                            val isMe = entry.userId == currentUserId
-                            val displayedXp = when (activeTab) {
-                                0 -> entry.weeklyXp
-                                1 -> entry.monthlyXp
-                                else -> entry.xp
-                            }
-                            val rankBadge = when (rank) {
-                                1 -> "🥇"
-                                2 -> "🥈"
-                                3 -> "🥉"
-                                else -> "#$rank"
-                            }
+                    },
+                    label = "leaderboard_tab_content",
+                    modifier = Modifier.fillMaxSize()
+                ) { tabIdx ->
+                    if (sortedEntries.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            YatraEmptyState(
+                                icon = Icons.Rounded.EmojiEvents,
+                                title = "Be the first on the board!",
+                                subtitleGu = "પાઠ પૂર્ણ કરો અને XP મેળવીને ટોચ પર આવો!"
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            itemsIndexed(sortedEntries, key = { idx, it -> "${tabIdx}_${it.userId.ifBlank { "row_$idx" }}" }) { idx, entry ->
+                                val rank = idx + 1
+                                val isMe = entry.userId == currentUserId
+                                val displayedXp = when (tabIdx) {
+                                    0 -> entry.weeklyXp
+                                    1 -> entry.monthlyXp
+                                    else -> entry.xp
+                                }
+                                val rankBadge = when (rank) {
+                                    1 -> "🥇"
+                                    2 -> "🥈"
+                                    3 -> "🥉"
+                                    else -> "#$rank"
+                                }
 
-                            Surface(
-                                shape = RoundedCornerShape(18.dp),
-                                color = if (isMe) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f) else MaterialTheme.colorScheme.surface,
-                                tonalElevation = if (isMe) 2.dp else 1.dp,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .then(
-                                        if (isMe) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(18.dp))
-                                        else Modifier
-                                    )
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                val cardContainer = when {
+                                    isMe -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                                    rank == 1 -> XpGold.copy(alpha = 0.12f)
+                                    else -> MaterialTheme.colorScheme.surface
+                                }
+                                val cardBorder = when {
+                                    isMe -> MaterialTheme.colorScheme.primary
+                                    rank == 1 -> XpGold.copy(alpha = 0.65f)
+                                    else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)
+                                }
+
+                                YatraCard(
+                                    shape = RoundedCornerShape(18.dp),
+                                    containerColor = cardContainer,
+                                    borderColor = cardBorder,
+                                    borderWidth = if (isMe || rank == 1) 1.5.dp else 1.dp,
+                                    shadowElevation = if (isMe || rank <= 3) 2.dp else 1.dp,
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text(
-                                        text = rankBadge,
-                                        fontFamily = FredokaDisplay,
-                                        fontSize = if (rank <= 3) 22.sp else 16.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.width(38.dp)
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .size(42.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.secondaryContainer),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(entry.avatarEmoji.ifBlank { "🦚" }, fontSize = 20.sp)
-                                    }
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
-                                            text = entry.displayName.ifBlank { "Learner" } + if (isMe) " (You)" else "",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold
+                                            text = rankBadge,
+                                            style = TabularMetricStyle,
+                                            fontSize = if (rank <= 3) 22.sp else 15.sp,
+                                            modifier = Modifier.width(40.dp)
                                         )
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text("Level ${entry.currentLevel}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = SaffronSecondary, modifier = Modifier.size(14.dp))
-                                                Text("${entry.streakDays}d", style = MaterialTheme.typography.labelSmall)
+                                        Box(
+                                            modifier = Modifier
+                                                .size(42.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.secondaryContainer),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(entry.avatarEmoji.ifBlank { "🦚" }, fontSize = 20.sp)
+                                        }
+                                        Spacer(Modifier.width(12.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = entry.displayName.ifBlank { "Learner" } + if (isMe) " (You)" else "",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Text(
+                                                    "Level ${entry.currentLevel}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    Icon(
+                                                        Icons.Rounded.LocalFireDepartment,
+                                                        contentDescription = null,
+                                                        tint = SaffronSecondary,
+                                                        modifier = Modifier.size(14.dp)
+                                                    )
+                                                    Text("${entry.streakDays}d", style = MaterialTheme.typography.labelSmall)
+                                                }
                                             }
                                         }
-                                    }
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Rounded.Star, contentDescription = null, tint = XpGold, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(3.dp))
-                                        Text(
-                                            text = "$displayedXp",
-                                            fontFamily = FredokaDisplay,
-                                            fontSize = 16.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(Icons.Rounded.Star, contentDescription = null, tint = XpGold, modifier = Modifier.size(18.dp))
+                                            Spacer(Modifier.width(3.dp))
+                                            Text(
+                                                text = "$displayedXp",
+                                                style = TabularMetricStyle,
+                                                fontSize = 16.sp
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -198,7 +241,6 @@ fun LeaderboardScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AchievementsScreen(
     profile: UserProfile?,
@@ -209,24 +251,24 @@ fun AchievementsScreen(
     BackHandler { onBack() }
     val unlockedIds = remember(unlocked) { unlocked.map { it.achievementId }.toSet() }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {
-                Column {
-                    Text("Achievements & Badges", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold)
-                    GujaratiText("${unlockedIds.size} / ${AssessmentsAndBadgesData.achievements.size} બેજ અનલોક થયા", fontSize = 12.sp)
-                }
-            },
-            navigationIcon = {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("achievements_back_button")) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                }
-            }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        YatraTopBar(
+            title = "Achievements & Badges",
+            subtitleGu = "${unlockedIds.size} / ${AssessmentsAndBadgesData.achievements.size} બેજ અનલોક થયા",
+            onBack = onBack,
+            backTestTag = "achievements_back_button",
+            leadingIcon = Icons.Rounded.EmojiEvents
         )
 
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 720.dp),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -242,17 +284,12 @@ fun AchievementsScreen(
                     }
                     val progress = (currentValue.toFloat() / badge.targetValue.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
 
-                    Card(
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (isUnlocked) SuccessContainer else MaterialTheme.colorScheme.surface
-                        ),
+                    YatraCard(
+                        containerColor = if (isUnlocked) SuccessContainer else MaterialTheme.colorScheme.surface,
+                        borderColor = if (isUnlocked) SuccessGreen.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.72f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
                                     .size(54.dp)
@@ -268,7 +305,13 @@ fun AchievementsScreen(
                             Spacer(Modifier.width(14.dp))
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(badge.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                    Text(
+                                        badge.title,
+                                        fontFamily = FredokaDisplay,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f)
+                                    )
                                     if (isUnlocked) {
                                         Icon(Icons.Rounded.CheckCircle, contentDescription = "Unlocked", tint = SuccessGreen, modifier = Modifier.size(20.dp))
                                     } else {
@@ -278,13 +321,16 @@ fun AchievementsScreen(
                                 GujaratiText(badge.gujaratiTitle, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
                                 Text(badge.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(Modifier.height(2.dp))
-                                LinearProgressIndicator(
-                                    progress = { if (isUnlocked) 1f else progress },
-                                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50))
+                                AnimatedProgressBar(
+                                    progress = if (isUnlocked) 1f else progress,
+                                    height = 7.dp,
+                                    color = if (isUnlocked) SuccessGreen else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                                 Text(
                                     text = "${minOf(currentValue, badge.targetValue)} / ${badge.targetValue}",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = TabularMetricStyle,
+                                    fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }

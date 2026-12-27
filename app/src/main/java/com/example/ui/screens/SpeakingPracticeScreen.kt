@@ -7,9 +7,15 @@ import android.speech.RecognizerIntent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,10 +74,17 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.SpeechInputHelper
 import com.example.core.rememberTtsManager
+import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.GujaratiText
+import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraMotion
+import com.example.ui.components.YatraTopBar
+import com.example.ui.components.rememberPrefersReducedMotion
+import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.HeartCoral
 import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.TabularMetricStyle
 import com.example.ui.viewmodel.AiTutorViewModel
 
 private data class SpeakingPrompt(val english: String, val gujarati: String, val pron: String)
@@ -172,6 +185,13 @@ fun SpeakingPracticeScreen(
         }
     }
 
+    val reducedMotion = rememberPrefersReducedMotion()
+    val animatedAccuracy by animateIntAsState(
+        targetValue = accuracy,
+        animationSpec = if (reducedMotion) tween(0) else tween(YatraMotion.DurationEmphasis),
+        label = "speaking_accuracy"
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -180,15 +200,11 @@ fun SpeakingPracticeScreen(
             .navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-            }
-            Text("Speaking Practice • બોલવાનો અભ્યાસ", fontFamily = FredokaDisplay, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-        }
+        YatraTopBar(
+            title = "Speaking Practice",
+            subtitleGu = "બોલવાનો અભ્યાસ અને ઉચ્ચાર કોચ",
+            onBack = onBack
+        )
 
         Column(
             modifier = Modifier
@@ -211,33 +227,57 @@ fun SpeakingPracticeScreen(
                 }
             }
 
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Sentence ${(idx % SPEAKING_PROMPTS.size) + 1} of ${SPEAKING_PROMPTS.size}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = prompt.english,
-                        fontFamily = FredokaDisplay,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    GujaratiText(prompt.gujarati, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
-                    GujaratiText("🔊 ${prompt.pron}", fontSize = 13.sp, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(onClick = { tts.speak(prompt.english, false) }) {
-                            Icon(Icons.Rounded.VolumeUp, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Listen")
+            AnimatedContent(
+                targetState = idx,
+                transitionSpec = {
+                    if (reducedMotion) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                    else fadeIn(tween(YatraMotion.DurationStandard)) togetherWith fadeOut(tween(YatraMotion.DurationFast))
+                },
+                label = "speaking_prompt_transition"
+            ) { _ ->
+                YatraCard(
+                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer) {
+                            Text(
+                                "Sentence ${(idx % SPEAKING_PROMPTS.size) + 1} of ${SPEAKING_PROMPTS.size}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
                         }
-                        OutlinedButton(onClick = { tts.speak(prompt.english, true) }) {
-                            Text("Slow 0.65x")
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = prompt.english,
+                            fontFamily = FredokaDisplay,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        GujaratiText(prompt.gujarati, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
+                        GujaratiText("🔊 ${prompt.pron}", fontSize = 13.sp, textAlign = TextAlign.Center)
+                        Spacer(Modifier.height(14.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(
+                                onClick = { tts.speak(prompt.english, false) },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.height(48.dp)
+                            ) {
+                                Icon(Icons.Rounded.VolumeUp, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("Listen", fontWeight = FontWeight.Bold)
+                            }
+                            OutlinedButton(
+                                onClick = { tts.speak(prompt.english, true) },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.height(48.dp)
+                            ) {
+                                Text("Slow 0.65x")
+                            }
                         }
                     }
                 }
@@ -262,10 +302,12 @@ fun SpeakingPracticeScreen(
                             .background(HeartCoral.copy(alpha = 0.24f))
                     )
                 }
+                val micInteraction = remember { MutableInteractionSource() }
                 Surface(
                     shape = CircleShape,
                     color = if (isListening) HeartCoral else MaterialTheme.colorScheme.primary,
                     shadowElevation = if (isListening) 10.dp else 6.dp,
+                    interactionSource = micInteraction,
                     onClick = {
                         if (isListening) {
                             statusMsg = "Processing your voice..."
@@ -275,7 +317,10 @@ fun SpeakingPracticeScreen(
                             if (granted) beginListening() else micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
                         }
                     },
-                    modifier = Modifier.size(92.dp).testTag("speaking_mic_button")
+                    modifier = Modifier
+                        .size(92.dp)
+                        .tactilePressScale(micInteraction, pressedScale = 0.92f)
+                        .testTag("speaking_mic_button")
                 ) {
                     Column(
                         modifier = Modifier.fillMaxSize(),
@@ -343,36 +388,37 @@ fun SpeakingPracticeScreen(
             }
 
             if (spokenText.isNotBlank()) {
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                YatraCard(
+                    shape = RoundedCornerShape(20.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("What we heard:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("\"$spokenText\"", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            LinearProgressIndicator(
-                                progress = { accuracy / 100f },
-                                modifier = Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)),
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            AnimatedProgressBar(
+                                progress = accuracy / 100f,
+                                modifier = Modifier.weight(1f),
+                                height = 8.dp,
                                 color = if (accuracy >= 75) SuccessGreen else MaterialTheme.colorScheme.secondary
                             )
-                            Text("$accuracy%", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold)
+                            Text("$animatedAccuracy%", style = TabularMetricStyle, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
                         }
                         OutlinedButton(
                             onClick = { aiTutorViewModel.getSpeakingFeedback(prompt.english, spokenText) },
                             enabled = !aiLoading,
-                            modifier = Modifier.fillMaxWidth()
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth().height(48.dp)
                         ) {
                             if (aiLoading) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                             else {
                                 Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
                                 Spacer(Modifier.width(6.dp))
-                                Text("Get AI Pronunciation Feedback")
+                                Text("Get AI Pronunciation Feedback", fontWeight = FontWeight.SemiBold)
                             }
                         }
                         if (aiFeedback != null) {
-                            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)) {
+                            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)) {
                                 GujaratiText(aiFeedback!!, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(12.dp))
                             }
                         }

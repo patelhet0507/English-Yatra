@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -27,20 +27,15 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Publish
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,11 +58,13 @@ import com.example.data.model.ContentReport
 import com.example.data.model.CurriculumOverride
 import com.example.data.model.LeaderboardEntry
 import com.example.ui.components.GujaratiText
+import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraTopBar
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.SuccessContainer
 import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.TabularMetricStyle
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminPanelScreen(
     isAdmin: Boolean,
@@ -94,23 +92,32 @@ fun AdminPanelScreen(
     BackHandler { onBack() }
 
     if (!isAdmin || !isCurrentUserAdmin()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            TopAppBar(
-                title = { Text("Admin Studio") },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("admin_locked_back_button")) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                    }
-                }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+        ) {
+            YatraTopBar(
+                title = "Admin Studio",
+                onBack = onBack,
+                backTestTag = "admin_locked_back_button"
             )
-            Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                Surface(
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                YatraCard(
                     shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
-                    modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp)
+                    containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+                    borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.45f),
+                    contentPadding = PaddingValues(24.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 420.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -165,29 +172,27 @@ fun AdminPanelScreen(
 
     val openReports = remember(reports) { reports.filter { it.status == "open" } }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.AdminPanelSettings, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Admin Studio", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold)
-                }
-            },
-            navigationIcon = {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("admin_back_button")) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                }
-            }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        YatraTopBar(
+            title = "Admin Studio",
+            subtitleGu = "પાઠ, અપડેટ્સ અને રિપોર્ટ્સ મેનેજ કરો",
+            onBack = onBack,
+            backTestTag = "admin_back_button",
+            leadingIcon = Icons.Rounded.AdminPanelSettings
         )
 
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 720.dp),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Summary Stats
                 item {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         AdminStatTile("Learners", "${maxOf(leaderboardCount, leaderboard.size)}", Modifier.weight(1f))
@@ -196,14 +201,18 @@ fun AdminPanelScreen(
                     }
                 }
 
-                // Live App Update Publisher
                 item {
-                    Card(shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    YatraCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Rounded.RocketLaunch, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Publish App Update (Live)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Publish App Update (Live)",
+                                    fontFamily = FredokaDisplay,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                             Text(
                                 text = "Installed: v${AppUpdateManager.installedVersionName} (#${AppUpdateManager.installedVersionCode}) • Live cloud: " +
@@ -218,6 +227,7 @@ fun AdminPanelScreen(
                                     onValueChange = { updVersionName = it },
                                     label = { Text("Version Name") },
                                     singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier.weight(1f)
                                 )
                                 OutlinedTextField(
@@ -226,6 +236,7 @@ fun AdminPanelScreen(
                                     label = { Text("Build #") },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier.weight(0.8f)
                                 )
                             }
@@ -234,6 +245,7 @@ fun AdminPanelScreen(
                                 onValueChange = { updTitle = it },
                                 label = { Text("Update Headline (English)") },
                                 singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             )
                             OutlinedTextField(
@@ -241,6 +253,7 @@ fun AdminPanelScreen(
                                 onValueChange = { updTitleGu = it },
                                 label = { Text("Update Headline (ગુજરાતી)") },
                                 singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             )
                             OutlinedTextField(
@@ -248,6 +261,7 @@ fun AdminPanelScreen(
                                 onValueChange = { updNotesEn = it },
                                 label = { Text("What's New (English)") },
                                 minLines = 2,
+                                shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             )
                             OutlinedTextField(
@@ -255,6 +269,7 @@ fun AdminPanelScreen(
                                 onValueChange = { updNotesGu = it },
                                 label = { Text("નવા ફેરફારો (ગુજરાતી)") },
                                 minLines = 2,
+                                shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             )
                             OutlinedTextField(
@@ -263,6 +278,7 @@ fun AdminPanelScreen(
                                 label = { Text("Public HTTPS APK / Release URL (Optional)") },
                                 placeholder = { Text("https://github.com/.../releases/latest") },
                                 singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             )
                             val isPreviewLink = remember(updUrl) { AppUpdateManager.isEphemeralPreviewUrl(updUrl) }
@@ -310,7 +326,11 @@ fun AdminPanelScreen(
                                     updNotesGu = ""
                                 },
                                 enabled = updVersionName.isNotBlank() && updTitle.isNotBlank(),
-                                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("admin_publish_app_update_button")
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("admin_publish_app_update_button")
                             ) {
                                 Icon(Icons.Rounded.RocketLaunch, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
@@ -320,11 +340,15 @@ fun AdminPanelScreen(
                     }
                 }
 
-                // Publish Form
                 item {
-                    Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Publish Curriculum Update", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    YatraCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                "Publish Curriculum Update",
+                                fontFamily = FredokaDisplay,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("announcement", "lesson", "vocab").forEach { option ->
                                     FilterChip(
@@ -339,13 +363,17 @@ fun AdminPanelScreen(
                                 onValueChange = { title = it },
                                 label = { Text("English Title") },
                                 singleLine = true,
-                                modifier = Modifier.fillMaxWidth().testTag("admin_title_input")
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("admin_title_input")
                             )
                             OutlinedTextField(
                                 value = titleGu,
                                 onValueChange = { titleGu = it },
                                 label = { Text("Gujarati Title (ગુજરાતી શીર્ષક)") },
                                 singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -362,6 +390,7 @@ fun AdminPanelScreen(
                                 onValueChange = { body = it },
                                 label = { Text("English Content") },
                                 minLines = 2,
+                                shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             )
                             OutlinedTextField(
@@ -369,6 +398,7 @@ fun AdminPanelScreen(
                                 onValueChange = { bodyGu = it },
                                 label = { Text("Gujarati Content") },
                                 minLines = 2,
+                                shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             )
                             Button(
@@ -380,19 +410,27 @@ fun AdminPanelScreen(
                                     bodyGu = ""
                                 },
                                 enabled = title.isNotBlank() && body.isNotBlank(),
-                                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("admin_publish_button")
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("admin_publish_button")
                             ) {
                                 Icon(Icons.Rounded.Publish, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Publish to All Learners")
+                                Text("Publish to All Learners", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 }
 
-                // Published Overrides
                 item {
-                    Text("Published Updates (${overrides.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Published Updates (${overrides.size})",
+                        fontFamily = FredokaDisplay,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
                 if (overrides.isEmpty()) {
                     item {
@@ -400,16 +438,13 @@ fun AdminPanelScreen(
                     }
                 } else {
                     items(overrides, key = { it.id.ifBlank { it.title } }) { ov ->
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 1.dp,
+                        YatraCard(
+                            shape = RoundedCornerShape(18.dp),
+                            contentPadding = PaddingValues(14.dp),
+                            shadowElevation = 1.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Row(
-                                modifier = Modifier.padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text("${ov.kind.uppercase()} • Level ${ov.levelIndex}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                     Text(ov.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -426,10 +461,14 @@ fun AdminPanelScreen(
                     }
                 }
 
-                // Reports Queue
                 item {
                     Spacer(Modifier.height(4.dp))
-                    Text("Content Reports (${reports.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Content Reports (${reports.size})",
+                        fontFamily = FredokaDisplay,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
                 if (reports.isEmpty()) {
                     item {
@@ -438,16 +477,15 @@ fun AdminPanelScreen(
                 } else {
                     items(reports, key = { it.id.ifBlank { "${it.reporterId}_${it.reason}" } }) { rep ->
                         val resolved = rep.status == "resolved"
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (resolved) SuccessContainer else MaterialTheme.colorScheme.surface,
-                            tonalElevation = 1.dp,
+                        YatraCard(
+                            shape = RoundedCornerShape(18.dp),
+                            containerColor = if (resolved) SuccessContainer else MaterialTheme.colorScheme.surface,
+                            borderColor = if (resolved) SuccessGreen.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.72f),
+                            contentPadding = PaddingValues(14.dp),
+                            shadowElevation = 1.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Row(
-                                modifier = Modifier.padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text("${rep.contentType} • ${rep.contentId}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                     Text(rep.reason, style = MaterialTheme.typography.bodyMedium)
@@ -455,7 +493,11 @@ fun AdminPanelScreen(
                                 if (resolved) {
                                     Icon(Icons.Rounded.CheckCircle, contentDescription = "Resolved", tint = SuccessGreen, modifier = Modifier.size(22.dp))
                                 } else {
-                                    OutlinedButton(onClick = { onResolveReport(rep.id) }) {
+                                    OutlinedButton(
+                                        onClick = { onResolveReport(rep.id) },
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.height(48.dp)
+                                    ) {
                                         Text("Resolve")
                                     }
                                 }
@@ -470,13 +512,18 @@ fun AdminPanelScreen(
 
 @Composable
 private fun AdminStatTile(label: String, value: String, modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+    YatraCard(
+        shape = RoundedCornerShape(18.dp),
+        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+        contentPadding = PaddingValues(12.dp),
         modifier = modifier
     ) {
-        Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, fontFamily = FredokaDisplay, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(value, style = TabularMetricStyle, fontSize = 22.sp)
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
         }
     }

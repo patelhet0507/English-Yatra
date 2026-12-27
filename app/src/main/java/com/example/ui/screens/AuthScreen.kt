@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +63,8 @@ import com.example.core.attemptAutoSignIn
 import com.example.core.onGoogleSignInClicked
 import com.example.ui.components.AppLogoBadge
 import com.example.ui.components.GujaratiText
+import com.example.ui.components.StaggeredEntrance
+import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.HeartCoral
 import com.example.ui.theme.IndigoTertiary
@@ -213,57 +216,63 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
             ) {
                 Spacer(Modifier.height(4.dp))
 
-                Text(
-                    text = "Speak English with Confidence",
-                    fontFamily = FredokaDisplay,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Spacer(Modifier.height(6.dp))
-                GujaratiText(
-                    text = "A-Z થી શરૂ કરીને AI શિક્ષક, વાર્તાઓ, રોલપ્લે અને બોલવાના અભ્યાસ સાથે દરરોજ શીખો.",
-                    textAlign = TextAlign.Center,
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                StaggeredEntrance(index = 0) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "Speak English with Confidence",
+                            fontFamily = FredokaDisplay,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 24.sp,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        GujaratiText(
+                            text = "A-Z થી શરૂ કરીને AI શિક્ષક, વાર્તાઓ, રોલપ્લે અને બોલવાના અભ્યાસ સાથે દરરોજ શીખો.",
+                            textAlign = TextAlign.Center,
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
 
                 Spacer(Modifier.height(20.dp))
 
                 // Crisp 2x2 Feature Card Grid
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                        FeatureGridCard(
-                            icon = Icons.Rounded.SportsEsports,
-                            title = "Levels 0–5 Map",
-                            subtitleGu = "48 પાઠ • XP અને બેજ",
-                            tint = TealPrimaryBright,
-                            modifier = Modifier.weight(1f)
-                        )
-                        FeatureGridCard(
-                            icon = Icons.Rounded.MenuBook,
-                            title = "325+ Words",
-                            subtitleGu = "ગુજરાતી ઉચ્ચાર સાથે",
-                            tint = SaffronSecondary,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                        FeatureGridCard(
-                            icon = Icons.Rounded.AutoAwesome,
-                            title = "AI Tutor Mitra",
-                            subtitleGu = "રોલપ્લે અને ફોટો અનુવાદ",
-                            tint = IndigoTertiary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        FeatureGridCard(
-                            icon = Icons.Rounded.GraphicEq,
-                            title = "Speaking Coach",
-                            subtitleGu = "માઈક્રોફોન વડે અભ્યાસ",
-                            tint = HeartCoral,
-                            modifier = Modifier.weight(1f)
-                        )
+                StaggeredEntrance(index = 1) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                            FeatureGridCard(
+                                icon = Icons.Rounded.SportsEsports,
+                                title = "Levels 0–5 Map",
+                                subtitleGu = "48 પાઠ • XP અને બેજ",
+                                tint = TealPrimaryBright,
+                                modifier = Modifier.weight(1f)
+                            )
+                            FeatureGridCard(
+                                icon = Icons.Rounded.MenuBook,
+                                title = "325+ Words",
+                                subtitleGu = "ગુજરાતી ઉચ્ચાર સાથે",
+                                tint = SaffronSecondary,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                            FeatureGridCard(
+                                icon = Icons.Rounded.AutoAwesome,
+                                title = "AI Tutor Mitra",
+                                subtitleGu = "રોલપ્લે અને ફોટો અનુવાદ",
+                                tint = IndigoTertiary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            FeatureGridCard(
+                                icon = Icons.Rounded.GraphicEq,
+                                title = "Speaking Coach",
+                                subtitleGu = "માઈક્રોફોન વડે અભ્યાસ",
+                                tint = HeartCoral,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
 
@@ -289,6 +298,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                 }
 
                 // Tactile high-contrast Google Sign-In button
+                val signInInteraction = remember { MutableInteractionSource() }
                 Surface(
                     onClick = {
                         if (!isLoading) {
@@ -313,12 +323,14 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                         }
                     },
                     enabled = !isLoading,
+                    interactionSource = signInInteraction,
                     shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.primary,
                     shadowElevation = 6.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(58.dp)
+                        .tactilePressScale(signInInteraction, pressedScale = 0.97f, enabled = !isLoading)
                         .testTag("google_sign_in_button")
                 ) {
                     Row(

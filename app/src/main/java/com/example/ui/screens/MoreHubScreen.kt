@@ -2,8 +2,10 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,13 +60,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.UserProfile
 import com.example.ui.components.GujaratiText
+import com.example.ui.components.StaggeredEntrance
 import com.example.ui.components.UserAvatar
+import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.GemCyan
 import com.example.ui.theme.HeartCoral
 import com.example.ui.theme.IndigoTertiary
 import com.example.ui.theme.SaffronSecondary
 import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.TabularMetricStyle
 import com.example.ui.theme.TealPrimary
 import com.example.ui.theme.TealPrimaryBright
 
@@ -82,161 +88,181 @@ fun MoreHubScreen(
     isAdmin: Boolean,
     onOpenRoute: (String) -> Unit
 ) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.TopCenter
+    ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 680.dp),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // Premium Profile Hero Card with Google Profile Photo
             item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(
-                            Brush.linearGradient(listOf(TealPrimary, TealPrimaryBright))
-                        )
-                        .clickable { onOpenRoute("settings") }
-                ) {
-                    Canvas(modifier = Modifier.matchParentSize()) {
-                        drawCircle(
-                            color = Color.White.copy(alpha = 0.08f),
-                            radius = size.height * 0.8f,
-                            center = Offset(size.width * 0.92f, size.height * 0.05f)
-                        )
-                    }
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            UserAvatar(
-                                photoUrl = profile.photoUrl,
-                                emoji = profile.avatarEmoji,
-                                frameId = profile.equippedFrame,
-                                size = 72.dp,
-                                contentDescription = "Your Google profile photo"
+                StaggeredEntrance(index = 0) {
+                    val heroInteraction = remember { MutableInteractionSource() }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .tactilePressScale(heroInteraction, pressedScale = 0.985f)
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(
+                                Brush.linearGradient(listOf(TealPrimary, TealPrimaryBright))
                             )
-                            Spacer(Modifier.width(14.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    profile.displayName,
-                                    fontFamily = FredokaDisplay,
-                                    fontSize = 22.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                            .clickable(
+                                interactionSource = heroInteraction,
+                                indication = LocalIndication.current,
+                                onClick = { onOpenRoute("settings") }
+                            )
+                    ) {
+                        Canvas(modifier = Modifier.matchParentSize()) {
+                            drawCircle(
+                                color = Color.White.copy(alpha = 0.08f),
+                                radius = size.height * 0.8f,
+                                center = Offset(size.width * 0.92f, size.height * 0.05f)
+                            )
+                        }
+                        Column(modifier = Modifier.padding(20.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                UserAvatar(
+                                    photoUrl = profile.photoUrl,
+                                    emoji = profile.avatarEmoji,
+                                    frameId = profile.equippedFrame,
+                                    size = 72.dp,
+                                    contentDescription = "Your Google profile photo"
                                 )
-                                Text(
-                                    profile.email,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White.copy(alpha = 0.86f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Spacer(Modifier.height(6.dp))
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = Color.White.copy(alpha = 0.2f)
-                                ) {
+                                Spacer(Modifier.width(14.dp))
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        "Level ${profile.currentLevel}  •  ${profile.lessonsCompleted} lessons  •  ${profile.wordsLearned} words",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        profile.displayName,
+                                        fontFamily = FredokaDisplay,
+                                        fontSize = 22.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
+                                    Text(
+                                        profile.email,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color.White.copy(alpha = 0.86f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(Modifier.height(6.dp))
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = Color.White.copy(alpha = 0.2f)
+                                    ) {
+                                        Text(
+                                            "Level ${profile.currentLevel}  •  ${profile.lessonsCompleted} lessons  •  ${profile.wordsLearned} words",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
                                 }
                             }
-                        }
 
-                        Spacer(Modifier.height(16.dp))
+                            Spacer(Modifier.height(16.dp))
 
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(Color.White.copy(alpha = 0.14f))
-                                .padding(vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            ProfileStatColumn("${profile.xp}", "Total XP")
-                            Box(
+                            Row(
                                 modifier = Modifier
-                                    .width(1.dp)
-                                    .height(28.dp)
-                                    .background(Color.White.copy(alpha = 0.25f))
-                                    .align(Alignment.CenterVertically)
-                            )
-                            ProfileStatColumn("${profile.streakDays}d", "Streak")
-                            Box(
-                                modifier = Modifier
-                                    .width(1.dp)
-                                    .height(28.dp)
-                                    .background(Color.White.copy(alpha = 0.25f))
-                                    .align(Alignment.CenterVertically)
-                            )
-                            ProfileStatColumn("${profile.gems}", "Gems")
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(Color.White.copy(alpha = 0.14f))
+                                    .padding(vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                ProfileStatColumn("${profile.xp}", "Total XP")
+                                Box(
+                                    modifier = Modifier
+                                        .width(1.dp)
+                                        .height(28.dp)
+                                        .background(Color.White.copy(alpha = 0.25f))
+                                        .align(Alignment.CenterVertically)
+                                )
+                                ProfileStatColumn("${profile.streakDays}d", "Streak")
+                                Box(
+                                    modifier = Modifier
+                                        .width(1.dp)
+                                        .height(28.dp)
+                                        .background(Color.White.copy(alpha = 0.25f))
+                                        .align(Alignment.CenterVertically)
+                                )
+                                ProfileStatColumn("${profile.gems}", "Gems")
+                            }
                         }
                     }
                 }
             }
 
             item {
-                GroupedHubSection(
-                    title = "Practice & Fluency",
-                    items = listOf(
-                        HubRowData("Roleplay Studio", "સાચા જીવનની વાતચીતનો AI અભ્યાસ", Icons.Rounded.RecordVoiceOver, TealPrimary, "roleplay"),
-                        HubRowData("Bilingual Stories", "વાર્તાઓ, 0.75x ઓડિયો અને શબ્દાર્થ", Icons.Rounded.AutoStories, IndigoTertiary, "stories"),
-                        HubRowData("Mistakes Clinic", "સામાન્ય ગુજરાતી-અંગ્રેજી ભૂલો સુધારો", Icons.Rounded.Healing, HeartCoral, "clinic"),
-                        HubRowData("Speaking Practice", "માઈક્રોફોન વડે ઉચ્ચાર સુધારો", Icons.Rounded.GraphicEq, Color(0xFFC27B66), "speaking"),
-                        HubRowData("Assessments & Tests", "સ્તર કસોટી અને લેવલ પરીક્ષાઓ", Icons.Rounded.Assignment, SaffronSecondary, "assessments")
-                    ),
-                    onOpenRoute = onOpenRoute
-                )
-            }
-
-            item {
-                GroupedHubSection(
-                    title = "Smart AI & Offline Tools",
-                    items = listOf(
-                        HubRowData("Photo Translator", "ફોટો પરથી અંગ્રેજી સમજો", Icons.Rounded.CameraAlt, GemCyan, "photo_translator"),
-                        HubRowData("Email & Message Writer", "ઈમેલ અને વોટ્સએપ જવાબ સુધારો", Icons.Rounded.Email, Color(0xFF8D7FA6), "message_writer"),
-                        HubRowData("Offline Study Packs", "ઇન્ટરનેટ વગર અભ્યાસ માટે ડાઉનલોડ", Icons.Rounded.CloudDownload, Color(0xFF6B8DA3), "offline_packs")
-                    ),
-                    onOpenRoute = onOpenRoute
-                )
-            }
-
-            item {
-                GroupedHubSection(
-                    title = "Rewards & Community",
-                    items = listOf(
-                        HubRowData("Reward Shop (${profile.gems} Gems)", "સ્ટ્રીક ફ્રીઝ, હાર્ટ્સ અને ફ્રેમ્સ", Icons.Rounded.Diamond, GemCyan, "shop"),
-                        HubRowData("Study Circles", "મિત્રો સાથે સાપ્તાહિક ચેલેન્જ", Icons.Rounded.Groups, SuccessGreen, "circles"),
-                        HubRowData("Certificates & Streak Cards", "તમારી સિદ્ધિઓ શેર કરો", Icons.Rounded.CardMembership, Color(0xFFBC8A3E), "certificates"),
-                        HubRowData("Leaderboard", "સાપ્તાહિક અને ગ્લોબલ રેન્કિંગ", Icons.Rounded.Leaderboard, TealPrimary, "leaderboard"),
-                        HubRowData("Achievements ($unlockedBadgesCount)", "તમારા જીતેલા બેજ અને સિદ્ધિઓ", Icons.Rounded.EmojiEvents, SaffronSecondary, "achievements"),
-                        HubRowData("Progress Analytics", "તમારી પ્રગતિ અને XP ઇતિહાસ", Icons.Rounded.Analytics, IndigoTertiary, "analytics")
-                    ),
-                    onOpenRoute = onOpenRoute
-                )
-            }
-
-            item {
-                val accountRows = buildList {
-                    add(HubRowData("English Yatra Pro", "પ્લાન્સ અને પ્રીમિયમ સુવિધાઓ", Icons.Rounded.WorkspacePremium, SaffronSecondary, "pricing"))
-                    add(HubRowData("Settings & Streak Alerts", "થીમ, ફોન્ટ સાઈઝ, રિમાઇન્ડર અને લૉગઆઉટ", Icons.Rounded.Settings, MaterialTheme.colorScheme.onSurfaceVariant, "settings"))
-                    if (isAdmin) {
-                        add(HubRowData("Admin Console", "પાઠ, શબ્દો, આંકડા અને રિપોર્ટ્સ", Icons.Rounded.AdminPanelSettings, TealPrimary, "admin"))
-                    }
+                StaggeredEntrance(index = 1) {
+                    GroupedHubSection(
+                        title = "Practice & Fluency",
+                        items = listOf(
+                            HubRowData("Roleplay Studio", "સાચા જીવનની વાતચીતનો AI અભ્યાસ", Icons.Rounded.RecordVoiceOver, TealPrimary, "roleplay"),
+                            HubRowData("Bilingual Stories", "વાર્તાઓ, 0.75x ઓડિયો અને શબ્દાર્થ", Icons.Rounded.AutoStories, IndigoTertiary, "stories"),
+                            HubRowData("Mistakes Clinic", "સામાન્ય ગુજરાતી-અંગ્રેજી ભૂલો સુધારો", Icons.Rounded.Healing, HeartCoral, "clinic"),
+                            HubRowData("Speaking Practice", "માઈક્રોફોન વડે ઉચ્ચાર સુધારો", Icons.Rounded.GraphicEq, Color(0xFFC27B66), "speaking"),
+                            HubRowData("Assessments & Tests", "સ્તર કસોટી અને લેવલ પરીક્ષાઓ", Icons.Rounded.Assignment, SaffronSecondary, "assessments")
+                        ),
+                        onOpenRoute = onOpenRoute
+                    )
                 }
-                GroupedHubSection(
-                    title = "Account & Settings",
-                    items = accountRows,
-                    onOpenRoute = onOpenRoute
-                )
+            }
+
+            item {
+                StaggeredEntrance(index = 2) {
+                    GroupedHubSection(
+                        title = "Smart AI & Offline Tools",
+                        items = listOf(
+                            HubRowData("Photo Translator", "ફોટો પરથી અંગ્રેજી સમજો", Icons.Rounded.CameraAlt, GemCyan, "photo_translator"),
+                            HubRowData("Email & Message Writer", "ઈમેલ અને વોટ્સએપ જવાબ સુધારો", Icons.Rounded.Email, Color(0xFF8D7FA6), "message_writer"),
+                            HubRowData("Offline Study Packs", "ઇન્ટરનેટ વગર અભ્યાસ માટે ડાઉનલોડ", Icons.Rounded.CloudDownload, Color(0xFF6B8DA3), "offline_packs")
+                        ),
+                        onOpenRoute = onOpenRoute
+                    )
+                }
+            }
+
+            item {
+                StaggeredEntrance(index = 3) {
+                    GroupedHubSection(
+                        title = "Rewards & Community",
+                        items = listOf(
+                            HubRowData("Reward Shop (${profile.gems} Gems)", "સ્ટ્રીક ફ્રીઝ, હાર્ટ્સ અને ફ્રેમ્સ", Icons.Rounded.Diamond, GemCyan, "shop"),
+                            HubRowData("Study Circles", "મિત્રો સાથે સાપ્તાહિક ચેલેન્જ", Icons.Rounded.Groups, SuccessGreen, "circles"),
+                            HubRowData("Certificates & Streak Cards", "તમારી સિદ્ધિઓ શેર કરો", Icons.Rounded.CardMembership, Color(0xFFBC8A3E), "certificates"),
+                            HubRowData("Leaderboard", "સાપ્તાહિક અને ગ્લોબલ રેન્કિંગ", Icons.Rounded.Leaderboard, TealPrimary, "leaderboard"),
+                            HubRowData("Achievements ($unlockedBadgesCount)", "તમારા જીતેલા બેજ અને સિદ્ધિઓ", Icons.Rounded.EmojiEvents, SaffronSecondary, "achievements"),
+                            HubRowData("Progress Analytics", "તમારી પ્રગતિ અને XP ઇતિહાસ", Icons.Rounded.Analytics, IndigoTertiary, "analytics")
+                        ),
+                        onOpenRoute = onOpenRoute
+                    )
+                }
+            }
+
+            item {
+                StaggeredEntrance(index = 4) {
+                    val accountRows = buildList {
+                        add(HubRowData("English Yatra Pro", "પ્લાન્સ અને પ્રીમિયમ સુવિધાઓ", Icons.Rounded.WorkspacePremium, SaffronSecondary, "pricing"))
+                        add(HubRowData("Settings & Streak Alerts", "થીમ, ફોન્ટ સાઈઝ, રિમાઇન્ડર અને લૉગઆઉટ", Icons.Rounded.Settings, MaterialTheme.colorScheme.onSurfaceVariant, "settings"))
+                        if (isAdmin) {
+                            add(HubRowData("Admin Console", "પાઠ, શબ્દો, આંકડા અને રિપોર્ટ્સ", Icons.Rounded.AdminPanelSettings, TealPrimary, "admin"))
+                        }
+                    }
+                    GroupedHubSection(
+                        title = "Account & Settings",
+                        items = accountRows,
+                        onOpenRoute = onOpenRoute
+                    )
+                }
             }
 
             item { Spacer(Modifier.height(16.dp)) }
@@ -249,8 +275,7 @@ private fun ProfileStatColumn(value: String, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             value,
-            fontFamily = FredokaDisplay,
-            fontWeight = FontWeight.Bold,
+            style = TabularMetricStyle,
             fontSize = 18.sp,
             color = Color.White
         )
@@ -280,16 +305,22 @@ private fun GroupedHubSection(
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.78f)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)),
             shadowElevation = 2.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column {
                 items.forEachIndexed { idx, item ->
+                    val rowInteraction = remember(item.route) { MutableInteractionSource() }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onOpenRoute(item.route) }
+                            .tactilePressScale(rowInteraction, pressedScale = 0.985f)
+                            .clickable(
+                                interactionSource = rowInteraction,
+                                indication = LocalIndication.current,
+                                onClick = { onOpenRoute(item.route) }
+                            )
                             .padding(horizontal = 16.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {

@@ -1,6 +1,13 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,6 +67,10 @@ import com.example.core.rememberTtsManager
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.MitraAvatar
 import com.example.ui.components.SpeakerIconButton
+import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraMotion
+import com.example.ui.components.rememberPrefersReducedMotion
+import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.SuccessContainer
 import com.example.ui.theme.SuccessGreen
@@ -98,27 +109,42 @@ fun AiTutorScreen(viewModel: AiTutorViewModel) {
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+    val reducedMotion = rememberPrefersReducedMotion()
+
+    Column(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Column(modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp).fillMaxSize()) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                MitraAvatar(size = 44.dp)
-                Spacer(Modifier.width(10.dp))
+                MitraAvatar(size = 46.dp)
+                Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Mitra AI English Tutor", fontFamily = FredokaDisplay, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("Mitra AI English Tutor", fontFamily = FredokaDisplay, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                     GujaratiText("ગુજરાતીમાં વ્યાકરણ, સુધારણા અને વાતચીત", fontSize = 12.sp)
                 }
                 Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
             }
 
-            TabRow(selectedTabIndex = activeTab) {
-                Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("AI Chat Tutor") })
-                Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text("Translator Practice") })
+            TabRow(selectedTabIndex = activeTab, containerColor = MaterialTheme.colorScheme.background) {
+                Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("AI Chat Tutor", fontWeight = FontWeight.SemiBold) })
+                Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text("Translator Practice", fontWeight = FontWeight.SemiBold) })
             }
 
-            if (activeTab == 0) {
+            AnimatedContent(
+                targetState = activeTab,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                transitionSpec = {
+                    if (reducedMotion) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                    else fadeIn(tween(YatraMotion.DurationStandard)) togetherWith fadeOut(tween(YatraMotion.DurationFast))
+                },
+                label = "tutor_tab_transition"
+            ) { tab ->
+            if (tab == 0) {
+                Column(modifier = Modifier.fillMaxSize()) {
                 // Mode Toggle
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -147,17 +173,22 @@ fun AiTutorScreen(viewModel: AiTutorViewModel) {
                         listOf("Let's practice a job interview", "Correct my grammar", "Ask me about my day", "Teach a useful idiom")
                     }
                     items(starters) { starter ->
+                        val chipInteraction = remember { MutableInteractionSource() }
                         Surface(
                             onClick = { if (!isSending) viewModel.sendMessage(starter) },
+                            interactionSource = chipInteraction,
                             shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
-                            modifier = Modifier.clip(RoundedCornerShape(50))
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .tactilePressScale(chipInteraction)
                         ) {
                             Text(
                                 text = starter,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                             )
                         }
                     }
@@ -196,7 +227,8 @@ fun AiTutorScreen(viewModel: AiTutorViewModel) {
                                     bottomEnd = if (msg.isUser) 4.dp else 18.dp
                                 ),
                                 color = if (msg.isUser) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                                tonalElevation = 1.dp,
+                                border = if (msg.isUser) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)),
+                                shadowElevation = 1.dp,
                                 modifier = Modifier.widthIn(max = 310.dp)
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
@@ -254,12 +286,14 @@ fun AiTutorScreen(viewModel: AiTutorViewModel) {
                         },
                         enabled = !isSending && inputText.isNotBlank(),
                         modifier = Modifier
+                            .size(48.dp)
                             .clip(RoundedCornerShape(50))
                             .background(MaterialTheme.colorScheme.primary)
                             .testTag("tutor_send_button")
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send message", tint = MaterialTheme.colorScheme.onPrimary)
                     }
+                }
                 }
             } else {
                 // Gujarati-to-English Translator Practice
@@ -274,21 +308,21 @@ fun AiTutorScreen(viewModel: AiTutorViewModel) {
                         Text("Gujarati → English Translator", style = MaterialTheme.typography.titleLarge)
                     }
 
-                    Card(
+                    YatraCard(
                         shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        borderColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f),
+                        contentPadding = PaddingValues(18.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(18.dp)) {
-                            Text("TRANSLATE THIS SENTENCE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
-                            Spacer(Modifier.height(6.dp))
-                            GujaratiText(
-                                text = currentGu,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer
-                            )
-                        }
+                        Text("TRANSLATE THIS SENTENCE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(6.dp))
+                        GujaratiText(
+                            text = currentGu,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
                     }
 
                     OutlinedTextField(
@@ -365,6 +399,7 @@ fun AiTutorScreen(viewModel: AiTutorViewModel) {
                         else -> Unit
                     }
                 }
+            }
             }
         }
     }

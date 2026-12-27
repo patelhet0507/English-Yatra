@@ -6,7 +6,10 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,30 +28,23 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.ui.platform.LocalContext
-import com.example.core.AppUpdateManager
-import com.example.core.ReminderManager
-import com.example.data.model.AppUpdateConfig
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -56,7 +52,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -65,19 +60,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.core.AppUpdateManager
+import com.example.core.ReminderManager
+import com.example.data.model.AppUpdateConfig
 import com.example.data.model.UserProfile
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.UserAvatar
+import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraTopBar
+import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.FredokaDisplay
 
 private val AVATAR_EMOJIS = listOf("🦚", "🦁", "🦉", "🌟", "🎓", "🚀", "📚", "🌼", "🐘", "🔥")
 private val DAILY_TARGETS = listOf(5, 10, 15, 20)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     profile: UserProfile?,
@@ -161,19 +163,17 @@ fun SettingsScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {
-                Column {
-                    Text("Profile & Settings", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold)
-                    GujaratiText("પ્રોફાઇલ અને પસંદગીઓ", fontSize = 12.sp)
-                }
-            },
-            navigationIcon = {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("settings_back_button")) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                }
-            }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        YatraTopBar(
+            title = "Profile & Settings",
+            subtitleGu = "પ્રોફાઇલ અને પસંદગીઓ",
+            onBack = onBack,
+            backTestTag = "settings_back_button",
+            leadingIcon = Icons.Rounded.Settings
         )
 
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -185,9 +185,14 @@ fun SettingsScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Profile Photo & Name", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                YatraCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            "Profile Photo & Name",
+                            fontFamily = FredokaDisplay,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -218,12 +223,16 @@ fun SettingsScreen(
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(AVATAR_EMOJIS) { emoji ->
                                 val active = selectedEmoji == emoji
+                                val emojiInteraction = remember(emoji) { MutableInteractionSource() }
                                 Surface(
                                     onClick = { selectedEmoji = emoji },
+                                    interactionSource = emojiInteraction,
                                     shape = RoundedCornerShape(14.dp),
                                     color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                                     border = if (active) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-                                    modifier = Modifier.size(48.dp)
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .tactilePressScale(emojiInteraction, pressedScale = 0.92f)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Text(emoji, fontSize = 24.sp)
@@ -236,7 +245,10 @@ fun SettingsScreen(
                             onValueChange = { name = it },
                             label = { Text("Display Name") },
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth().testTag("settings_name_input")
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("settings_name_input")
                         )
                         if (!profile?.email.isNullOrBlank()) {
                             Text(
@@ -245,6 +257,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        val saveInteraction = remember { MutableInteractionSource() }
                         Button(
                             onClick = {
                                 onSaveSettings(
@@ -257,18 +270,29 @@ fun SettingsScreen(
                                     selectedEmoji
                                 )
                             },
-                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("settings_save_button")
+                            interactionSource = saveInteraction,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .tactilePressScale(saveInteraction)
+                                .testTag("settings_save_button")
                         ) {
                             Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Save Profile")
+                            Text("Save Profile", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
 
-                Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Learning Preferences", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                YatraCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            "Learning Preferences",
+                            fontFamily = FredokaDisplay,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
                         Text("Daily Target", style = MaterialTheme.typography.labelLarge)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             DAILY_TARGETS.forEach { mins ->
@@ -336,7 +360,10 @@ fun SettingsScreen(
                         val tts = com.example.core.rememberTtsManager()
                         OutlinedButton(
                             onClick = { tts.openTtsVoiceSettings(context) },
-                            modifier = Modifier.fillMaxWidth().height(48.dp)
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
                         ) {
                             Icon(Icons.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
@@ -349,12 +376,17 @@ fun SettingsScreen(
                     }
                 }
 
-                Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                YatraCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.TextFields, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(8.dp))
-                            Text("Readability & Font Size", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Readability & Font Size",
+                                fontFamily = FredokaDisplay,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf("normal" to "Standard", "large" to "Large", "xl" to "Extra Large").forEach { (id, label) ->
@@ -393,50 +425,52 @@ fun SettingsScreen(
                             }
                         )
 
-                        if (reminderEnabled) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (streakSafeToday) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.secondaryContainer,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                GujaratiText(
-                                    text = if (streakSafeToday) {
-                                        "✅ આજનો સ્ટ્રીક સુરક્ષિત છે! આજે ફરીથી નોટિફિકેશન નહીં આવે."
-                                    } else {
-                                        "⏳ આજે અભ્યાસ બાકી છે — સ્ટ્રીક બચાવવા 9 PM અને 11 PM એ એલર્ટ મળશે."
-                                    },
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (streakSafeToday) MaterialTheme.colorScheme.onPrimaryContainer
-                                    else MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.padding(10.dp)
-                                )
-                            }
-
-                            PreferenceSwitchRow(
-                                icon = Icons.Rounded.NotificationsActive,
-                                title = "Urgent Countdown Alerts",
-                                subtitle = "9:00 PM warning & 11:00 PM last-hour alert if streak is at risk",
-                                checked = urgentAlertsEnabled,
-                                onCheckedChange = { enabled ->
-                                    urgentAlertsEnabled = enabled
-                                    ReminderManager.setUrgentAlertsEnabled(context, enabled)
-                                }
-                            )
-
-                            Text("Gentle Reminder Time", style = MaterialTheme.typography.labelLarge)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf(8 to "8 AM", 13 to "1 PM", 19 to "7 PM", 20 to "8 PM").forEach { (hr, lbl) ->
-                                    FilterChip(
-                                        selected = reminderHour == hr,
-                                        onClick = {
-                                            reminderHour = hr
-                                            ReminderManager.scheduleDailyReminder(context, hr, 0)
-                                            onUpdateReminder(true, hr, 0)
+                        AnimatedVisibility(visible = reminderEnabled) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = if (streakSafeToday) MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.secondaryContainer,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    GujaratiText(
+                                        text = if (streakSafeToday) {
+                                            "✅ આજનો સ્ટ્રીક સુરક્ષિત છે! આજે ફરીથી નોટિફિકેશન નહીં આવે."
+                                        } else {
+                                            "⏳ આજે અભ્યાસ બાકી છે — સ્ટ્રીક બચાવવા 9 PM અને 11 PM એ એલર્ટ મળશે."
                                         },
-                                        label = { Text(lbl) }
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (streakSafeToday) MaterialTheme.colorScheme.onPrimaryContainer
+                                        else MaterialTheme.colorScheme.onSecondaryContainer,
+                                        modifier = Modifier.padding(10.dp)
                                     )
+                                }
+
+                                PreferenceSwitchRow(
+                                    icon = Icons.Rounded.NotificationsActive,
+                                    title = "Urgent Countdown Alerts",
+                                    subtitle = "9:00 PM warning & 11:00 PM last-hour alert if streak is at risk",
+                                    checked = urgentAlertsEnabled,
+                                    onCheckedChange = { enabled ->
+                                        urgentAlertsEnabled = enabled
+                                        ReminderManager.setUrgentAlertsEnabled(context, enabled)
+                                    }
+                                )
+
+                                Text("Gentle Reminder Time", style = MaterialTheme.typography.labelLarge)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf(8 to "8 AM", 13 to "1 PM", 19 to "7 PM", 20 to "8 PM").forEach { (hr, lbl) ->
+                                        FilterChip(
+                                            selected = reminderHour == hr,
+                                            onClick = {
+                                                reminderHour = hr
+                                                ReminderManager.scheduleDailyReminder(context, hr, 0)
+                                                onUpdateReminder(true, hr, 0)
+                                            },
+                                            label = { Text(lbl) }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -444,7 +478,11 @@ fun SettingsScreen(
                         if (!ReminderManager.areNotificationsFullyEnabled(context)) {
                             OutlinedButton(
                                 onClick = { ReminderManager.openNotificationSettings(context) },
-                                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("open_notification_settings_button")
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("open_notification_settings_button")
                             ) {
                                 Icon(Icons.Rounded.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
@@ -456,19 +494,31 @@ fun SettingsScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             OutlinedButton(
                                 onClick = { requestOrSendPreview("gentle") },
-                                modifier = Modifier.weight(1f).testTag("test_gentle_alert_button")
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("test_gentle_alert_button")
                             ) {
                                 Text("Daily", maxLines = 1)
                             }
                             OutlinedButton(
                                 onClick = { requestOrSendPreview("evening") },
-                                modifier = Modifier.weight(1f).testTag("test_evening_alert_button")
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("test_evening_alert_button")
                             ) {
                                 Text("9 PM", maxLines = 1)
                             }
                             OutlinedButton(
                                 onClick = { requestOrSendPreview("final") },
-                                modifier = Modifier.weight(1f).testTag("test_final_alert_button")
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("test_final_alert_button")
                             ) {
                                 Text("11 PM", maxLines = 1)
                             }
@@ -476,14 +526,13 @@ fun SettingsScreen(
                     }
                 }
 
-                // App Version & Live Update Checker
-                Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                YatraCard(modifier = Modifier.fillMaxWidth()) {
                     val hasUpdate = AppUpdateManager.isBuildUpdateAvailable(updateConfig) ||
                         AppUpdateManager.isContentUpdateAvailable(context, updateConfig)
                     val checkedLabel = remember(isCheckingUpdate, updateConfig?.updatedAt) {
                         AppUpdateManager.lastCheckedFormatted(context)
                     }
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -492,7 +541,12 @@ fun SettingsScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Rounded.RocketLaunch, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(Modifier.width(8.dp))
-                                Text("App Updates", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "App Updates",
+                                    fontFamily = FredokaDisplay,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                             Surface(
                                 shape = RoundedCornerShape(50),
@@ -515,9 +569,16 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (hasUpdate && updateConfig != null) {
+                            val openUpdateInteraction = remember { MutableInteractionSource() }
                             Button(
                                 onClick = onOpenUpdateDialog,
-                                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("settings_open_update_button")
+                                interactionSource = openUpdateInteraction,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .tactilePressScale(openUpdateInteraction)
+                                    .testTag("settings_open_update_button")
                             ) {
                                 Icon(Icons.Rounded.RocketLaunch, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
@@ -527,7 +588,11 @@ fun SettingsScreen(
                         OutlinedButton(
                             onClick = onCheckForUpdates,
                             enabled = !isCheckingUpdate,
-                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("settings_check_updates_button")
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("settings_check_updates_button")
                         ) {
                             if (isCheckingUpdate) {
                                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -544,20 +609,31 @@ fun SettingsScreen(
 
                 OutlinedButton(
                     onClick = { showReportDialog = true },
-                    modifier = Modifier.fillMaxWidth().height(50.dp).testTag("settings_report_button")
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .testTag("settings_report_button")
                 ) {
                     Icon(Icons.Rounded.Flag, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text("Report Content Issue / ભૂલ જણાવો")
                 }
 
+                val signoutInteraction = remember { MutableInteractionSource() }
                 Button(
                     onClick = onSignOut,
+                    interactionSource = signoutInteraction,
+                    shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer
                     ),
-                    modifier = Modifier.fillMaxWidth().height(50.dp).testTag("settings_signout_button")
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .tactilePressScale(signoutInteraction)
+                        .testTag("settings_signout_button")
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
@@ -612,7 +688,7 @@ fun SettingsScreen(
 
 @Composable
 private fun PreferenceSwitchRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     title: String,
     subtitle: String,
     checked: Boolean,

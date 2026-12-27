@@ -1,10 +1,17 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,13 +66,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.graphicsLayer
 import com.example.data.curriculum.CurriculumCatalog
 import com.example.data.model.CourseLevel
 import com.example.data.model.CurriculumOverride
 import com.example.data.model.Lesson
 import com.example.data.model.LessonProgress
 import com.example.data.model.UserProfile
+import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.GujaratiText
+import com.example.ui.components.rememberPrefersReducedMotion
+import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.SaffronSecondary
 import com.example.ui.theme.SuccessGreen
@@ -109,6 +120,17 @@ fun LearningPathScreen(
     }
 
     val lineColor = MaterialTheme.colorScheme.outline
+    val reducedMotion = rememberPrefersReducedMotion()
+    val pulseTransition = rememberInfiniteTransition(label = "next_node_pulse")
+    val nextHaloScale by pulseTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = if (reducedMotion) 1f else 1.12f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1100, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "next_node_scale"
+    )
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -253,14 +275,12 @@ fun LearningPathScreen(
                             fontSize = 13.sp
                         )
                         Spacer(Modifier.height(12.dp))
-                        LinearProgressIndicator(
-                            progress = { completionRatio },
+                        AnimatedProgressBar(
+                            progress = completionRatio,
                             color = Color.White,
                             trackColor = Color.White.copy(alpha = 0.28f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(50))
+                            modifier = Modifier.fillMaxWidth(),
+                            height = 8.dp
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
@@ -323,7 +343,11 @@ fun LearningPathScreen(
                         }
                     }
 
+                    val nodeInteraction = remember { MutableInteractionSource() }
                     Surface(
+                        onClick = { onStartLesson(lesson) },
+                        enabled = isUnlocked,
+                        interactionSource = nodeInteraction,
                         shape = RoundedCornerShape(22.dp),
                         color = MaterialTheme.colorScheme.surface,
                         shadowElevation = if (isCurrentNext) 4.dp else 1.dp,
@@ -337,7 +361,7 @@ fun LearningPathScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(enabled = isUnlocked) { onStartLesson(lesson) }
+                            .tactilePressScale(nodeInteraction, pressedScale = 0.975f, enabled = isUnlocked)
                     ) {
                         Row(
                             modifier = Modifier.padding(14.dp),
@@ -346,6 +370,12 @@ fun LearningPathScreen(
                             Box(
                                 modifier = Modifier
                                     .size(54.dp)
+                                    .graphicsLayer {
+                                        if (isCurrentNext && !reducedMotion) {
+                                            scaleX = nextHaloScale
+                                            scaleY = nextHaloScale
+                                        }
+                                    }
                                     .clip(CircleShape)
                                     .background(
                                         when {
@@ -356,7 +386,7 @@ fun LearningPathScreen(
                                     )
                                     .border(
                                         width = if (isCurrentNext) 4.dp else 0.dp,
-                                        color = if (isCurrentNext) levelColor.copy(alpha = 0.25f) else Color.Transparent,
+                                        color = if (isCurrentNext) levelColor.copy(alpha = 0.28f) else Color.Transparent,
                                         shape = CircleShape
                                     ),
                                 contentAlignment = Alignment.Center

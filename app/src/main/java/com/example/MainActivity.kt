@@ -8,15 +8,28 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Home
@@ -80,9 +93,14 @@ import com.example.core.signOut
 import com.example.data.curriculum.CurriculumCatalog
 import com.example.data.model.Lesson
 import com.example.data.repository.YatraRepository
+import com.example.ui.components.AppLogoBadge
 import com.example.ui.components.AppUpdateDialog
+import com.example.ui.components.BrandOpeningOverlay
 import com.example.ui.components.ErrorStateView
 import com.example.ui.components.LoadingStateView
+import com.example.ui.components.StreakLogoMood
+import com.example.ui.components.YatraMotion
+import com.example.ui.components.rememberPrefersReducedMotion
 import com.example.ui.screens.AchievementsScreen
 import com.example.ui.screens.AdminPanelScreen
 import com.example.ui.screens.AiTutorScreen
@@ -143,6 +161,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val auth = remember { Firebase.auth }
             var currentUser by remember { mutableStateOf(auth.currentUser) }
+            var showOpeningOverlay by remember { mutableStateOf(true) }
 
             DisposableEffect(auth) {
                 val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
@@ -152,17 +171,27 @@ class MainActivity : ComponentActivity() {
                 onDispose { auth.removeAuthStateListener(listener) }
             }
 
-            val user = currentUser
-            if (user == null) {
-                EnglishYatraTheme(darkTheme = isSystemInDarkTheme()) {
-                    AuthScreen(onAuthSuccess = { currentUser = auth.currentUser })
+            Box(modifier = Modifier.fillMaxSize()) {
+                val user = currentUser
+                if (user == null) {
+                    EnglishYatraTheme(darkTheme = isSystemInDarkTheme()) {
+                        AuthScreen(onAuthSuccess = { currentUser = auth.currentUser })
+                    }
+                } else {
+                    key(user.uid) {
+                        AuthenticatedYatraApp(
+                            uid = user.uid,
+                            fallbackDisplayName = user.displayName.orEmpty()
+                        )
+                    }
                 }
-            } else {
-                key(user.uid) {
-                    AuthenticatedYatraApp(
-                        uid = user.uid,
-                        fallbackDisplayName = user.displayName.orEmpty()
-                    )
+
+                if (showOpeningOverlay) {
+                    EnglishYatraTheme(darkTheme = isSystemInDarkTheme()) {
+                        BrandOpeningOverlay(
+                            onFinished = { showOpeningOverlay = false }
+                        )
+                    }
                 }
             }
         }
@@ -352,6 +381,39 @@ private fun AuthenticatedYatraApp(
             contentWindowInsets = WindowInsets.safeDrawing
         ) { outerPadding ->
             Box(modifier = Modifier.fillMaxSize().padding(outerPadding)) {
+                val reducedMotion = rememberPrefersReducedMotion()
+                val shellTarget = when (val ps = profileState) {
+                    is DataUiState.Loading -> "loading"
+                    is DataUiState.Error -> "error"
+                    is DataUiState.Success -> when {
+                        ps.data == null -> "creating"
+                        !ps.data.onboardingCompleted -> "onboarding"
+                        activeLesson != null -> "lesson:${activeLesson!!.id}"
+                        activeRoute != null -> "route:$activeRoute"
+                        else -> "main"
+                    }
+                }
+
+                AnimatedContent(
+                    targetState = shellTarget,
+                    transitionSpec = {
+                        if (reducedMotion) {
+                            fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                        } else if (targetState.startsWith("lesson:") || targetState.startsWith("route:")) {
+                            (fadeIn(tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase)) +
+                                slideInHorizontally(tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase)) { it / 12 }) togetherWith
+                                fadeOut(tween(YatraMotion.DurationFast))
+                        } else if (initialState.startsWith("lesson:") || initialState.startsWith("route:")) {
+                            (fadeIn(tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase)) +
+                                scaleIn(tween(YatraMotion.DurationStandard), initialScale = 0.985f)) togetherWith
+                                (fadeOut(tween(YatraMotion.DurationFast)) +
+                                    slideOutHorizontally(tween(YatraMotion.DurationFast)) { it / 14 })
+                        } else {
+                            fadeIn(tween(YatraMotion.DurationStandard)) togetherWith fadeOut(tween(YatraMotion.DurationFast))
+                        }
+                    },
+                    label = "yatra_shell_transition"
+                ) { target ->
                 when (val ps = profileState) {
                     is DataUiState.Loading -> LoadingStateView("Preparing your English Yatra...")
                     is DataUiState.Error -> ErrorStateView(message = ps.message)
@@ -379,7 +441,7 @@ private fun AuthenticatedYatraApp(
                                     )
                                 }
                             )
-                        } else if (activeLesson != null) {
+                        } else if (target.startsWith("lesson:") && activeLesson != null) {
                             val lesson = activeLesson!!
                             LessonScreen(
                                 lesson = lesson,
@@ -395,7 +457,7 @@ private fun AuthenticatedYatraApp(
                                     }
                                 }
                             )
-                        } else if (activeRoute != null) {
+                        } else if (target.startsWith("route:") && activeRoute != null) {
                             when (activeRoute) {
                                 "speaking" -> SpeakingPracticeScreen(
                                     aiTutorViewModel = aiTutorViewModel,
@@ -566,49 +628,66 @@ private fun AuthenticatedYatraApp(
                                 }
 
                                 val tabContent: @Composable () -> Unit = {
-                                    when (activeTab) {
-                                        "home" -> HomeDashboardScreen(
-                                            profile = userProfile,
-                                            lessonProgress = lessonProgress,
-                                            xpTransactions = xpTransactions,
-                                            achievements = achievements,
-                                            dailyChallenges = dailyChallenges,
-                                            isAdmin = yatraViewModel.isAdmin,
-                                            updateConfig = appUpdateConfig,
-                                            levels = allLevels,
-                                            allLessons = allLessonsMerged,
-                                            onOpenUpdate = { showUpdateDialog = true },
-                                            onContinueLesson = { activeLesson = it },
-                                            onOpenTab = openTab,
-                                            onOpenRoute = openRoute,
-                                            onRefillHearts = { yatraViewModel.refillHearts() }
-                                        )
-                                        "learn" -> LearningPathScreen(
-                                            profile = userProfile,
-                                            lessonProgress = lessonProgress,
-                                            overrides = overrides,
-                                            levels = allLevels,
-                                            allLessons = allLessonsMerged,
-                                            isGeneratingLevel = isGeneratingLevel,
-                                            onGenerateNextLevel = { yatraViewModel.generateNextAdvancingLevel() },
-                                            onStartLesson = { activeLesson = it },
-                                            onOpenAssessment = { levelIdx ->
-                                                assessmentLevelFilter = levelIdx
-                                                activeRoute = "assessments"
+                                    AnimatedContent(
+                                        targetState = activeTab,
+                                        transitionSpec = {
+                                            if (reducedMotion) {
+                                                fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                                            } else {
+                                                val fromIdx = MAIN_TABS.indexOfFirst { it.id == initialState }.coerceAtLeast(0)
+                                                val toIdx = MAIN_TABS.indexOfFirst { it.id == targetState }.coerceAtLeast(0)
+                                                val dir = if (toIdx >= fromIdx) 1 else -1
+                                                (fadeIn(tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase)) +
+                                                    slideInHorizontally(tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase)) { dir * (it / 24) }) togetherWith
+                                                    fadeOut(tween(YatraMotion.DurationFast))
                                             }
-                                        )
-                                        "vocab" -> VocabularyScreen(
-                                            savedWords = savedWords,
-                                            onToggleFavourite = { yatraViewModel.toggleFavourite(it) },
-                                            onReviewWord = { word, quality -> yatraViewModel.reviewWord(word, quality) }
-                                        )
-                                        "tutor" -> AiTutorScreen(viewModel = aiTutorViewModel)
-                                        "more" -> MoreHubScreen(
-                                            profile = userProfile,
-                                            unlockedBadgesCount = achievements.size,
-                                            isAdmin = yatraViewModel.isAdmin,
-                                            onOpenRoute = openRoute
-                                        )
+                                        },
+                                        label = "main_tab_transition"
+                                    ) { currentTab ->
+                                        when (currentTab) {
+                                            "home" -> HomeDashboardScreen(
+                                                profile = userProfile,
+                                                lessonProgress = lessonProgress,
+                                                xpTransactions = xpTransactions,
+                                                achievements = achievements,
+                                                dailyChallenges = dailyChallenges,
+                                                isAdmin = yatraViewModel.isAdmin,
+                                                updateConfig = appUpdateConfig,
+                                                levels = allLevels,
+                                                allLessons = allLessonsMerged,
+                                                onOpenUpdate = { showUpdateDialog = true },
+                                                onContinueLesson = { activeLesson = it },
+                                                onOpenTab = openTab,
+                                                onOpenRoute = openRoute,
+                                                onRefillHearts = { yatraViewModel.refillHearts() }
+                                            )
+                                            "learn" -> LearningPathScreen(
+                                                profile = userProfile,
+                                                lessonProgress = lessonProgress,
+                                                overrides = overrides,
+                                                levels = allLevels,
+                                                allLessons = allLessonsMerged,
+                                                isGeneratingLevel = isGeneratingLevel,
+                                                onGenerateNextLevel = { yatraViewModel.generateNextAdvancingLevel() },
+                                                onStartLesson = { activeLesson = it },
+                                                onOpenAssessment = { levelIdx ->
+                                                    assessmentLevelFilter = levelIdx
+                                                    activeRoute = "assessments"
+                                                }
+                                            )
+                                            "vocab" -> VocabularyScreen(
+                                                savedWords = savedWords,
+                                                onToggleFavourite = { yatraViewModel.toggleFavourite(it) },
+                                                onReviewWord = { word, quality -> yatraViewModel.reviewWord(word, quality) }
+                                            )
+                                            "tutor" -> AiTutorScreen(viewModel = aiTutorViewModel)
+                                            "more" -> MoreHubScreen(
+                                                profile = userProfile,
+                                                unlockedBadgesCount = achievements.size,
+                                                isAdmin = yatraViewModel.isAdmin,
+                                                onOpenRoute = openRoute
+                                            )
+                                        }
                                     }
                                 }
 
@@ -616,17 +695,39 @@ private fun AuthenticatedYatraApp(
                                     Row(modifier = Modifier.fillMaxSize()) {
                                         NavigationRail(
                                             containerColor = MaterialTheme.colorScheme.surface,
+                                            header = {
+                                                Column(
+                                                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                                                    modifier = Modifier.padding(top = 12.dp, bottom = 8.dp)
+                                                ) {
+                                                    AppLogoBadge(
+                                                        size = 42.dp,
+                                                        cornerRadius = 13.dp,
+                                                        mood = StreakLogoMood.HAPPY
+                                                    )
+                                                    Spacer(Modifier.height(4.dp))
+                                                }
+                                            },
                                             modifier = Modifier.windowInsetsPadding(WindowInsets(0))
                                         ) {
                                             MAIN_TABS.forEach { tab ->
                                                 val selected = activeTab == tab.id
+                                                val iconScale by animateFloatAsState(
+                                                    targetValue = if (selected && !reducedMotion) 1.12f else 1f,
+                                                    animationSpec = YatraMotion.SnappySpring,
+                                                    label = "rail_icon_scale"
+                                                )
                                                 NavigationRailItem(
                                                     selected = selected,
                                                     onClick = { activeTab = tab.id },
                                                     icon = {
                                                         Icon(
                                                             imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                            contentDescription = tab.label
+                                                            contentDescription = tab.label,
+                                                            modifier = Modifier.graphicsLayer {
+                                                                scaleX = iconScale
+                                                                scaleY = iconScale
+                                                            }
                                                         )
                                                     },
                                                     label = {
@@ -653,7 +754,7 @@ private fun AuthenticatedYatraApp(
                                     Scaffold(
                                         contentWindowInsets = WindowInsets(0),
                                         bottomBar = {
-                                            androidx.compose.foundation.layout.Column {
+                                            Column {
                                                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
                                                 NavigationBar(
                                                     containerColor = MaterialTheme.colorScheme.surface,
@@ -661,13 +762,22 @@ private fun AuthenticatedYatraApp(
                                                 ) {
                                                     MAIN_TABS.forEach { tab ->
                                                         val selected = activeTab == tab.id
+                                                        val iconScale by animateFloatAsState(
+                                                            targetValue = if (selected && !reducedMotion) 1.12f else 1f,
+                                                            animationSpec = YatraMotion.SnappySpring,
+                                                            label = "nav_icon_scale"
+                                                        )
                                                         NavigationBarItem(
                                                             selected = selected,
                                                             onClick = { activeTab = tab.id },
                                                             icon = {
                                                                 Icon(
                                                                     imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                                    contentDescription = tab.label
+                                                                    contentDescription = tab.label,
+                                                                    modifier = Modifier.graphicsLayer {
+                                                                        scaleX = iconScale
+                                                                        scaleY = iconScale
+                                                                    }
                                                                 )
                                                             },
                                                             label = {
@@ -696,6 +806,7 @@ private fun AuthenticatedYatraApp(
                             }
                         }
                     }
+                }
                 }
             }
         }

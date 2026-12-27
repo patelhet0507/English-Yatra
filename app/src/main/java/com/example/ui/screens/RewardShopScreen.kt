@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,24 +23,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Diamond
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,12 +50,16 @@ import com.example.data.curriculum.StoriesAndClinicData
 import com.example.data.model.UserProfile
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.UserAvatar
+import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraTopBar
+import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.FredokaDisplay
+import com.example.ui.theme.GemCyan
 import com.example.ui.theme.HeartCoral
 import com.example.ui.theme.SuccessContainer
 import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.TabularMetricStyle
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RewardShopScreen(
     profile: UserProfile,
@@ -69,32 +69,29 @@ fun RewardShopScreen(
 ) {
     BackHandler { onBack() }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {
-                Column {
-                    Text("Reward Shop", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold)
-                    GujaratiText("જેમ્સથી ફ્રીઝ, હાર્ટ્સ અને ફ્રેમ્સ મેળવો", fontSize = 12.sp)
-                }
-            },
-            navigationIcon = {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("shop_back_button")) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                }
-            },
-            actions = {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        YatraTopBar(
+            title = "Reward Shop",
+            subtitleGu = "જેમ્સથી ફ્રીઝ, હાર્ટ્સ અને ફ્રેમ્સ મેળવો",
+            onBack = onBack,
+            backTestTag = "shop_back_button",
+            trailingContent = {
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.padding(end = 12.dp)
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(Icons.Rounded.Diamond, contentDescription = "Gems balance", tint = Color(0xFF00897B), modifier = Modifier.size(18.dp))
-                        Text("${profile.gems}", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Icon(Icons.Rounded.Diamond, contentDescription = "Gems balance", tint = GemCyan, modifier = Modifier.size(18.dp))
+                        Text("${profile.gems}", style = TabularMetricStyle, fontSize = 15.sp)
                     }
                 }
             }
@@ -102,42 +99,46 @@ fun RewardShopScreen(
 
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 700.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 700.dp),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                    YatraCard(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                UserAvatar(
-                                    photoUrl = profile.photoUrl,
-                                    emoji = profile.avatarEmoji,
-                                    frameId = profile.equippedFrame,
-                                    size = 60.dp,
-                                    contentDescription = "Preview your Google profile picture with equipped frame"
+                            UserAvatar(
+                                photoUrl = profile.photoUrl,
+                                emoji = profile.avatarEmoji,
+                                frameId = profile.equippedFrame,
+                                size = 60.dp,
+                                contentDescription = "Preview your Google profile picture with equipped frame"
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    "Your Inventory",
+                                    fontFamily = FredokaDisplay,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
                                 )
-                                Column {
-                                    Text("Your Inventory", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Rounded.AcUnit, contentDescription = null, tint = Color(0xFF0288D1), modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.width(3.dp))
-                                            Text("${profile.streakFreezes} Freezes", style = MaterialTheme.typography.labelMedium)
-                                        }
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Rounded.Favorite, contentDescription = null, tint = HeartCoral, modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.width(3.dp))
-                                            Text("${profile.hearts}/5 Hearts", style = MaterialTheme.typography.labelMedium)
-                                        }
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Rounded.AcUnit, contentDescription = null, tint = Color(0xFF0288D1), modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("${profile.streakFreezes} Freezes", style = MaterialTheme.typography.labelMedium)
+                                    }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Rounded.Favorite, contentDescription = null, tint = HeartCoral, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("${profile.hearts}/5 Hearts", style = MaterialTheme.typography.labelMedium)
                                     }
                                 }
                             }
@@ -157,18 +158,15 @@ fun RewardShopScreen(
                     val equipped = item.kind == ShopItemKind.FRAME && item.id == profile.equippedFrame
                     val canAfford = profile.gems >= item.costGems
 
-                    Card(
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (equipped) SuccessContainer else MaterialTheme.colorScheme.surface
-                        ),
-                        border = if (equipped) BorderStroke(2.dp, SuccessGreen) else null,
-                        modifier = Modifier.fillMaxWidth().testTag("shop_item_${item.id}")
+                    YatraCard(
+                        containerColor = if (equipped) SuccessContainer else MaterialTheme.colorScheme.surface,
+                        borderColor = if (equipped) SuccessGreen else MaterialTheme.colorScheme.outline.copy(alpha = 0.72f),
+                        borderWidth = if (equipped) 2.dp else 1.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("shop_item_${item.id}")
                     ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
                                     .size(52.dp)
@@ -181,7 +179,12 @@ fun RewardShopScreen(
                             }
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(
+                                    item.title,
+                                    fontFamily = FredokaDisplay,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
                                 GujaratiText(item.titleGu, fontSize = 13.sp, color = item.accentColor)
                                 Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -194,19 +197,33 @@ fun RewardShopScreen(
                                     }
                                 }
                                 ownedFrame -> {
-                                    OutlinedButton(onClick = { onEquipFrame(item.id) }) {
-                                        Text("Equip")
+                                    val equipInteraction = remember { MutableInteractionSource() }
+                                    OutlinedButton(
+                                        onClick = { onEquipFrame(item.id) },
+                                        interactionSource = equipInteraction,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier
+                                            .height(48.dp)
+                                            .tactilePressScale(equipInteraction)
+                                    ) {
+                                        Text("Equip", fontWeight = FontWeight.Bold)
                                     }
                                 }
                                 else -> {
+                                    val buyInteraction = remember { MutableInteractionSource() }
                                     Button(
                                         onClick = { onPurchase(item) },
                                         enabled = canAfford,
-                                        colors = ButtonDefaults.buttonColors(containerColor = item.accentColor)
+                                        interactionSource = buyInteraction,
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = item.accentColor),
+                                        modifier = Modifier
+                                            .height(48.dp)
+                                            .tactilePressScale(buyInteraction, enabled = canAfford)
                                     ) {
                                         Icon(Icons.Rounded.Diamond, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(4.dp))
-                                        Text("${item.costGems}")
+                                        Text("${item.costGems}", style = TabularMetricStyle, color = Color.White)
                                     }
                                 }
                             }

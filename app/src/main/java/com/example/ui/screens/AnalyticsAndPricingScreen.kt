@@ -1,7 +1,7 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,26 +20,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoGraph
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.WorkspacePremium
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,13 +52,16 @@ import com.example.data.model.UserProfile
 import com.example.data.model.XpTransaction
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.WeeklyXpChart
+import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraEmptyState
+import com.example.ui.components.YatraTopBar
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.SaffronSecondary
 import com.example.ui.theme.SuccessContainer
 import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.TabularMetricStyle
 import com.example.ui.theme.XpGold
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnalyticsScreen(
     profile: UserProfile?,
@@ -88,24 +84,24 @@ fun AnalyticsScreen(
     val speakingXp = transactions.filter { it.source == "speaking" }.sumOf { it.amount }
     val assessmentXp = transactions.filter { it.source == "assessment" }.sumOf { it.amount }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {
-                Column {
-                    Text("Learning Analytics", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold)
-                    GujaratiText("તમારી પ્રગતિ અને XP ઇતિહાસ", fontSize = 12.sp)
-                }
-            },
-            navigationIcon = {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("analytics_back_button")) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                }
-            }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        YatraTopBar(
+            title = "Learning Analytics",
+            subtitleGu = "તમારી પ્રગતિ અને XP ઇતિહાસ",
+            onBack = onBack,
+            backTestTag = "analytics_back_button",
+            leadingIcon = Icons.Rounded.AutoGraph
         )
 
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 720.dp),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -154,11 +150,11 @@ fun AnalyticsScreen(
                 }
 
                 item {
-                    Card(
+                    YatraCard(
                         shape = RoundedCornerShape(22.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -167,9 +163,19 @@ fun AnalyticsScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Rounded.AutoGraph, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Last 7 Days XP", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "Last 7 Days XP",
+                                        fontFamily = FredokaDisplay,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
-                                Text("$totalWeekXp XP", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "$totalWeekXp XP",
+                                    style = TabularMetricStyle,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontSize = 15.sp
+                                )
                             }
                             WeeklyXpChart(dayData = weeklyData)
                         }
@@ -177,9 +183,17 @@ fun AnalyticsScreen(
                 }
 
                 item {
-                    Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Skill Breakdown", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    YatraCard(
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                "Skill Breakdown",
+                                fontFamily = FredokaDisplay,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
                             SkillStatRow("Lessons & Grammar", "$lessonXp XP")
                             SkillStatRow("Vocabulary Practice", "$vocabXp XP")
                             SkillStatRow("Speaking Practice", "$speakingXp XP")
@@ -190,43 +204,51 @@ fun AnalyticsScreen(
                 }
 
                 item {
-                    Text("Recent Activity Log", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Recent Activity Log",
+                        fontFamily = FredokaDisplay,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
 
                 if (transactions.isEmpty()) {
                     item {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            GujaratiText(
-                                "હજુ સુધી કોઈ પ્રવૃત્તિ નથી. પહેલો પાઠ પૂર્ણ કરીને XP મેળવો!",
-                                modifier = Modifier.padding(16.dp)
-                            )
-                        }
+                        YatraEmptyState(
+                            icon = Icons.Rounded.History,
+                            title = "No activity recorded yet",
+                            subtitleGu = "હજુ સુધી કોઈ પ્રવૃત્તિ નથી. પહેલો પાઠ પૂર્ણ કરીને XP મેળવો!"
+                        )
                     }
                 } else {
                     items(transactions.take(20), key = { it.id.ifBlank { "${it.dateKey}_${it.source}_${it.amount}_${it.description}" } }) { tx ->
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 1.dp,
+                        YatraCard(
+                            shape = RoundedCornerShape(16.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                            shadowElevation = 1.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(tx.description.ifBlank { tx.source }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                    Text("${tx.source.uppercase()} • ${tx.dateKey}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        tx.description.ifBlank { tx.source },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        "${tx.source.uppercase()} • ${tx.dateKey}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
                                 Text(
                                     text = "+${tx.amount} XP",
-                                    fontFamily = FredokaDisplay,
-                                    fontWeight = FontWeight.Bold,
+                                    style = TabularMetricStyle,
+                                    fontSize = 15.sp,
                                     color = SuccessGreen
                                 )
                             }
@@ -246,10 +268,14 @@ private fun MiniMetricCard(
     label: String,
     modifier: Modifier = Modifier
 ) {
-    Card(shape = RoundedCornerShape(18.dp), modifier = modifier) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    YatraCard(
+        shape = RoundedCornerShape(20.dp),
+        contentPadding = PaddingValues(14.dp),
+        modifier = modifier
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
-            Text(value, fontFamily = FredokaDisplay, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(value, style = TabularMetricStyle, fontSize = 24.sp)
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -259,11 +285,10 @@ private fun MiniMetricCard(
 private fun SkillStatRow(label: String, value: String) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+        Text(value, style = TabularMetricStyle, fontSize = 14.sp)
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PricingScreen(
     currentTier: String,
@@ -272,19 +297,17 @@ fun PricingScreen(
     BackHandler { onBack() }
     var billingPeriod by remember { mutableIntStateOf(1) } // 0: Monthly, 1: Yearly
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {
-                Column {
-                    Text("English Yatra Plans", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold)
-                    GujaratiText("ફ્રી અને પ્રો પ્લાનની તુલના", fontSize = 12.sp)
-                }
-            },
-            navigationIcon = {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("pricing_back_button")) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                }
-            }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        YatraTopBar(
+            title = "English Yatra Plans",
+            subtitleGu = "ફ્રી અને પ્રો પ્લાનની તુલના",
+            onBack = onBack,
+            backTestTag = "pricing_back_button",
+            leadingIcon = Icons.Rounded.WorkspacePremium
         )
 
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -309,9 +332,12 @@ fun PricingScreen(
                     ) { Text("Yearly (Save 40%)") }
                 }
 
-                // Free Tier
-                Card(shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                YatraCard(
+                    shape = RoundedCornerShape(22.dp),
+                    contentPadding = PaddingValues(18.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -339,14 +365,15 @@ fun PricingScreen(
                     }
                 }
 
-                // Pro Tier Preview
-                Surface(
+                YatraCard(
                     shape = RoundedCornerShape(22.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                    borderColor = MaterialTheme.colorScheme.primary,
+                    borderWidth = 2.dp,
+                    contentPadding = PaddingValues(18.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.WorkspacePremium, contentDescription = null, tint = XpGold)
                             Spacer(Modifier.width(8.dp))
@@ -364,16 +391,16 @@ fun PricingScreen(
                         PlanFeatureRow("Priority interview & IELTS mock coaching")
                         PlanFeatureRow("Family account for up to 4 learners")
 
-                        Spacer(Modifier.height(4.dp))
-                        Surface(
+                        Spacer(Modifier.size(4.dp))
+                        YatraCard(
                             shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surface,
+                            contentPadding = PaddingValues(12.dp),
+                            shadowElevation = 0.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             GujaratiText(
                                 "નોંધ: ઇન-એપ બિલિંગ હજી સક્રિય નથી — હાલમાં બધા મુખ્ય ફીચર્સ સંપૂર્ણપણે ફ્રીમાં ઉપલબ્ધ છે!",
-                                fontSize = 13.sp,
-                                modifier = Modifier.padding(12.dp)
+                                fontSize = 13.sp
                             )
                         }
                     }

@@ -3,12 +3,15 @@ package com.example.ui.components
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,9 +43,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,6 +85,7 @@ import com.example.ui.theme.GemCyan
 import com.example.ui.theme.GujaratiFont
 import com.example.ui.theme.HeartCoral
 import com.example.ui.theme.SaffronSecondary
+import com.example.ui.theme.TabularMetricStyle
 import com.example.ui.theme.XpGold
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
@@ -549,18 +557,31 @@ private fun StatChip(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)),
         shadowElevation = 1.dp,
         modifier = modifier
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(
+                if (onClick != null) {
+                    Modifier
+                        .tactilePressScale(interaction, pressedScale = 0.96f)
+                        .clickable(
+                            interactionSource = interaction,
+                            indication = LocalIndication.current,
+                            onClick = onClick
+                        )
+                } else {
+                    Modifier
+                }
+            )
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 9.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Box(
                 modifier = Modifier
@@ -573,9 +594,8 @@ private fun StatChip(
             }
             Text(
                 text = value,
-                fontFamily = FredokaDisplay,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
+                style = TabularMetricStyle,
+                fontSize = 15.sp,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
             )
@@ -617,23 +637,35 @@ fun StatPill(
     contentDescription: String,
     onClick: (() -> Unit)? = null
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         shape = RoundedCornerShape(50),
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
-        modifier = Modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)),
+        modifier = Modifier.then(
+            if (onClick != null) {
+                Modifier
+                    .tactilePressScale(interaction, pressedScale = 0.94f)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = LocalIndication.current,
+                        onClick = onClick
+                    )
+            } else {
+                Modifier
+            }
+        )
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(icon, contentDescription = contentDescription, tint = iconTint, modifier = Modifier.size(16.dp))
             Text(
                 text = value,
-                fontFamily = FredokaDisplay,
-                fontWeight = FontWeight.Bold,
+                style = TabularMetricStyle,
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -668,13 +700,21 @@ fun SectionHeader(
             }
         }
         if (actionLabel != null && onAction != null) {
+            val actionInteraction = remember { MutableInteractionSource() }
             Surface(
                 shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
-                modifier = Modifier.clickable(onClick = onAction)
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .tactilePressScale(actionInteraction, pressedScale = 0.94f)
+                    .clickable(
+                        interactionSource = actionInteraction,
+                        indication = LocalIndication.current,
+                        onClick = onAction
+                    )
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -742,7 +782,13 @@ fun DailyGoalRing(
     subtextColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     size: Dp = 78.dp
 ) {
+    val reducedMotion = rememberPrefersReducedMotion()
     val clamped = progress.coerceIn(0f, 1f)
+    val animatedSweep by animateFloatAsState(
+        targetValue = clamped,
+        animationSpec = if (reducedMotion) tween(0) else tween(720, easing = FastOutSlowInEasing),
+        label = "goal_ring_sweep"
+    )
     val startColor = SaffronSecondary
     val endColor = XpGold
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
@@ -755,11 +801,11 @@ fun DailyGoalRing(
                 useCenter = false,
                 style = Stroke(width = stroke, cap = StrokeCap.Round)
             )
-            if (clamped > 0f) {
+            if (animatedSweep > 0f) {
                 drawArc(
                     brush = Brush.sweepGradient(listOf(startColor, endColor, startColor)),
                     startAngle = -90f,
-                    sweepAngle = 360f * clamped,
+                    sweepAngle = 360f * animatedSweep,
                     useCenter = false,
                     style = Stroke(width = stroke, cap = StrokeCap.Round)
                 )
@@ -768,8 +814,7 @@ fun DailyGoalRing(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = "$dailyXp",
-                fontFamily = FredokaDisplay,
-                fontWeight = FontWeight.Bold,
+                style = TabularMetricStyle,
                 fontSize = 19.sp,
                 color = textColor
             )
@@ -788,6 +833,17 @@ fun WeeklyXpChart(
     dayData: List<Pair<String, Long>>,
     modifier: Modifier = Modifier
 ) {
+    val reducedMotion = rememberPrefersReducedMotion()
+    var revealed by remember(dayData) { mutableStateOf(reducedMotion) }
+    LaunchedEffect(dayData, reducedMotion) {
+        if (!reducedMotion) revealed = true
+    }
+    val barGrowth by animateFloatAsState(
+        targetValue = if (revealed) 1f else 0f,
+        animationSpec = if (reducedMotion) tween(0) else tween(650, easing = FastOutSlowInEasing),
+        label = "weekly_bar_growth"
+    )
+
     val maxVal = (dayData.maxOfOrNull { it.second } ?: 1L).coerceAtLeast(30L)
     val barTop = MaterialTheme.colorScheme.primary
     val barBottom = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
@@ -805,7 +861,6 @@ fun WeeklyXpChart(
             val count = dayData.size.coerceAtLeast(1)
             val slot = size.width / count
             val barWidth = (slot * 0.50f).coerceAtMost(28.dp.toPx())
-            // Subtle guide line at 50%
             drawLine(
                 color = emptyColor,
                 start = Offset(0f, size.height * 0.5f),
@@ -820,8 +875,8 @@ fun WeeklyXpChart(
                     size = Size(barWidth, size.height),
                     cornerRadius = CornerRadius(18f, 18f)
                 )
-                val ratio = (value.toFloat() / maxVal.toFloat()).coerceIn(0f, 1f)
-                val h = if (value > 0) (size.height * ratio).coerceAtLeast(16f) else 0f
+                val ratio = (value.toFloat() / maxVal.toFloat()).coerceIn(0f, 1f) * barGrowth
+                val h = if (value > 0) (size.height * ratio).coerceAtLeast(16f * barGrowth) else 0f
                 if (h > 0f) {
                     val isToday = idx == dayData.lastIndex
                     drawRoundRect(
@@ -866,22 +921,7 @@ fun WeeklyXpChart(
 
 @Composable
 fun LoadingStateView(message: String = "Loading your journey...") {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            AppLogoBadge(size = 76.dp, cornerRadius = 24.dp)
-            CircularProgressIndicator(
-                color = MaterialTheme.colorScheme.primary,
-                strokeWidth = 3.dp,
-                modifier = Modifier.size(32.dp)
-            )
-            Text(
-                message,
-                fontFamily = FredokaDisplay,
-                fontSize = 15.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
+    DashboardSkeletonLoading(message = message)
 }
 
 @Composable

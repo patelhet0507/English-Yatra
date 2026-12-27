@@ -7,7 +7,14 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,18 +34,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -46,7 +49,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -68,13 +70,18 @@ import com.example.core.rememberTtsManager
 import com.example.data.curriculum.StoriesAndClinicData
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.SpeakerIconButton
+import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraMotion
+import com.example.ui.components.YatraTopBar
+import com.example.ui.components.rememberPrefersReducedMotion
+import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.SuccessContainer
+import com.example.ui.theme.SuccessGreen
 import com.example.ui.viewmodel.PolishUiState
 import com.example.ui.viewmodel.SmartToolsViewModel
 import com.example.ui.viewmodel.TextToolState
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SmartToolsScreen(
     smartViewModel: SmartToolsViewModel,
@@ -83,31 +90,46 @@ fun SmartToolsScreen(
 ) {
     BackHandler { onBack() }
     var activeTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
+    val reducedMotion = rememberPrefersReducedMotion()
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {
-                Column {
-                    Text("Smart AI Tools", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold)
-                    GujaratiText("ફોટો ટ્રાન્સલેટર અને ઈમેલ રાઈટર", fontSize = 12.sp)
-                }
-            },
-            navigationIcon = {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("smart_tools_back_button")) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                }
-            }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        YatraTopBar(
+            title = "Smart AI Tools",
+            subtitleGu = "ફોટો ટ્રાન્સલેટર અને ઈમેલ રાઈટર",
+            onBack = onBack,
+            backTestTag = "smart_tools_back_button",
+            leadingIcon = Icons.Rounded.AutoAwesome
         )
 
-        TabRow(selectedTabIndex = activeTab) {
-            Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("Photo Translator") })
-            Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text("Email & Reply") })
+        TabRow(
+            selectedTabIndex = activeTab,
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("Photo Translator", fontWeight = FontWeight.SemiBold) })
+            Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text("Email & Reply", fontWeight = FontWeight.SemiBold) })
         }
 
-        if (activeTab == 0) {
-            PhotoTranslatorTab(smartViewModel)
-        } else {
-            MessageWriterTab(smartViewModel)
+        AnimatedContent(
+            targetState = activeTab,
+            transitionSpec = {
+                if (reducedMotion) {
+                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                } else {
+                    fadeIn(tween(YatraMotion.DurationFast)) togetherWith fadeOut(tween(YatraMotion.DurationFast))
+                }
+            },
+            label = "smart_tools_tab",
+            modifier = Modifier.fillMaxSize()
+        ) { tab ->
+            if (tab == 0) {
+                PhotoTranslatorTab(smartViewModel)
+            } else {
+                MessageWriterTab(smartViewModel)
+            }
         }
     }
 }
@@ -154,27 +176,48 @@ private fun PhotoTranslatorTab(smartViewModel: SmartToolsViewModel) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            GujaratiText(
-                "પુસ્તકનું પાનું, બોર્ડ, મેનૂ કે નોટ્સનો ફોટો પસંદ કરો — Mitra AI તેનો ગુજરાતી અર્થ અને વ્યાકરણ સમજાવશે.",
-                fontSize = 14.sp
-            )
+            YatraCard(
+                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
+                contentPadding = PaddingValues(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                GujaratiText(
+                    "પુસ્તકનું પાનું, બોર્ડ, મેનૂ કે નોટ્સનો ફોટો પસંદ કરો — Mitra AI તેનો ગુજરાતી અર્થ અને વ્યાકરણ સમજાવશે.",
+                    fontSize = 14.sp
+                )
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                val galleryInteraction = remember { MutableInteractionSource() }
                 Button(
                     onClick = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    modifier = Modifier.weight(1f).height(50.dp).testTag("pick_photo_button")
+                    interactionSource = galleryInteraction,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp)
+                        .tactilePressScale(galleryInteraction)
+                        .testTag("pick_photo_button")
                 ) {
                     Icon(Icons.Rounded.PhotoLibrary, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Gallery")
+                    Text("Gallery", fontWeight = FontWeight.Bold)
                 }
+                val cameraInteraction = remember { MutableInteractionSource() }
                 OutlinedButton(
                     onClick = { takeSnapshot.launch(null) },
-                    modifier = Modifier.weight(1f).height(50.dp).testTag("take_photo_button")
+                    interactionSource = cameraInteraction,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp)
+                        .tactilePressScale(cameraInteraction)
+                        .testTag("take_photo_button")
                 ) {
                     Icon(Icons.Rounded.CameraAlt, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Camera")
+                    Text("Camera", fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -195,29 +238,43 @@ private fun PhotoTranslatorTab(smartViewModel: SmartToolsViewModel) {
                 onValueChange = { question = it },
                 label = { Text("Optional question (e.g. Explain this notice)") },
                 singleLine = true,
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             )
 
+            val analyzeInteraction = remember { MutableInteractionSource() }
             Button(
                 onClick = { selectedBitmap?.let { smartViewModel.analyzePhoto(it, question) } },
                 enabled = selectedBitmap != null && photoState !is TextToolState.Loading,
-                modifier = Modifier.fillMaxWidth().height(50.dp).testTag("analyze_photo_button")
+                interactionSource = analyzeInteraction,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .tactilePressScale(analyzeInteraction, enabled = selectedBitmap != null)
+                    .testTag("analyze_photo_button")
             ) {
                 if (photoState is TextToolState.Loading) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
                 } else {
                     Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Translate & Explain")
+                    Text("Translate & Explain", fontWeight = FontWeight.Bold)
                 }
             }
 
             when (val st = photoState) {
                 is TextToolState.Success -> {
-                    Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    YatraCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("AI Explanation", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                Text(
+                                    "AI Explanation",
+                                    fontFamily = FredokaDisplay,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f)
+                                )
                                 SpeakerIconButton(onClick = { tts.speak(st.text.take(300)) })
                             }
                             Text(st.text, style = MaterialTheme.typography.bodyMedium)
@@ -254,7 +311,12 @@ private fun MessageWriterTab(smartViewModel: SmartToolsViewModel) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Choose a Template", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(
+                "Choose a Template",
+                fontFamily = FredokaDisplay,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(end = 8.dp)
@@ -287,47 +349,68 @@ private fun MessageWriterTab(smartViewModel: SmartToolsViewModel) {
                 onValueChange = { draft = it },
                 label = { Text("Your rough draft (English or Hinglish)") },
                 minLines = 3,
-                modifier = Modifier.fillMaxWidth().testTag("writer_draft_input")
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("writer_draft_input")
             )
 
+            val polishInteraction = remember { MutableInteractionSource() }
             Button(
                 onClick = { smartViewModel.polishMessage(selectedTemplate.kind, tone, draft) },
                 enabled = draft.isNotBlank() && polishState !is PolishUiState.Loading,
-                modifier = Modifier.fillMaxWidth().height(50.dp).testTag("writer_polish_button")
+                interactionSource = polishInteraction,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .tactilePressScale(polishInteraction, enabled = draft.isNotBlank())
+                    .testTag("writer_polish_button")
             ) {
                 if (polishState is PolishUiState.Loading) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
                 } else {
                     Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Polish with AI")
+                    Text("Polish with AI", fontWeight = FontWeight.Bold)
                 }
             }
 
             when (val st = polishState) {
                 is PolishUiState.Success -> {
                     val res = st.result
-                    Surface(shape = RoundedCornerShape(18.dp), color = SuccessContainer, modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    YatraCard(
+                        containerColor = SuccessContainer,
+                        borderColor = SuccessGreen.copy(alpha = 0.55f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (res.subject.isNotBlank()) {
                                 Text("Subject: ${res.subject}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                             }
                             Text(res.polishedEnglish, style = MaterialTheme.typography.bodyLarge)
                             if (res.tipGujarati.isNotBlank()) {
-                                Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surface) {
+                                Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface) {
                                     GujaratiText("💡 ${res.tipGujarati}", fontSize = 13.sp, modifier = Modifier.padding(10.dp))
                                 }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 SpeakerIconButton(onClick = { tts.speak(res.polishedEnglish) })
-                                OutlinedButton(onClick = {
-                                    val shareBody = if (res.subject.isNotBlank()) "Subject: ${res.subject}\n\n${res.polishedEnglish}" else res.polishedEnglish
-                                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, shareBody)
-                                    }
-                                    context.startActivity(Intent.createChooser(sendIntent, "Send message"))
-                                }) {
+                                OutlinedButton(
+                                    onClick = {
+                                        val shareBody = if (res.subject.isNotBlank()) "Subject: ${res.subject}\n\n${res.polishedEnglish}" else res.polishedEnglish
+                                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, shareBody)
+                                        }
+                                        context.startActivity(Intent.createChooser(sendIntent, "Send message"))
+                                    },
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.height(48.dp)
+                                ) {
                                     Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text("Share / Send")

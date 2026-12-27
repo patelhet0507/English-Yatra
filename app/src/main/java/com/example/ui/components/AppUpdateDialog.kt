@@ -51,6 +51,7 @@ import com.example.core.GitHubReleaseUpdater
 import com.example.data.model.AppUpdateConfig
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.SaffronSecondary
+import com.example.ui.theme.TabularMetricStyle
 import com.example.ui.theme.TealPrimary
 import com.example.ui.theme.TealPrimaryBright
 import java.util.Locale
@@ -247,18 +248,15 @@ fun AppUpdateDialog(
                                     Text(
                                         text = if (downloadState.progressPercent >= 0) "${downloadState.progressPercent}%"
                                         else formatMb(downloadState.downloadedBytes),
-                                        fontFamily = FredokaDisplay,
-                                        fontWeight = FontWeight.Bold,
+                                        style = TabularMetricStyle,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }
                                 if (downloadState.progressPercent >= 0) {
-                                    LinearProgressIndicator(
-                                        progress = { downloadState.progressPercent / 100f },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(8.dp)
-                                            .clip(RoundedCornerShape(50))
+                                    AnimatedProgressBar(
+                                        progress = downloadState.progressPercent / 100f,
+                                        height = 8.dp,
+                                        modifier = Modifier.fillMaxWidth()
                                     )
                                 } else {
                                     LinearProgressIndicator(
