@@ -195,6 +195,35 @@ suspend fun refreshAppCheckToken(forceRefresh: Boolean = true): Boolean {
 }
 
 /**
+ * Returns the active App Check debug secret in DEBUG builds only (never in release builds)
+ * so an authenticated admin running a standalone debug APK can inspect and copy it in-app.
+ */
+suspend fun ensureAndReadDebugAppCheckSecret(context: Context): String? {
+    if (!BuildConfig.DEBUG) return null
+    return runCatching {
+        if (FirebaseApp.getApps(context).isEmpty()) {
+            FirebaseApp.initializeApp(context)
+        }
+        runCatching { FirebaseAppCheck.getInstance().getAppCheckToken(false).await() }
+        val app = FirebaseApp.getInstance()
+        val prefs = context.getSharedPreferences(
+            "$APP_CHECK_DEBUG_STORE_PREFIX${app.persistenceKey}",
+            Context.MODE_PRIVATE
+        )
+        prefs.getString(APP_CHECK_DEBUG_SECRET_KEY, null)?.trim()?.takeIf { it.isNotBlank() }
+    }.getOrNull()
+}
+
+fun getAppCheckModeSummary(context: Context): String {
+    val siteKey = resolveRecaptchaSiteKey(context)
+    return when (resolveAppCheckProviderMode(BuildConfig.DEBUG, siteKey)) {
+        AppCheckProviderMode.DEBUG -> "Debug Provider (requires registered debug token on standalone APKs)"
+        AppCheckProviderMode.RECAPTCHA -> "Release Provider (reCAPTCHA Enterprise active)"
+        AppCheckProviderMode.MISSING_RECAPTCHA_KEY -> "Release Provider missing reCAPTCHA site key"
+    }
+}
+
+/**
  * Detects invalid/expired/missing Firebase App Check attestation errors across Firebase SDK
  * exception types without depending on brittle subclass matching alone.
  */

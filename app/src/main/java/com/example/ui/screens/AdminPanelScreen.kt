@@ -28,12 +28,14 @@ import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Publish
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +45,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,14 +53,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
 import com.example.core.ADMIN_EMAIL
 import com.example.core.AppUpdateManager
+import com.example.core.ensureAndReadDebugAppCheckSecret
+import com.example.core.getAppCheckModeSummary
 import com.example.core.isCurrentUserAdmin
 import com.example.data.model.AdminNotificationCampaign
 import com.example.data.model.AppUpdateConfig
@@ -545,8 +555,77 @@ fun AdminPanelScreen(
                         }
                     } else if (selectedTab == 1) {
                         // -------------------------------------------------------------
-                        // TAB 1: PUBLISH APP UPDATE
+                        // TAB 1: APP CHECK DIAGNOSTICS & PUBLISH APP UPDATE
                         // -------------------------------------------------------------
+                        item {
+                            val context = LocalContext.current
+                            val clipboard = LocalClipboardManager.current
+                            var debugToken by remember { mutableStateOf<String?>(null) }
+                            var copiedToken by remember { mutableStateOf(false) }
+                            val modeSummary = remember(context) { getAppCheckModeSummary(context) }
+
+                            LaunchedEffect(Unit) {
+                                if (BuildConfig.DEBUG) {
+                                    debugToken = ensureAndReadDebugAppCheckSecret(context)
+                                }
+                            }
+
+                            YatraCard(modifier = Modifier.fillMaxWidth()) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            "App Check & Release Signing",
+                                            fontFamily = FredokaDisplay,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    Text(
+                                        text = modeSummary,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    if (BuildConfig.DEBUG) {
+                                        Surface(
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                Text(
+                                                    text = "This device's App Check Debug Token:",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                Text(
+                                                    text = debugToken ?: "Generating debug token...",
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                                if (!debugToken.isNullOrBlank()) {
+                                                    YatraSecondaryButton(
+                                                        text = if (copiedToken) "Copied! Paste in Firebase Console > App Check" else "Copy Debug Token",
+                                                        leadingIcon = Icons.Rounded.ContentCopy,
+                                                        onClick = {
+                                                            clipboard.setText(AnnotatedString(debugToken!!))
+                                                            copiedToken = true
+                                                        },
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Text(
+                                            text = "Tip: Add RELEASE_KEYSTORE_BASE64, STORE_PASSWORD & KEY_PASSWORD to GitHub Secrets so GitHub Releases build a Release APK (uses reCAPTCHA automatically with no debug tokens needed).",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         item {
                             YatraCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
