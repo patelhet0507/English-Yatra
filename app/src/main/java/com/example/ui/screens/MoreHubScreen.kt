@@ -120,25 +120,25 @@ fun MoreHubScreen(
         )
         add(
             HubRowData(
-                title = if (unreadNotificationsCount > 0) {
-                    "Coach Inbox ($unreadNotificationsCount new)"
-                } else {
-                    "Notification History & AI Coach"
-                },
-                subtitleGu = "AI કોચ નોટ્સ અને નોટિફિકેશન ઇતિહાસ",
-                route = "notification_history",
-                accent = unreadNotificationsCount > 0,
-                badgeText = if (unreadNotificationsCount > 0) "New" else null
-            )
-        )
-        add(
-            HubRowData(
                 title = "Settings & Streak Alerts",
                 subtitleGu = "થીમ, ફોન્ટ સાઇઝ, રિમાઇન્ડર અને લૉગઆઉટ",
                 route = "settings"
             )
         )
-        if (isAdmin) {
+        if (isAdmin && isCurrentUserAdmin()) {
+            add(
+                HubRowData(
+                    title = if (unreadNotificationsCount > 0) {
+                        "Coach Inbox ($unreadNotificationsCount new)"
+                    } else {
+                        "Notification History & AI Coach"
+                    },
+                    subtitleGu = "AI કોચ નોટ્સ અને નોટિફિકેશન ઇતિહાસ",
+                    route = "notification_history",
+                    accent = unreadNotificationsCount > 0,
+                    badgeText = if (unreadNotificationsCount > 0) "New" else null
+                )
+            )
             add(
                 HubRowData(
                     title = "Admin Console",
@@ -159,54 +159,6 @@ fun MoreHubScreen(
             contentAlignment = Alignment.TopCenter
         ) {
             val isWide = maxWidth >= 740.dp
-<<<<<<< Updated upstream
-            val practiceItems = listOf(
-                HubRowData("Roleplay Studio", "સાચા જીવનની વાતચીતનો AI અભ્યાસ", Icons.Outlined.RecordVoiceOver, "roleplay"),
-                HubRowData("Bilingual Stories", "વાર્તાઓ, 0.75x ઓડિયો અને શબ્દાર્થ", Icons.Outlined.AutoStories, "stories"),
-                HubRowData("Mistakes Clinic", "સામાન્ય ગુજરાતી-અંગ્રેજી ભૂલો સુધારો", Icons.Outlined.Healing, "clinic"),
-                HubRowData("Speaking Practice", "માઈક્રોફોન વડે ઉચ્ચાર સુધારો", Icons.Outlined.GraphicEq, "speaking"),
-                HubRowData("Assessments & Tests", "સ્તર કસોટી અને લેવલ પરીક્ષાઓ", Icons.Outlined.Assignment, "assessments")
-            )
-            val smartItems = listOf(
-                HubRowData("Photo Translator", "ફોટો પરથી અંગ્રેજી સમજો", Icons.Outlined.CameraAlt, "photo_translator"),
-                HubRowData("Email & Message Writer", "ઈમેલ અને વોટ્સએપ જવાબ સુધારો", Icons.Outlined.Email, "message_writer"),
-                HubRowData("Offline Study Packs", "ઇન્ટરનેટ વગર અભ્યાસ માટે ડાઉનલોડ", Icons.Outlined.CloudDownload, "offline_packs")
-            )
-            val rewardItems = listOf(
-                HubRowData("Reward Shop (${profile.gems} Gems)", "સ્ટ્રીક ફ્રીઝ, હાર્ટ્સ અને ફ્રેમ્સ", Icons.Outlined.Diamond, "shop"),
-                HubRowData("Study Circles", "મિત્રો સાથે સાપ્તાહિક ચેલેન્જ", Icons.Outlined.Groups, "circles"),
-                HubRowData("Certificates & Streak Cards", "તમારી સિદ્ધિઓ શેર કરો", Icons.Outlined.CardMembership, "certificates"),
-                HubRowData("Leaderboard", "સાપ્તાહિક અને ગ્લોબલ રેન્કિંગ", Icons.Outlined.Leaderboard, "leaderboard"),
-                HubRowData("Achievements ($unlockedBadgesCount)", "તમારા જીતેલા બેજ અને સિદ્ધિઓ", Icons.Outlined.EmojiEvents, "achievements"),
-                HubRowData("Progress Analytics", "તમારી પ્રગતિ અને XP ઇતિહાસ", Icons.Outlined.Analytics, "analytics")
-            )
-            val accountRows = buildList {
-                add(HubRowData("English Yatra Pro", "પ્લાન્સ અને પ્રીમિયમ સુવિધાઓ", Icons.Outlined.WorkspacePremium, "pricing", accent = true))
-                add(
-                    HubRowData(
-                        title = if (hasUnseenChangelog) "What's New · v$latestVersion (New)" else "What's New & Release History",
-                        subtitleGu = "નવા ફેરફારો અને અપડેટ્સની સંપૂર્ણ વિગતો",
-                        icon = Icons.Outlined.NewReleases,
-                        route = "changelog",
-                        accent = hasUnseenChangelog
-                    )
-                )
-                add(HubRowData("Settings & Streak Alerts", "થીમ, ફોન્ટ સાઈઝ, રિમાઇન્ડર અને લૉગઆઉટ", Icons.Outlined.Settings, "settings"))
-                if (isAdmin && isCurrentUserAdmin()) {
-                    add(
-                        HubRowData(
-                            title = if (unreadNotificationsCount > 0) "Notification History & AI Coach ($unreadNotificationsCount new)" else "Notification History & AI Coach",
-                            subtitleGu = "AI કોચ નોટ્સ, નોટિફિકેશન ઇતિહાસ અને બ્રૉડકાસ્ટ",
-                            icon = Icons.Outlined.NotificationsNone,
-                            route = "notification_history",
-                            accent = unreadNotificationsCount > 0
-                        )
-                    )
-                    add(HubRowData("Admin Console", "પાઠ, શબ્દો, આંકડા અને રિપોર્ટ્સ", Icons.Outlined.AdminPanelSettings, "admin", accent = true))
-                }
-            }
-=======
->>>>>>> Stashed changes
             LazyColumn(
                 modifier = Modifier
                     .widthIn(max = if (isWide) YatraLayout.maxWideWidth else YatraLayout.maxContentWidth)

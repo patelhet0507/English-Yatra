@@ -1,0 +1,428 @@
+p:mergeReleaseResources FROM-CACHE
+> Task :app:mergeReleaseArtProfile
+> Task :app:mergeReleaseAssets
+> Task :app:kspReleaseKotlin
+> Task :app:mergeExtDexRelease FROM-CACHE
+> Task :app:compressReleaseAssets FROM-CACHE
+> Task :app:processReleaseMainManifest
+> Task :app:extractProguardFiles
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:processReleaseManifest
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:processReleaseManifestForPackage
+> Task :app:processReleaseResources
+> Task :app:optimizeReleaseResources
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/components/BrandOpeningExperience.kt:156:25 @Composable invocations can only happen from the context of a @Composable function
+
+> Task :app:compileReleaseKotlin FAILED
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/components/BrandOpeningExperience.kt:167:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/components/BrandOpeningExperience.kt:174:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/components/BrandOpeningExperience.kt:193:43 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/components/BrandOpeningExperience.kt:214:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/components/DimensionalComponents.kt:254:32 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/components/DimensionalComponents.kt:267:29 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/components/DimensionalComponents.kt:269:29 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/components/DimensionalComponents.kt:279:33 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/components/DimensionalComponents.kt:357:36 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/components/DimensionalComponents.kt:383:37 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:193:9 Unresolved reference 'AdminLockedScreen'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:249:13 Unresolved reference 'AdminDeskTabs'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:252:30 Cannot infer type for value parameter 'tabIndex'. Specify it explicitly.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:270:25 Unresolved reference 'AdminLedger'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:290:37 Unresolved reference 'AdminCardHeader'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:345:45 Unresolved reference 'AdminFormCaption'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:397:37 Unresolved reference 'AdminFormCaption'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:411:37 Unresolved reference 'AdminFormCaption'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:434:37 Unresolved reference 'AdminFormCaption'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:448:37 Unresolved reference 'AdminFormCaption'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:449:37 Unresolved reference 'AdminNotificationPreview'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:454:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:454:2 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:456:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:456:4 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:458:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:458:2 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:480:1 Mixing named and positional arguments is not allowed unless the order of the arguments matches the order of the parameters.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:480:1 Syntax error: Expecting an argument.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:480:1 Syntax error: Expecting ')'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:480:2 Unresolved reference 'compareTo' on receiver of type 'Unit'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:480:3 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:480:5 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:480:7 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:480:9 Unresolved reference 'Updated'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:480:17 Unresolved reference 'upstream'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:481:45 Function invocation 'height(...)' expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:481:45 None of the following candidates is applicable:
+
+fun Modifier.height(intrinsicSize: IntrinsicSize): Modifier:
+  Candidate 'fun Modifier.height(intrinsicSize: IntrinsicSize): Modifier' is inapplicable because of a receiver type mismatch.
+
+fun Modifier.height(height: Dp): Modifier:
+  Candidate 'fun Modifier.height(height: Dp): Modifier' is inapplicable because of a receiver type mismatch.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:481:45 Variable expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:481:85 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:482:45 Unresolved reference 'modifier'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:485:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:485:4 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:486:45 Unresolved reference 'modifier'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:487:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:487:2 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:488:41 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:504:1 Syntax error: Expecting an argument.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:504:1 Syntax error: Expecting ')'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:504:2 Unresolved reference 'compareTo' on receiver of type 'Unit'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:504:3 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:504:5 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:504:7 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:504:9 Unresolved reference 'Updated'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:504:17 Unresolved reference 'upstream'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:505:45 Unresolved reference 'enabled'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:505:107 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:506:45 Unresolved reference 'modifier'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:509:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:509:4 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:510:45 Unresolved reference 'enabled'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:510:70 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:511:45 Unresolved reference 'modifier'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:512:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:512:2 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:513:41 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:519:25 'fun item(key: Any? = ..., contentType: Any? = ..., content: ComposableFunction1<LazyItemScope, Unit>): Unit' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:529:29 'fun item(key: Any? = ..., contentType: Any? = ..., content: ComposableFunction1<LazyItemScope, Unit>): Unit' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:530:33 Unresolved reference 'AdminEmptyLedger'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:537:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:537:2 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:538:29 'fun items(count: Int, key: ((Int) -> Any)? = ..., contentType: (Int) -> Any? = ..., itemContent: ComposableFunction2<LazyItemScope, Int, Unit>): Unit' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:538:35 Argument type mismatch: actual type is 'List<AdminNotificationCampaign>', but 'Int' was expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:538:57 Unresolved reference 'id' on receiver of type 'Int'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:548:49 Unresolved reference 'YatraPillBadge'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:548:76 Unresolved reference 'status' on receiver of type 'Int'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:549:59 Unresolved reference 'category' on receiver of type 'Int'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:551:55 Unresolved reference 'title' on receiver of type 'Int'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:552:55 Unresolved reference 'message' on receiver of type 'Int'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:553:68 Unresolved reference 'targetAudience' on receiver of type 'Int'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:553:100 Unresolved reference 'targetRoute' on receiver of type 'Int'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:555:50 Unresolved reference 'status' on receiver of type 'Int'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:556:94 Unresolved reference 'id' on receiver of type 'Int'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:560:86 Unresolved reference 'id' on receiver of type 'Int'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:565:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:565:4 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:566:29 'fun <T> LazyListScope.itemsIndexed(items: List<T>, noinline key: ((Int, T) -> Any)? = ..., crossinline contentType: (Int, T) -> Any? = ..., crossinline itemContent: ComposableFunction3<LazyItemScope, Int, T, Unit>): Unit' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:570:33 Unresolved reference 'CampaignLedgerRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:575:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:575:2 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:578:23 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:582:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:582:2 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:583:25 'fun item(key: Any? = ..., contentType: Any? = ..., content: ComposableFunction1<LazyItemScope, Unit>): Unit' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:609:58 Unresolved reference 'FredokaDisplay'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:644:49 Unresolved reference 'YatraGhostButton'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:684:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:684:4 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:685:25 'fun item(key: Any? = ..., contentType: Any? = ..., content: ComposableFunction1<LazyItemScope, Unit>): Unit' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:686:29 Unresolved reference 'AppCheckCard'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:687:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:687:2 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:690:25 'fun item(key: Any? = ..., contentType: Any? = ..., content: ComposableFunction1<LazyItemScope, Unit>): Unit' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:698:37 Unresolved reference 'AdminCardHeader'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:716:45 Unresolved reference 'AdminFormCaption'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:723:45 Unresolved reference 'AdminFormCaption'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:828:23 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:832:25 'fun item(key: Any? = ..., contentType: Any? = ..., content: ComposableFunction1<LazyItemScope, Unit>): Unit' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:840:37 Unresolved reference 'AdminCardHeader'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:847:37 Unresolved reference 'AdminFormCaption'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:872:37 Unresolved reference 'AdminFormCaption'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:917:25 'fun item(key: Any? = ..., contentType: Any? = ..., content: ComposableFunction1<LazyItemScope, Unit>): Unit' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:927:29 'fun item(key: Any? = ..., contentType: Any? = ..., content: ComposableFunction1<LazyItemScope, Unit>): Unit' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:928:33 Unresolved reference 'AdminEmptyLedger'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:935:29 'fun <T> LazyListScope.itemsIndexed(items: List<T>, noinline key: ((Int, T) -> Any)? = ..., crossinline contentType: (Int, T) -> Any? = ..., crossinline itemContent: ComposableFunction3<LazyItemScope, Int, T, Unit>): Unit' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:939:33 Unresolved reference 'OverrideLedgerRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:946:23 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:950:25 'fun item(key: Any? = ..., contentType: Any? = ..., content: ComposableFunction1<LazyItemScope, Unit>): Unit' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:960:29 'fun item(key: Any? = ..., contentType: Any? = ..., content: ComposableFunction1<LazyItemScope, Unit>): Unit' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:961:33 Unresolved reference 'AdminEmptyLedger'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:968:29 'fun <T> LazyListScope.itemsIndexed(items: List<T>, noinline key: ((Int, T) -> Any)? = ..., crossinline contentType: (Int, T) -> Any? = ..., crossinline itemContent: ComposableFunction3<LazyItemScope, Int, T, Unit>): Unit' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:972:33 Unresolved reference 'ReportQueueRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:1050:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:1119:1 Modifier 'private' is not applicable to 'local class'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:1125:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:1210:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:1248:13 Unresolved reference 'AdminLedgerMetric'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:1257:13 Unresolved reference 'AdminLedgerMetric'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:1266:13 Unresolved reference 'AdminLedgerMetric'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:1277:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:1312:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:1359:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:1369:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:1436:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:1487:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:1522:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:1620:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:1704:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:1788:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/AdminPanelScreen.kt:1875:2 Syntax error: Expecting '***'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:162:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:162:2 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:164:96 Unresolved reference 'RecordVoiceOver'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:164:113 Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:165:101 Unresolved reference 'AutoStories'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:165:114 Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:166:102 Unresolved reference 'Healing'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:166:111 Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:167:96 Unresolved reference 'GraphicEq'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:167:107 Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:168:98 Unresolved reference 'Assignment'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:168:110 Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:171:90 Unresolved reference 'CameraAlt'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:171:101 Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:172:101 Unresolved reference 'Email'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:172:108 Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:173:102 Unresolved reference 'CloudDownload'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:173:117 Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:176:119 Unresolved reference 'Diamond'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:176:128 Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:177:93 Unresolved reference 'Groups'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:177:101 Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:178:99 Unresolved reference 'CardMembership'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:178:115 Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:179:91 Unresolved reference 'Leaderboard'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:179:104 Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:180:114 Unresolved reference 'EmojiEvents'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:180:127 Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:181:95 Unresolved reference 'Analytics'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:181:106 Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:184:100 Unresolved reference 'WorkspacePremium'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:184:118 Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:184:129 Argument already passed for this parameter.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:189:25 No parameter with name 'icon' found.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:189:47 Unresolved reference 'NewReleases'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:194:116 Unresolved reference 'Settings'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:194:126 Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:200:29 No parameter with name 'icon' found.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:200:51 Unresolved reference 'NotificationsNone'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:205:103 Unresolved reference 'AdminPanelSettings'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:205:123 Argument type mismatch: actual type is 'String', but 'Boolean' was expected.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:205:132 Argument already passed for this parameter.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:208:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:208:4 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:209:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/MoreHubScreen.kt:209:2 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:152:21 Unresolved reference 'YatraCard'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:161:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:205:22 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:205:50 Unresolved reference 'groupHistoryByDate'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:287:33 Unresolved reference 'UnreadMarker'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:295:33 Unresolved reference 'MetricItem'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:296:33 Unresolved reference 'MetricDivider'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:297:33 Unresolved reference 'MetricItem'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:298:33 Unresolved reference 'MetricDivider'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:299:33 Unresolved reference 'MetricItem'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:300:33 Unresolved reference 'MetricDivider'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:301:33 Unresolved reference 'MetricItem'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:425:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:425:2 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:427:29 Unresolved reference 'QueuedCoachCard'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:432:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:432:4 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:433:25 'fun item(key: Any? = ..., contentType: Any? = ..., content: ComposableFunction1<LazyItemScope, Unit>): Unit' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:445:41 Unresolved reference 'QueuedCoachRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:459:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:459:2 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:505:33 Unresolved reference 'HistoryEmptyState'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:512:46 Cannot infer type for value parameter 'group'. Specify it explicitly.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:513:61 Unresolved reference 'label'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:514:33 Unresolved reference 'HistoryDateHeader'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:514:65 Unresolved reference 'label'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:514:86 Unresolved reference 'entries'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:516:49 Unresolved reference 'entries'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:516:66 Unresolved reference 'it'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:516:89 Cannot infer type for value parameter 'item'. Specify it explicitly.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:517:33 Unresolved reference 'HistoryRowCard'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:583:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:590:18 Unresolved reference 'historyTimestamp'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:609:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:613:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:647:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:675:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:685:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:722:35 Unresolved reference 'categoryIcon'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:797:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:829:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:899:35 Unresolved reference 'categoryIcon'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:996:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:1053:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/NotificationHistoryScreen.kt:1063:2 Syntax error: Expecting '***'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:489:21 Unresolved reference 'ManualChapter'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:494:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:505:37 Unresolved reference 'ChoiceChip'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:516:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:519:13 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:521:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:531:33 Unresolved reference 'YatraChoiceChip'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:539:33 Unresolved reference 'YatraChoiceChip'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:549:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:552:13 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:554:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:555:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:561:49 Unresolved reference 'it'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:562:70 Unresolved reference 'it'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:570:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:576:53 Unresolved reference 'it'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:577:82 Unresolved reference 'it'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:585:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:591:52 Unresolved reference 'it'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:592:76 Unresolved reference 'it'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:596:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:606:21 Unresolved reference 'ManualChapter'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:611:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:622:37 Unresolved reference 'ChoiceChip'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:633:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:636:13 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:638:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:639:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:644:53 Cannot infer type for value parameter 'enable'. Specify it explicitly.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:690:37 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:695:61 Cannot infer type for value parameter 'enabled'. Specify it explicitly.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:711:49 Unresolved reference 'ChoiceChip'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:727:29 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:731:50 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:732:48 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:733:47 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:739:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:742:13 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:744:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:780:21 Unresolved reference 'ManualChapter'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:804:79 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:805:59 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:806:51 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:809:79 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:810:59 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:811:51 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:814:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:816:37 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:817:73 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:875:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:882:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:887:53 Cannot infer type for value parameter 'enable'. Specify it explicitly.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:897:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:902:53 Cannot infer type for value parameter 'enable'. Specify it explicitly.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:912:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:917:53 Cannot infer type for value parameter 'enable'. Specify it explicitly.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:927:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:932:53 Cannot infer type for value parameter 'enable'. Specify it explicitly.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:942:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:947:53 Cannot infer type for value parameter 'enable'. Specify it explicitly.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:957:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:962:53 Cannot infer type for value parameter 'enable'. Specify it explicitly.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:968:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:971:13 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:973:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:979:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:979:2 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1038:29 Unresolved reference 'YatraPillBadge'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1081:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1086:53 Cannot infer type for value parameter 'enable'. Specify it explicitly.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1091:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1096:53 Cannot infer type for value parameter 'enable'. Specify it explicitly.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1101:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1106:53 Cannot infer type for value parameter 'enable'. Specify it explicitly.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1111:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1116:53 Cannot infer type for value parameter 'enable'. Specify it explicitly.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1121:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1126:53 Cannot infer type for value parameter 'enable'. Specify it explicitly.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1131:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1136:53 Cannot infer type for value parameter 'enable'. Specify it explicitly.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1148:37 Unresolved reference 'FilterChip'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1149:1 Syntax error: Expecting an argument.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1149:1 Syntax error: Expecting ')'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1149:7 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1155:37 Unresolved reference 'ChoiceChip'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1157:1 Syntax error: Expecting an argument.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1157:1 Syntax error: Expecting ')'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1157:3 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1157:5 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1157:7 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1157:9 Unresolved reference 'Stashed'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1157:17 Unresolved reference 'changes'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1158:41 Candidate 'var SemanticsPropertyReceiver.selected: Boolean' is inapplicable because of a receiver type mismatch.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1158:79 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1159:41 Unresolved reference 'onClick'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1161:42 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1162:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1162:2 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1163:41 Unresolved reference 'label'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1163:51 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1163:71 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1164:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1164:4 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1165:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1165:2 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1166:41 Unresolved reference 'modifier'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1167:37 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1170:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1170:2 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1185:37 Unresolved reference 'FilterChip'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1190:51 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1200:37 Unresolved reference 'FilterChip'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1205:51 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1212:25 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1217:81 Unresolved reference 'it'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1220:25 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1225:86 Unresolved reference 'it'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1228:25 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1233:81 Unresolved reference 'it'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1287:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1287:4 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1305:1 Syntax error: Expecting an element.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1305:2 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1323:41 Unresolved reference 'ChoiceChip'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1344:41 Unresolved reference 'ChoiceChip'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1367:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1372:85 Unresolved reference 'it'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1380:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1385:90 Unresolved reference 'it'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1393:29 Unresolved reference 'YatraSwitchRow'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1398:85 Unresolved reference 'it'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1438:21 Unresolved reference 'ManualChapter'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1445:44 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1448:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1450:37 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1451:73 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1478:29 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1488:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1510:21 Unresolved reference 'ManualChapter'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1515:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1524:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1533:25 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1536:51 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1596:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1641:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1650:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1667:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/screens/SettingsScreen.kt:1717:2 Syntax error: Expecting '***'.
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798382812544.json
+
+[Incubating*** Problems report is available at: file:///home/runner/work/English-Yatra/English-Yatra/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileReleaseKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: COMPOSABLE_INVOCATION
+       Kotlin compiler error
+         @Composable invocations can only happen from the context of a @Composable function
+         Location: /home/runner/work/English-Yatra/English-Yatra/app/src/main/java/com/example/ui/components/BrandOpeningExperience.kt line 156
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 34s
+37 actionable tasks: 23 executed, 14 from cache
+Configuration cache entry stored.
+##[error***Process completed with exit code 1.

@@ -197,6 +197,7 @@ fun OpenJournal3D(
     val density = LocalDensity.current.density
     val progress = openProgress.coerceIn(0f, 1f)
     val coverAngle = -148f * progress
+    val onHeroSurface = YatraColors.onHeroSurface
 
     Box(
         modifier = modifier
@@ -251,7 +252,7 @@ fun OpenJournal3D(
                 val layers = 4
                 for (i in layers downTo 1) {
                     val inset = i * 2.2.dp.toPx()
-                    val tint = YatraColors.onHeroSurface
+                    val tint = onHeroSurface
                     drawRoundRect(
                         color = tint,
                         topLeft = Offset(inset * 0.35f, inset * 0.4f),
@@ -264,9 +265,9 @@ fun OpenJournal3D(
                 drawRoundRect(
                     brush = Brush.linearGradient(
                         colors = listOf(
-                            YatraColors.onHeroSurface,
+                            onHeroSurface,
                             pageColor,
-                            YatraColors.onHeroSurface
+                            onHeroSurface
                         ),
                         start = Offset(0f, 0f),
                         end = Offset(this.size.width, 0f)
@@ -276,7 +277,7 @@ fun OpenJournal3D(
                     cornerRadius = CornerRadius(r * 0.65f, r * 0.65f)
                 )
                 // Editorial ruled lines & tiny terracotta journey path inside page
-                val lineColor = YatraColors.onHeroSurface
+                val lineColor = onHeroSurface
                 for (line in 0..4) {
                     val y = this.size.height * (0.28f + line * 0.105f)
                     drawLine(
@@ -354,7 +355,7 @@ fun OpenJournal3D(
                     // Subtle rim highlight
                     drawRoundRect(
                         brush = Brush.linearGradient(
-                            listOf(YatraColors.onHeroSurface, Color.Transparent)
+                            listOf(onHeroSurface, Color.Transparent)
                         ),
                         cornerRadius = CornerRadius(r, r),
                         style = Stroke(width = 1.dp.toPx())
@@ -380,7 +381,7 @@ fun OpenJournal3D(
                         size = Size(4.5.dp.toPx(), this.size.height * 0.88f)
                     )
                     // Soft editorial lines
-                    val lineColor = YatraColors.onHeroSurface
+                    val lineColor = onHeroSurface
                     for (line in 0..3) {
                         val y = this.size.height * (0.34f + line * 0.11f)
                         drawLine(

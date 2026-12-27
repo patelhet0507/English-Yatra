@@ -145,6 +145,8 @@ fun BrandOpeningOverlay(
         contentAlignment = Alignment.Center
     ) {
         val heroInk = YatraColors.onHeroSurface
+        val heroSurface = YatraColors.heroSurface
+        val heroAccent = YatraColors.heroAccent
         // Soft ambient terracotta path extending off the open journal
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
@@ -153,7 +155,7 @@ fun BrandOpeningOverlay(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        YatraColors.heroSurface,
+                        heroSurface,
                         Color.Transparent
                     ),
                     center = Offset(w * 0.5f, h * 0.38f),
@@ -164,14 +166,14 @@ fun BrandOpeningOverlay(
             // Letterpress frame: double hairline border with corner waypoints
             val inset = 22.dp.toPx()
             drawRect(
-                color = YatraColors.heroSurface,
+                color = heroSurface,
                 topLeft = Offset(inset, inset),
                 size = androidx.compose.ui.geometry.Size(w - inset * 2f, h - inset * 2f),
                 style = Stroke(width = 1.dp.toPx())
             )
             val innerInset = 28.dp.toPx()
             drawRect(
-                color = YatraColors.heroSurface,
+                color = heroSurface,
                 topLeft = Offset(innerInset, innerInset),
                 size = androidx.compose.ui.geometry.Size(w - innerInset * 2f, h - innerInset * 2f),
                 style = Stroke(width = 1.dp.toPx())
@@ -190,7 +192,7 @@ fun BrandOpeningOverlay(
                     lineTo(c.x - corner, c.y)
                     close()
                 }
-                drawPath(diamond, color = YatraColors.heroAccent)
+                drawPath(diamond, color = heroAccent)
             }
 
             val fullPath = Path().apply {
@@ -211,7 +213,7 @@ fun BrandOpeningOverlay(
             measure.getSegment(0f, measure.length * pathProgress.value, drawnPath, true)
             drawPath(
                 path = drawnPath,
-                color = YatraColors.heroAccent,
+                color = heroAccent,
                 style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
             )
             if (pathProgress.value > 0.45f) {

@@ -451,11 +451,7 @@ fun AdminPanelScreen(
                                         message = notifMessage
                                     )
 
-<<<<<<< Updated upstream
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-=======
-                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
->>>>>>> Stashed changes
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                                         YatraPrimaryButton(
                                             text = "Send Immediately",
                                             onClick = {
@@ -477,14 +473,9 @@ fun AdminPanelScreen(
                                             },
                                             enabled = canSendCampaign,
                                             leadingIcon = Icons.Rounded.Send,
-<<<<<<< Updated upstream
-                                            height = YatraLayout.buttonHeightCompact,
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .testTag("admin_send_campaign_now_button")
-=======
-                                            modifier = Modifier.fillMaxWidth()
->>>>>>> Stashed changes
                                         )
                                         YatraSecondaryButton(
                                             text = "Save as Draft / Scheduled",
@@ -501,15 +492,10 @@ fun AdminPanelScreen(
                                                     notifMessage = ""
                                                 }
                                             },
-<<<<<<< Updated upstream
-                                            enabled = notifTitle.isNotBlank() && notifMessage.isNotBlank(),
+                                            enabled = canSendCampaign,
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .testTag("admin_save_campaign_draft_button")
-=======
-                                            enabled = canSendCampaign,
-                                            modifier = Modifier.fillMaxWidth()
->>>>>>> Stashed changes
                                         )
                                     }
                                 }
@@ -534,35 +520,6 @@ fun AdminPanelScreen(
                                 )
                             }
                         } else {
-<<<<<<< Updated upstream
-                            items(campaigns, key = { it.id }) { camp ->
-                                YatraCard(
-                                    shape = RoundedCornerShape(18.dp),
-                                    contentPadding = PaddingValues(14.dp),
-                                    shadowElevation = 0.dp,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                YatraPillBadge(text = camp.status.uppercase())
-                                                Text(camp.category, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                                            }
-                                            Text(camp.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                            Text(camp.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-                                            Text("Audience: ${camp.targetAudience} • Route: ${camp.targetRoute}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-                                        }
-                                        if (camp.status != "sent") {
-                                            IconButton(onClick = { onPublishCampaignNow(camp.id) }) {
-                                                Icon(Icons.Rounded.Send, contentDescription = "Send campaign now", tint = MaterialTheme.colorScheme.primary)
-                                            }
-                                        }
-                                        IconButton(onClick = { onDeleteCampaign(camp.id) }) {
-                                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete campaign", tint = MaterialTheme.colorScheme.error)
-                                        }
-                                    }
-                                }
-=======
                             itemsIndexed(
                                 items = campaigns,
                                 key = { _, camp -> camp.id }
@@ -570,121 +527,17 @@ fun AdminPanelScreen(
                                 CampaignLedgerRow(
                                     index = index,
                                     campaign = camp,
+                                    onPublishNow = if (camp.status != "sent") { { onPublishCampaignNow(camp.id) } } else null,
                                     onDelete = { onDeleteCampaign(camp.id) }
                                 )
->>>>>>> Stashed changes
                             }
                         }
                     } else if (selectedTab == 1) {
                         // -------------------------------------------------------------
                         // TAB 1: APP CHECK DIAGNOSTICS & PUBLISH APP UPDATE
                         // -------------------------------------------------------------
-<<<<<<< Updated upstream
-                        item {
-                            val context = LocalContext.current
-                            val clipboard = LocalClipboardManager.current
-                            val diagScope = rememberCoroutineScope()
-                            var debugToken by remember { mutableStateOf<String?>(null) }
-                            var copiedToken by remember { mutableStateOf(false) }
-                            var diagStatus by remember { mutableStateOf<String?>(null) }
-                            var runningDiag by remember { mutableStateOf(false) }
-                            val modeSummary = remember(context) { getAppCheckModeSummary(context) }
-
-                            LaunchedEffect(Unit) {
-                                if (BuildConfig.DEBUG) {
-                                    debugToken = ensureAndReadDebugAppCheckSecret(context)
-                                }
-                                runningDiag = true
-                                diagStatus = diagnoseAppCheckForAdmin(context)
-                                runningDiag = false
-                            }
-
-                            YatraCard(modifier = Modifier.fillMaxWidth()) {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(
-                                            "App Check & Release Signing",
-                                            fontFamily = FredokaDisplay,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                    Text(
-                                        text = modeSummary,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    YatraSecondaryButton(
-                                        text = if (runningDiag) "Testing App Check..." else "Run Live App Check Test",
-                                        leadingIcon = Icons.Rounded.VerifiedUser,
-                                        enabled = !runningDiag,
-                                        onClick = {
-                                            runningDiag = true
-                                            diagScope.launch {
-                                                diagStatus = diagnoseAppCheckForAdmin(context)
-                                                runningDiag = false
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    if (!diagStatus.isNullOrBlank()) {
-                                        Surface(
-                                            shape = RoundedCornerShape(12.dp),
-                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                Text(
-                                                    text = diagStatus!!,
-                                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                YatraGhostButton(
-                                                    text = "Copy Diagnostic Output",
-                                                    onClick = { clipboard.setText(AnnotatedString(diagStatus!!)) }
-                                                )
-                                            }
-                                        }
-                                    }
-                                    if (BuildConfig.DEBUG) {
-                                        Surface(
-                                            shape = RoundedCornerShape(12.dp),
-                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                Text(
-                                                    text = "This device's App Check Debug Token:",
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                                Text(
-                                                    text = debugToken ?: "Generating debug token...",
-                                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                if (!debugToken.isNullOrBlank()) {
-                                                    YatraSecondaryButton(
-                                                        text = if (copiedToken) "Copied! Paste in Firebase Console > App Check" else "Copy Debug Token",
-                                                        leadingIcon = Icons.Rounded.ContentCopy,
-                                                        onClick = {
-                                                            clipboard.setText(AnnotatedString(debugToken!!))
-                                                            copiedToken = true
-                                                        },
-                                                        modifier = Modifier.fillMaxWidth()
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-=======
                         item(key = "app_check_card") {
                             AppCheckCard()
->>>>>>> Stashed changes
                         }
 
                         item(key = "publish_update_card") {
@@ -1620,6 +1473,7 @@ private fun AppCheckCard(modifier: Modifier = Modifier) {
 private fun CampaignLedgerRow(
     index: Int,
     campaign: AdminNotificationCampaign,
+    onPublishNow: (() -> Unit)? = null,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1683,6 +1537,19 @@ private fun CampaignLedgerRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+            if (campaign.status != "sent" && onPublishNow != null) {
+                IconButton(
+                    onClick = onPublishNow,
+                    modifier = Modifier.size(YatraLayout.minTouchTarget)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Send,
+                        contentDescription = "Send campaign now",
+                        tint = scheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
             IconButton(
                 onClick = onDelete,

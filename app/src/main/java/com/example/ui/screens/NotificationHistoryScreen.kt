@@ -77,6 +77,7 @@ import com.example.core.isCurrentUserAdmin
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.YatraAtmosphericBackground
+import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraCircularIconButton
 import com.example.ui.components.YatraEyebrow
 import com.example.ui.components.YatraFilterChip
@@ -422,14 +423,6 @@ fun NotificationHistoryScreen(
                                 )
                             }
                         }
-<<<<<<< Updated upstream
-                        items(upcomingQueue, key = { "q_${it.id}" }) { item ->
-                            QueuedCoachCard(
-                                item = item,
-                                onClick = { onOpenQueueRoute(item.targetRoute) },
-                                onSendToAll = { pendingSendAllCoachItem = item }
-                            )
-=======
                         item(key = "queue_list") {
                             Surface(
                                 shape = RoundedCornerShape(YatraRadius.card),
@@ -445,7 +438,8 @@ fun NotificationHistoryScreen(
                                         QueuedCoachRow(
                                             index = index + 1,
                                             item = item,
-                                            onClick = { onOpenQueueRoute(item.targetRoute) }
+                                            onClick = { onOpenQueueRoute(item.targetRoute) },
+                                            onSendToAll = { pendingSendAllCoachItem = item }
                                         )
                                         if (index != upcomingQueue.lastIndex) {
                                             HorizontalDivider(
@@ -456,7 +450,6 @@ fun NotificationHistoryScreen(
                                     }
                                 }
                             }
->>>>>>> Stashed changes
                         }
                     }
 
