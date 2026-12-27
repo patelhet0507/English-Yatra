@@ -181,11 +181,11 @@ fun YatraModalDialog(
                             ),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // Architectural hairline emblem (no glowing halo blobs)
+                        // Calm semantic icon container
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(YatraRadius.chip))
+                                .size(52.dp)
+                                .clip(RoundedCornerShape(16.dp))
                                 .background(emblemBg),
                             contentAlignment = Alignment.Center
                         ) {
@@ -193,7 +193,7 @@ fun YatraModalDialog(
                                 imageVector = resolvedIcon,
                                 contentDescription = null,
                                 tint = accentColor,
-                                modifier = Modifier.size(24.dp)
+                                modifier = Modifier.size(25.dp)
                             )
                         }
 
@@ -211,8 +211,9 @@ fun YatraModalDialog(
                         Text(
                             text = title,
                             fontFamily = FredokaDisplay,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 23.sp,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 27.sp,
+                            lineHeight = 31.sp,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         )

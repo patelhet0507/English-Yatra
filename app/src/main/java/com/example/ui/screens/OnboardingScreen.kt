@@ -25,15 +25,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -47,22 +46,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.components.AnimatedProgressBar
+import com.example.ui.components.AppLogoBadge
 import com.example.ui.components.GujaratiText
-import com.example.ui.components.MitraAvatar
+import com.example.ui.components.StreakLogoMood
 import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraMotion
 import com.example.ui.components.YatraPrimaryButton
 import com.example.ui.components.YatraSecondaryButton
 import com.example.ui.components.rememberPrefersReducedMotion
 import com.example.ui.components.tactilePressScale
-import com.example.ui.theme.FredokaDisplay
+import com.example.ui.theme.EditorialSerif
+import com.example.ui.theme.SaffronSecondary
+import com.example.ui.theme.YatraColors
 import com.example.ui.theme.YatraLayout
+import com.example.ui.theme.YatraRadius
+import com.example.ui.theme.YatraStroke
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -109,39 +112,37 @@ fun OnboardingScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(20.dp),
+                .padding(horizontal = 24.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(modifier = Modifier.fillMaxWidth().widthIn(max = YatraLayout.maxNarrowWidth).weight(1f)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = YatraLayout.maxNarrowWidth)
+                    .weight(1f)
             ) {
-                AnimatedProgressBar(
-                    progress = (step + 1).toFloat() / totalSteps.toFloat(),
-                    modifier = Modifier.weight(1f),
-                    height = 9.dp
-                )
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.primaryContainer
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    AppLogoBadge(size = 34.dp, cornerRadius = 10.dp, mood = StreakLogoMood.CALM)
+                    AnimatedProgressBar(
+                        progress = (step + 1).toFloat() / totalSteps.toFloat(),
+                        modifier = Modifier.weight(1f),
+                        height = 5.dp,
+                        color = SaffronSecondary,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
                     Text(
-                        text = "Step ${step + 1} / $totalSteps",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        text = "${step + 1} of $totalSteps",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            }
 
-            Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(28.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MitraAvatar(size = 56.dp)
-                Spacer(Modifier.width(12.dp))
                 AnimatedContent(
                     targetState = step,
                     transitionSpec = {
@@ -150,16 +151,27 @@ fun OnboardingScreen(
                     },
                     label = "onboarding_header"
                 ) { currentStep ->
-                    Column {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = when (currentStep) {
-                                0 -> "Welcome to English Yatra!"
-                                1 -> "Your English Starting Point"
-                                else -> "Set Your Daily Goal"
+                                0 -> "WELCOME"
+                                1 -> "YOUR LEVEL"
+                                else -> "DAILY RHYTHM"
                             },
-                            fontFamily = FredokaDisplay,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelSmall,
+                            letterSpacing = 1.4.sp,
+                            color = SaffronSecondary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = when (currentStep) {
+                                0 -> "Tell us a little about you"
+                                1 -> "Where are you starting today?"
+                                else -> "Set a calm daily pace"
+                            },
+                            fontFamily = EditorialSerif,
+                            fontSize = 33.sp,
+                            lineHeight = 37.sp,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         GujaratiText(
@@ -168,190 +180,223 @@ fun OnboardingScreen(
                                 1 -> "તમારું હાલનું સ્તર અને હેતુ પસંદ કરો."
                                 else -> "રોજ થોડો સમય આપો — સફળતા પાક્કી!"
                             },
-                            fontSize = 13.sp
+                            fontSize = 14.sp
                         )
                     }
                 }
-            }
 
-            Spacer(Modifier.height(22.dp))
+                Spacer(Modifier.height(26.dp))
 
-            AnimatedContent(
-                targetState = step,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                transitionSpec = {
-                    if (reducedMotion) {
-                        fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-                    } else {
-                        val dir = if (targetState >= initialState) 1 else -1
-                        (fadeIn(tween(YatraMotion.DurationStandard)) +
-                            slideInHorizontally(tween(YatraMotion.DurationStandard)) { dir * (it / 8) }) togetherWith
-                            (fadeOut(tween(YatraMotion.DurationFast)) +
-                                slideOutHorizontally(tween(YatraMotion.DurationFast)) { -dir * (it / 10) })
-                    }
-                },
-                label = "onboarding_step_content"
-            ) { currentStep ->
-                Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                    when (currentStep) {
-                        0 -> {
-                            OutlinedTextField(
-                                value = name,
-                                onValueChange = { name = it },
-                                label = { Text("Full Name (તમારું નામ)") },
-                                singleLine = true,
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.fillMaxWidth().testTag("onboarding_name_input")
-                            )
-                            Spacer(Modifier.height(18.dp))
-                            Text("Preferred Instructional Language", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                FilterChip(
-                                    selected = language == "gu",
-                                    onClick = { language = "gu" },
-                                    label = { Text("ગુજરાતી (Default)") }
+                AnimatedContent(
+                    targetState = step,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    transitionSpec = {
+                        if (reducedMotion) {
+                            fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                        } else {
+                            val dir = if (targetState >= initialState) 1 else -1
+                            (fadeIn(tween(YatraMotion.DurationStandard)) +
+                                slideInHorizontally(tween(YatraMotion.DurationStandard)) { dir * (it / 10) }) togetherWith
+                                (fadeOut(tween(YatraMotion.DurationFast)) +
+                                    slideOutHorizontally(tween(YatraMotion.DurationFast)) { -dir * (it / 12) })
+                        }
+                    },
+                    label = "onboarding_step_content"
+                ) { currentStep ->
+                    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                        when (currentStep) {
+                            0 -> {
+                                OutlinedTextField(
+                                    value = name,
+                                    onValueChange = { name = it },
+                                    label = { Text("Your name (તમારું નામ)") },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(YatraRadius.button),
+                                    modifier = Modifier.fillMaxWidth().testTag("onboarding_name_input")
                                 )
-                                FilterChip(
-                                    selected = language == "en",
-                                    onClick = { language = "en" },
-                                    label = { Text("English") }
+                                Spacer(Modifier.height(22.dp))
+                                Text(
+                                    "Preferred Explanation Language",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
-                            }
-                            Spacer(Modifier.height(18.dp))
-                            Text("Age Group (Optional)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(8.dp))
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ages.forEach { option ->
+                                Spacer(Modifier.height(10.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     FilterChip(
-                                        selected = ageGroup == option,
-                                        onClick = { ageGroup = option },
-                                        label = { Text(option) }
+                                        selected = language == "gu",
+                                        onClick = { language = "gu" },
+                                        shape = RoundedCornerShape(50),
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                        ),
+                                        label = { Text("ગુજરાતી (Default)") }
+                                    )
+                                    FilterChip(
+                                        selected = language == "en",
+                                        onClick = { language = "en" },
+                                        shape = RoundedCornerShape(50),
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                        ),
+                                        label = { Text("English") }
                                     )
                                 }
-                            }
-                        }
-
-                        1 -> {
-                            Text("Current English Proficiency", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(10.dp))
-                            levels.forEach { (lvl, pair) ->
-                                val selected = proficiency == lvl
-                                val bg by animateColorAsState(
-                                    targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                                    animationSpec = tween(YatraMotion.DurationFast),
-                                    label = "prof_bg"
+                                Spacer(Modifier.height(22.dp))
+                                Text(
+                                    "Life Stage (Optional)",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
-                                val border by animateColorAsState(
-                                    targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.75f),
-                                    animationSpec = tween(YatraMotion.DurationFast),
-                                    label = "prof_border"
-                                )
-                                val interaction = remember { MutableInteractionSource() }
-                                Surface(
-                                    onClick = { proficiency = lvl },
-                                    interactionSource = interaction,
-                                    shape = RoundedCornerShape(18.dp),
-                                    color = bg,
-                                    border = BorderStroke(if (selected) 2.dp else 1.dp, border),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 4.dp)
-                                        .tactilePressScale(interaction)
+                                Spacer(Modifier.height(10.dp))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(14.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                            Text(
-                                                text = pair.first,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                            GujaratiText(pair.second, fontSize = 12.sp)
-                                        }
-                                        if (selected) {
-                                            Icon(
-                                                Icons.Rounded.CheckCircle,
-                                                contentDescription = "Selected",
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(22.dp)
-                                            )
-                                        }
+                                    ages.forEach { option ->
+                                        FilterChip(
+                                            selected = ageGroup == option,
+                                            onClick = { ageGroup = option },
+                                            shape = RoundedCornerShape(50),
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                            ),
+                                            label = { Text(option) }
+                                        )
                                     }
                                 }
                             }
-                            Spacer(Modifier.height(18.dp))
-                            Text("Primary Learning Goal", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(8.dp))
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                goals.forEach { option ->
-                                    FilterChip(
-                                        selected = goal == option,
-                                        onClick = { goal = option },
-                                        label = { Text(option) }
-                                    )
-                                }
-                            }
-                        }
 
-                        else -> {
-                            Text("Choose Daily Learning Target", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(10.dp))
-                            listOf(
-                                5 to ("Casual • 5 min/day" to "30 XP — હળવી શરૂઆત"),
-                                10 to ("Regular • 10 min/day" to "50 XP — ભલામણ કરેલ"),
-                                15 to ("Serious • 15 min/day" to "80 XP — ઝડપી પ્રગતિ"),
-                                20 to ("Intense • 20 min/day" to "120 XP — સુપર ફ્લુઅન્સી")
-                            ).forEach { (mins, pair) ->
-                                val selected = dailyMinutes == mins
-                                val bg by animateColorAsState(
-                                    targetValue = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
-                                    animationSpec = tween(YatraMotion.DurationFast),
-                                    label = "goal_bg"
-                                )
-                                val border by animateColorAsState(
-                                    targetValue = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outline.copy(alpha = 0.75f),
-                                    animationSpec = tween(YatraMotion.DurationFast),
-                                    label = "goal_border"
-                                )
-                                val interaction = remember { MutableInteractionSource() }
-                                Surface(
-                                    onClick = { dailyMinutes = mins },
-                                    interactionSource = interaction,
-                                    shape = RoundedCornerShape(18.dp),
-                                    color = bg,
-                                    border = BorderStroke(if (selected) 2.dp else 1.dp, border),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 5.dp)
-                                        .tactilePressScale(interaction)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(16.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(pair.first, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                            GujaratiText(pair.second, fontSize = 13.sp)
-                                        }
-                                        Box(
+                            1 -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    levels.forEach { (lvl, pair) ->
+                                        val selected = proficiency == lvl
+                                        val bg by animateColorAsState(
+                                            targetValue = if (selected) YatraColors.sageWash else MaterialTheme.colorScheme.surface,
+                                            animationSpec = tween(YatraMotion.DurationFast),
+                                            label = "prof_bg"
+                                        )
+                                        val border by animateColorAsState(
+                                            targetValue = if (selected) MaterialTheme.colorScheme.primary else YatraColors.hairlineBorder,
+                                            animationSpec = tween(YatraMotion.DurationFast),
+                                            label = "prof_border"
+                                        )
+                                        val interaction = remember { MutableInteractionSource() }
+                                        Surface(
+                                            onClick = { proficiency = lvl },
+                                            interactionSource = interaction,
+                                            shape = RoundedCornerShape(YatraRadius.card),
+                                            color = bg,
+                                            border = BorderStroke(if (selected) YatraStroke.emphasis else YatraStroke.hairline, border),
                                             modifier = Modifier
-                                                .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f))
-                                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                                            contentAlignment = Alignment.Center
+                                                .fillMaxWidth()
+                                                .tactilePressScale(interaction, pressedScale = 0.985f)
                                         ) {
-                                            Text(
-                                                "${mins}m",
-                                                fontFamily = FredokaDisplay,
-                                                fontSize = 18.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.secondary
-                                            )
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier.weight(1f),
+                                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                                ) {
+                                                    Text(
+                                                        text = pair.first,
+                                                        style = MaterialTheme.typography.titleSmall,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    GujaratiText(pair.second, fontSize = 12.5.sp)
+                                                }
+                                                if (selected) {
+                                                    Icon(
+                                                        Icons.Rounded.CheckCircle,
+                                                        contentDescription = "Selected",
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(22.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.height(22.dp))
+                                Text(
+                                    "What brings you here?",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(Modifier.height(10.dp))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    goals.forEach { option ->
+                                        FilterChip(
+                                            selected = goal == option,
+                                            onClick = { goal = option },
+                                            shape = RoundedCornerShape(50),
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                            ),
+                                            label = { Text(option) }
+                                        )
+                                    }
+                                }
+                            }
+
+                            else -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    listOf(
+                                        5 to ("Gentle · 5 min/day" to "30 XP — હળવી શરૂઆત"),
+                                        10 to ("Steady · 10 min/day" to "50 XP — ભલામણ કરેલ"),
+                                        15 to ("Focused · 15 min/day" to "80 XP — ઝડપી પ્રગતિ"),
+                                        20 to ("Dedicated · 20 min/day" to "120 XP — સુપર ફ્લુઅન્સી")
+                                    ).forEach { (mins, pair) ->
+                                        val selected = dailyMinutes == mins
+                                        val bg by animateColorAsState(
+                                            targetValue = if (selected) YatraColors.clayWash else MaterialTheme.colorScheme.surface,
+                                            animationSpec = tween(YatraMotion.DurationFast),
+                                            label = "goal_bg"
+                                        )
+                                        val border by animateColorAsState(
+                                            targetValue = if (selected) SaffronSecondary else YatraColors.hairlineBorder,
+                                            animationSpec = tween(YatraMotion.DurationFast),
+                                            label = "goal_border"
+                                        )
+                                        val interaction = remember { MutableInteractionSource() }
+                                        Surface(
+                                            onClick = { dailyMinutes = mins },
+                                            interactionSource = interaction,
+                                            shape = RoundedCornerShape(YatraRadius.card),
+                                            color = bg,
+                                            border = BorderStroke(if (selected) YatraStroke.emphasis else YatraStroke.hairline, border),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .tactilePressScale(interaction, pressedScale = 0.985f)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        pair.first,
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    GujaratiText(pair.second, fontSize = 13.sp)
+                                                }
+                                                Text(
+                                                    "${mins}m",
+                                                    fontFamily = EditorialSerif,
+                                                    fontSize = 26.sp,
+                                                    color = if (selected) SaffronSecondary else MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -359,50 +404,49 @@ fun OnboardingScreen(
                         }
                     }
                 }
-            }
 
-            Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
 
-            if (step < 2) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (step > 0) {
-                        YatraSecondaryButton(
-                            text = "Back",
-                            onClick = { step-- },
+                if (step < 2) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (step > 0) {
+                            YatraSecondaryButton(
+                                text = "Back",
+                                onClick = { step-- },
+                                height = YatraLayout.buttonHeightPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        YatraPrimaryButton(
+                            text = "Continue · આગળ",
+                            onClick = { step++ },
                             height = YatraLayout.buttonHeightPrimary,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("onboarding_next_button")
                         )
                     }
+                } else {
                     YatraPrimaryButton(
-                        text = "Next • આગળ",
-                        onClick = { step++ },
-                        height = YatraLayout.buttonHeightPrimary,
+                        text = "Start My Journey · શરૂ કરો",
+                        onClick = {
+                            onComplete(name, language, ageGroup, proficiency, goal, dailyMinutes, false)
+                        },
+                        height = YatraLayout.buttonHeightHero,
                         modifier = Modifier
-                            .weight(1f)
-                            .testTag("onboarding_next_button")
+                            .fillMaxWidth()
+                            .testTag("onboarding_finish_button")
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    YatraSecondaryButton(
+                        text = "Take Placement Test First",
+                        onClick = {
+                            onComplete(name, language, ageGroup, proficiency, goal, dailyMinutes, true)
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
-            } else {
-                YatraPrimaryButton(
-                    text = "Start My Journey • શરૂ કરો",
-                    onClick = {
-                        onComplete(name, language, ageGroup, proficiency, goal, dailyMinutes, false)
-                    },
-                    height = YatraLayout.buttonHeightHero,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("onboarding_finish_button")
-                )
-                Spacer(Modifier.height(10.dp))
-                YatraSecondaryButton(
-                    text = "Take Placement Test First",
-                    onClick = {
-                        onComplete(name, language, ageGroup, proficiency, goal, dailyMinutes, true)
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
         }
-    }
     }
 }

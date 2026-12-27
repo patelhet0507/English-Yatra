@@ -3,8 +3,8 @@ package com.example.ui.theme
 import androidx.compose.ui.unit.dp
 
 /**
- * Architectural editorial spacing, restrained corner radii, flat hairline elevations,
- * and measured reading widths for English Yatra.
+ * Calm, welcoming 4px/8px spacing rhythm, soft organic radii, whisper-subtle layering,
+ * and balanced reading widths for English Yatra.
  */
 object YatraSpacing {
     val xxs = 4.dp
@@ -14,15 +14,16 @@ object YatraSpacing {
     val lg = 20.dp
     val xl = 24.dp
     val xxl = 32.dp
+    val section = 28.dp
 }
 
 object YatraRadius {
-    val xs = 6.dp
-    val chip = 8.dp
-    val button = 10.dp
-    val card = 12.dp
-    val hero = 14.dp
-    val dialog = 16.dp
+    val xs = 8.dp
+    val chip = 12.dp
+    val button = 14.dp
+    val card = 20.dp
+    val hero = 24.dp
+    val dialog = 26.dp
 }
 
 object YatraStroke {
@@ -35,8 +36,8 @@ object YatraElevation {
     val flat = 0.dp
     val subtle = 0.dp
     val card = 0.dp
-    val raised = 1.dp
-    val modal = 6.dp
+    val raised = 2.dp
+    val modal = 10.dp
 }
 
 object YatraLayout {
@@ -45,6 +46,6 @@ object YatraLayout {
     val maxWideWidth = 960.dp
     val minTouchTarget = 48.dp
     val buttonHeightCompact = 48.dp
-    val buttonHeightPrimary = 50.dp
-    val buttonHeightHero = 52.dp
+    val buttonHeightPrimary = 52.dp
+    val buttonHeightHero = 56.dp
 }

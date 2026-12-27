@@ -380,22 +380,22 @@ fun YatraPillBadge(
     borderColor: Color? = null
 ) {
     Surface(
-        shape = RoundedCornerShape(4.dp),
+        shape = RoundedCornerShape(50),
         color = containerColor,
         border = borderColor?.let { BorderStroke(YatraStroke.hairline, it) },
         modifier = modifier
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
-                text = text.uppercase(),
+                text = text,
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.85.sp,
-                fontSize = 10.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.35.sp,
+                fontSize = 11.sp,
                 color = contentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
             )
         }
     }

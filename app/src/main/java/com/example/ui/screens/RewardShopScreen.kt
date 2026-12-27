@@ -56,6 +56,7 @@ import com.example.ui.theme.HeartCoral
 import com.example.ui.theme.SuccessContainer
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.TabularMetricStyle
+import com.example.ui.theme.YatraColors
 import com.example.ui.theme.YatraLayout
 
 @Composable
@@ -127,7 +128,7 @@ fun RewardShopScreen(
                                     )
                                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Rounded.AcUnit, contentDescription = null, tint = Color(0xFF0288D1), modifier = Modifier.size(16.dp))
+                                            Icon(Icons.Rounded.AcUnit, contentDescription = null, tint = GemCyan, modifier = Modifier.size(16.dp))
                                             Spacer(Modifier.width(4.dp))
                                             Text("${profile.streakFreezes} Freezes", style = MaterialTheme.typography.labelMedium)
                                         }

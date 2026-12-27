@@ -73,8 +73,10 @@ import com.example.ui.components.rememberPrefersReducedMotion
 import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.HeartCoral
+import com.example.ui.theme.ReadingSerif
 import com.example.ui.theme.SuccessContainer
 import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.YatraColors
 import com.example.ui.theme.YatraLayout
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -156,7 +158,7 @@ fun StoriesScreen(
 
             Column(modifier = Modifier.fillMaxSize()) {
                 YatraTopBar(
-                    title = "${story.emoji} ${story.title}",
+                    title = story.title,
                     subtitleGu = story.titleGu,
                     onBack = { selectedStory = null }
                 )
@@ -207,7 +209,10 @@ fun StoriesScreen(
                                     Row(verticalAlignment = Alignment.Top) {
                                         Text(
                                             paraEn,
-                                            style = MaterialTheme.typography.bodyLarge,
+                                            fontFamily = ReadingSerif,
+                                            fontSize = 17.sp,
+                                            lineHeight = 28.sp,
+                                            color = MaterialTheme.colorScheme.onSurface,
                                             modifier = Modifier.weight(1f)
                                         )
                                         Spacer(Modifier.width(8.dp))
@@ -229,16 +234,15 @@ fun StoriesScreen(
 
                         Surface(
                             shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
+                            color = YatraColors.clayWash,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             GujaratiText(
-                                "💡 બોધ (Moral): ${story.moralGu}",
+                                "બોધ (Moral): ${story.moralGu}",
                                 fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.padding(14.dp)
+                                modifier = Modifier.padding(16.dp)
                             )
                         }
 

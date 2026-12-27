@@ -78,6 +78,7 @@ import com.example.ui.components.YatraSuccessButton
 import com.example.ui.components.rememberPrefersReducedMotion
 import com.example.ui.theme.EditorialSerif
 import com.example.ui.theme.HeartCoral
+import com.example.ui.theme.ReadingSerif
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.TabularMetricStyle
 import com.example.ui.theme.YatraLayout
@@ -146,8 +147,8 @@ fun VocabularyScreen(
                         Text(
                             "Vocabulary",
                             fontFamily = EditorialSerif,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Medium,
+                            fontSize = 30.sp,
+                            fontWeight = FontWeight.Normal,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         GujaratiText("${VocabularyCatalog.allWords.size}+ શબ્દો • ગુજરાતી ઉચ્ચાર સાથે", fontSize = 12.sp)
@@ -394,8 +395,8 @@ fun VocabularyScreen(
                                             Text(
                                                 card.word,
                                                 fontFamily = EditorialSerif,
-                                                fontSize = 38.sp,
-                                                fontWeight = FontWeight.Medium,
+                                                fontSize = 40.sp,
+                                                fontWeight = FontWeight.Normal,
                                                 color = MaterialTheme.colorScheme.onBackground,
                                                 textAlign = TextAlign.Center
                                             )
@@ -430,8 +431,8 @@ fun VocabularyScreen(
                                             Text(
                                                 card.word,
                                                 fontFamily = EditorialSerif,
-                                                fontSize = 24.sp,
-                                                fontWeight = FontWeight.Medium,
+                                                fontSize = 26.sp,
+                                                fontWeight = FontWeight.Normal,
                                                 color = MaterialTheme.colorScheme.onBackground
                                             )
                                             Spacer(Modifier.height(8.dp))
@@ -447,6 +448,7 @@ fun VocabularyScreen(
                                             Spacer(Modifier.height(14.dp))
                                             Text(
                                                 "“${card.exampleEn}”",
+                                                fontFamily = ReadingSerif,
                                                 fontStyle = FontStyle.Italic,
                                                 style = MaterialTheme.typography.bodyLarge,
                                                 color = MaterialTheme.colorScheme.onSurface,
@@ -530,8 +532,8 @@ private fun VocabSpecimenRow(
                         Text(
                             word.word,
                             fontFamily = EditorialSerif,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Medium,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Normal,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
@@ -566,6 +568,7 @@ private fun VocabSpecimenRow(
             ) {
                 Text(
                     "“${word.exampleEn}”",
+                    fontFamily = ReadingSerif,
                     style = MaterialTheme.typography.bodyMedium,
                     fontStyle = FontStyle.Italic,
                     color = MaterialTheme.colorScheme.onSurface

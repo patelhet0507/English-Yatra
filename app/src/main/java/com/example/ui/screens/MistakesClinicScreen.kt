@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -123,19 +124,28 @@ fun MistakesClinicScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .background(SuccessContainer, shape = RoundedCornerShape(20.dp))
+                                    .graphicsLayer {
+                                        scaleX = badgeScale
+                                        scaleY = badgeScale
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Rounded.CheckCircle,
+                                    contentDescription = "Clinic complete",
+                                    tint = SuccessGreen,
+                                    modifier = Modifier.size(34.dp)
+                                )
+                            }
                             Text(
-                                "🎯",
-                                fontSize = 56.sp,
-                                modifier = Modifier.graphicsLayer {
-                                    scaleX = badgeScale
-                                    scaleY = badgeScale
-                                }
-                            )
-                            Text(
-                                "Clinic Complete!",
+                                "Clinic complete",
                                 fontFamily = FredokaDisplay,
-                                fontSize = 26.sp,
-                                fontWeight = FontWeight.Bold
+                                fontSize = 31.sp,
+                                fontWeight = FontWeight.Normal
                             )
                             GujaratiText(
                                 "તમે $correctCount / ${items.size} સામાન્ય ભૂલો સુધારી લીધી! (+20 XP & +5 Gems)",

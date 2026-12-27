@@ -318,9 +318,9 @@ fun YatraTopBar(
                 Text(
                     text = title,
                     fontFamily = FredokaDisplay,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 22.sp,
-                    letterSpacing = (-0.25).sp,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 26.sp,
+                    lineHeight = 30.sp,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -328,7 +328,7 @@ fun YatraTopBar(
                 if (!subtitleGu.isNullOrBlank()) {
                     GujaratiText(
                         text = subtitleGu,
-                        fontSize = 12.sp,
+                        fontSize = 12.5.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
                     )
@@ -341,7 +341,7 @@ fun YatraTopBar(
                 content = trailingContent
             )
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.72f))
     }
 }
 
@@ -366,7 +366,7 @@ fun AnimatedProgressBar(
     Box(
         modifier = modifier
             .height(height)
-            .clip(RoundedCornerShape(2.dp))
+            .clip(RoundedCornerShape(50))
             .background(trackColor)
     ) {
         if (animatedProgress > 0f) {
@@ -374,7 +374,7 @@ fun AnimatedProgressBar(
                 modifier = Modifier
                     .fillMaxWidth(animatedProgress)
                     .height(height)
-                    .clip(RoundedCornerShape(2.dp))
+                    .clip(RoundedCornerShape(50))
                     .background(color)
             )
         }
@@ -460,13 +460,13 @@ fun DashboardSkeletonLoading(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    AppLogoBadge(size = 46.dp, cornerRadius = 15.dp, mood = StreakLogoMood.CALM)
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AppLogoBadge(size = 44.dp, cornerRadius = 14.dp, mood = StreakLogoMood.CALM)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = "English Yatra",
                             fontFamily = FredokaDisplay,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 23.sp,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(

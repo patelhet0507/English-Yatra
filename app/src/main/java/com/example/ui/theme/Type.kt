@@ -9,26 +9,34 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 
 /**
- * Editorial typography system — strictly two Latin families + Gujarati script:
- * 1. Newsreader (EditorialSerif): literary display titles, headwords, specimen cards.
- * 2. Plus Jakarta Sans: crisp Swiss-humanist UI, controls, and reading body.
- * 3. Noto Sans Gujarati: natural, clear Gujarati script support.
+ * Refined Editorial & Humanist Typography System:
+ * - Instrument Serif: expressive, serene display titles & wordmarks
+ * - Lora: warm literary serif for stories, example quotes & reading passages
+ * - DM Sans: clean, calming UI, labels, buttons, metrics & conversational copy
+ * - Noto Sans Gujarati: natural, clear bilingual Gujarati script support
  */
 val EditorialSerif = FontFamily(
-    Font(R.font.newsreader, FontWeight.Normal),
-    Font(R.font.newsreader, FontWeight.Medium),
-    Font(R.font.newsreader, FontWeight.SemiBold),
-    Font(R.font.newsreader, FontWeight.Bold)
+    Font(R.font.instrument_serif, FontWeight.Normal),
+    Font(R.font.instrument_serif, FontWeight.Medium),
+    Font(R.font.instrument_serif, FontWeight.SemiBold),
+    Font(R.font.instrument_serif, FontWeight.Bold)
+)
+
+val ReadingSerif = FontFamily(
+    Font(R.font.lora, FontWeight.Normal),
+    Font(R.font.lora, FontWeight.Medium),
+    Font(R.font.lora, FontWeight.SemiBold),
+    Font(R.font.lora, FontWeight.Bold)
 )
 
 val PlusJakartaSans = FontFamily(
-    Font(R.font.plus_jakarta_sans, FontWeight.Normal),
-    Font(R.font.plus_jakarta_sans, FontWeight.Medium),
-    Font(R.font.plus_jakarta_sans, FontWeight.SemiBold),
-    Font(R.font.plus_jakarta_sans, FontWeight.Bold)
+    Font(R.font.dm_sans, FontWeight.Normal),
+    Font(R.font.dm_sans, FontWeight.Medium),
+    Font(R.font.dm_sans, FontWeight.SemiBold),
+    Font(R.font.dm_sans, FontWeight.Bold)
 )
 
-// Backwards-compatible alias redirecting all display headings from playful rounded Fredoka to EditorialSerif.
+// Backwards-compatible alias keeping all existing display references unified on Instrument Serif.
 val FredokaDisplay: FontFamily = EditorialSerif
 
 val GujaratiFont = FontFamily(
@@ -41,24 +49,24 @@ val GujaratiFont = FontFamily(
 val Typography = Typography(
     displayLarge = TextStyle(
         fontFamily = EditorialSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 34.sp,
-        lineHeight = 40.sp,
-        letterSpacing = (-0.5).sp
+        fontWeight = FontWeight.Normal,
+        fontSize = 38.sp,
+        lineHeight = 42.sp,
+        letterSpacing = (-0.4).sp
     ),
     displayMedium = TextStyle(
         fontFamily = EditorialSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 28.sp,
-        lineHeight = 34.sp,
-        letterSpacing = (-0.35).sp
+        fontWeight = FontWeight.Normal,
+        fontSize = 31.sp,
+        lineHeight = 36.sp,
+        letterSpacing = (-0.25).sp
     ),
     headlineLarge = TextStyle(
         fontFamily = EditorialSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 24.sp,
-        lineHeight = 30.sp,
-        letterSpacing = (-0.25).sp
+        fontWeight = FontWeight.Normal,
+        fontSize = 27.sp,
+        lineHeight = 32.sp,
+        letterSpacing = (-0.2).sp
     ),
     headlineMedium = TextStyle(
         fontFamily = PlusJakartaSans,
@@ -69,28 +77,27 @@ val Typography = Typography(
     ),
     titleLarge = TextStyle(
         fontFamily = EditorialSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 19.sp,
-        lineHeight = 24.sp,
-        letterSpacing = (-0.1).sp
+        fontWeight = FontWeight.Normal,
+        fontSize = 22.sp,
+        lineHeight = 27.sp
     ),
     titleMedium = TextStyle(
         fontFamily = PlusJakartaSans,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 15.sp,
-        lineHeight = 21.sp
+        fontSize = 15.5.sp,
+        lineHeight = 22.sp
     ),
     titleSmall = TextStyle(
         fontFamily = PlusJakartaSans,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 13.5.sp,
+        fontSize = 14.sp,
         lineHeight = 19.sp
     ),
     bodyLarge = TextStyle(
         fontFamily = PlusJakartaSans,
         fontWeight = FontWeight.Normal,
-        fontSize = 15.sp,
-        lineHeight = 23.sp
+        fontSize = 15.5.sp,
+        lineHeight = 24.sp
     ),
     bodyMedium = TextStyle(
         fontFamily = PlusJakartaSans,
@@ -101,8 +108,8 @@ val Typography = Typography(
     bodySmall = TextStyle(
         fontFamily = PlusJakartaSans,
         fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 17.sp
+        fontSize = 12.5.sp,
+        lineHeight = 18.sp
     ),
     labelLarge = TextStyle(
         fontFamily = PlusJakartaSans,
@@ -112,17 +119,17 @@ val Typography = Typography(
     ),
     labelMedium = TextStyle(
         fontFamily = PlusJakartaSans,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.25.sp
+        letterSpacing = 0.2.sp
     ),
     labelSmall = TextStyle(
         fontFamily = PlusJakartaSans,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 14.sp,
-        letterSpacing = 0.45.sp
+        letterSpacing = 0.5.sp
     )
 )
 

@@ -10,11 +10,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -25,12 +25,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.MenuBook
-import androidx.compose.material.icons.rounded.SportsEsports
-import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Route
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -68,45 +69,36 @@ import com.example.ui.components.GujaratiText
 import com.example.ui.components.StaggeredEntrance
 import com.example.ui.components.StreakLogoMood
 import com.example.ui.components.YatraAtmosphericBackground
-import com.example.ui.components.YatraCard
 import com.example.ui.components.tactilePressScale
-import com.example.ui.theme.FredokaDisplay
-import com.example.ui.theme.HeartCoral
-import com.example.ui.theme.IndigoTertiary
+import com.example.ui.theme.EditorialSerif
 import com.example.ui.theme.SaffronSecondary
 import com.example.ui.theme.TealPrimary
-import com.example.ui.theme.TealPrimaryBright
-import com.example.ui.theme.YatraElevation
+import com.example.ui.theme.YatraColors
 import com.example.ui.theme.YatraLayout
 import com.example.ui.theme.YatraRadius
 import com.example.ui.theme.YatraSpacing
 import com.example.ui.theme.YatraStroke
 
 @Composable
-fun AuthScreen(onAuthSuccess: () -> Unit) {
+fun AuthScreen(
+    onAuthSuccess: () -> Unit
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember { CredentialManager.create(context) }
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+
     var isLoading by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(Unit) {
-        attemptAutoSignIn(
-            context = context,
-            credentialManager = credentialManager,
-            onAuthSuccess = onAuthSuccess,
-            onUnauthenticated = {},
-            scope = scope
-        )
-    }
+    var autoAttempted by remember { mutableStateOf(false) }
 
     val performSignIn: () -> Unit = {
         if (!isLoading) {
-            errorMsg = null
             isLoading = true
+            errorMsg = null
             onGoogleSignInClicked(
                 context = context,
                 credentialManager = credentialManager,
+                scope = scope,
                 onAuthSuccess = {
                     isLoading = false
                     onAuthSuccess()
@@ -115,7 +107,6 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                     isLoading = false
                     errorMsg = msg
                 },
-                scope = scope,
                 onAuthCancelled = {
                     isLoading = false
                 }
@@ -123,78 +114,97 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
         }
     }
 
+    LaunchedEffect(Unit) {
+        if (!autoAttempted) {
+            autoAttempted = true
+            attemptAutoSignIn(
+                context = context,
+                credentialManager = credentialManager,
+                scope = scope,
+                onAuthSuccess = onAuthSuccess,
+                onUnauthenticated = {}
+            )
+        }
+    }
+
     YatraAtmosphericBackground {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val isWide = maxWidth >= 720.dp
+            val isWide = maxWidth >= 760.dp
 
             if (isWide) {
-                // Split Editorial Composition for Tablets & Foldables
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .statusBarsPadding()
-                        .navigationBarsPadding()
                         .padding(YatraSpacing.xl),
-                    horizontalArrangement = Arrangement.spacedBy(YatraSpacing.xl, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(YatraSpacing.xl),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .widthIn(max = 460.dp)
-                            .height(480.dp)
-                            .clip(RoundedCornerShape(YatraRadius.hero))
+                            .weight(1.05f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(28.dp))
                     ) {
-                        HeroArtworkCanvas(modifier = Modifier.fillMaxSize())
+                        EditorialHeroArtwork(modifier = Modifier.fillMaxSize())
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(
+                                            Color.Transparent,
+                                            Color(0xFF162F27).copy(alpha = 0.72f)
+                                        )
+                                    )
+                                )
+                        )
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(YatraSpacing.xl),
-                            verticalArrangement = Arrangement.SpaceBetween,
-                            horizontalAlignment = Alignment.CenterHorizontally
+                                .padding(YatraSpacing.xxl),
+                            verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Spacer(Modifier.height(YatraSpacing.xs))
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                AppLogoBadge(
-                                    size = 84.dp,
-                                    cornerRadius = 26.dp,
-                                    mood = StreakLogoMood.HAPPY
-                                )
-                                Spacer(Modifier.height(YatraSpacing.md))
-                                HeroLanguageBadge()
-                                Spacer(Modifier.height(YatraSpacing.md))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                AppLogoBadge(size = 44.dp, cornerRadius = 13.dp, mood = StreakLogoMood.HAPPY)
                                 Text(
                                     text = "English Yatra",
-                                    fontFamily = FredokaDisplay,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 38.sp,
-                                    color = Color.White,
-                                    letterSpacing = (-0.5).sp
-                                )
-                                Spacer(Modifier.height(6.dp))
-                                GujaratiText(
-                                    text = "અંગ્રેજી યાત્રા — શરૂઆતથી પ્રવાહિતા સુધી",
-                                    color = Color.White.copy(alpha = 0.94f),
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    textAlign = TextAlign.Center
+                                    fontFamily = EditorialSerif,
+                                    fontSize = 26.sp,
+                                    color = Color(0xFF1E3F35)
                                 )
                             }
-                            Text(
-                                text = "48 Structured Lessons • AI Mitra • Offline Ready",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Color.White.copy(alpha = 0.85f),
-                                textAlign = TextAlign.Center
-                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = "GUJARATI  TO  ENGLISH",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    letterSpacing = 1.6.sp,
+                                    color = Color(0xFFF7F3EC).copy(alpha = 0.85f)
+                                )
+                                Text(
+                                    text = "A calm daily sanctuary for fluent English.",
+                                    fontFamily = EditorialSerif,
+                                    fontSize = 38.sp,
+                                    lineHeight = 42.sp,
+                                    color = Color(0xFFF7F3EC)
+                                )
+                                GujaratiText(
+                                    text = "અંગ્રેજી યાત્રા — શરૂઆતથી આત્મવિશ્વાસ સુધી",
+                                    color = Color(0xFFF7F3EC).copy(alpha = 0.88f),
+                                    fontSize = 15.sp
+                                )
+                            }
                         }
                     }
 
                     Column(
                         modifier = Modifier
-                            .weight(1f)
-                            .widthIn(max = 520.dp)
+                            .weight(0.95f)
+                            .widthIn(max = 480.dp)
                             .verticalScroll(rememberScrollState()),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.Start
                     ) {
                         AuthContentColumn(
                             isLoading = isLoading,
@@ -204,7 +214,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                     }
                 }
             } else {
-                // Balanced Portrait Flow with Clean Curved Seam
+                // Serene Full-Bleed Botanical Editorial Portrait Layout
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -214,71 +224,63 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(276.dp)
+                            .height(330.dp)
                     ) {
-                        HeroArtworkCanvas(modifier = Modifier.fillMaxSize())
+                        EditorialHeroArtwork(modifier = Modifier.fillMaxSize())
 
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .statusBarsPadding()
-                                .align(Alignment.Center)
-                                .padding(horizontal = YatraSpacing.xl, vertical = YatraSpacing.md),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                                .align(Alignment.TopCenter)
+                                .padding(top = 24.dp, start = 24.dp, end = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            HeroLanguageBadge()
-                            Spacer(Modifier.height(14.dp))
+                            AppLogoBadge(
+                                size = 50.dp,
+                                cornerRadius = 15.dp,
+                                mood = StreakLogoMood.HAPPY
+                            )
                             Text(
                                 text = "English Yatra",
-                                fontFamily = FredokaDisplay,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 36.sp,
-                                color = Color.White,
-                                letterSpacing = (-0.5).sp
+                                fontFamily = EditorialSerif,
+                                fontSize = 38.sp,
+                                lineHeight = 40.sp,
+                                color = Color(0xFF1E3F35),
+                                textAlign = TextAlign.Center
                             )
-                            Spacer(Modifier.height(4.dp))
                             GujaratiText(
-                                text = "અંગ્રેજી યાત્રા — શરૂઆતથી પ્રવાહિતા સુધી",
-                                color = Color.White.copy(alpha = 0.94f),
+                                text = "અંગ્રેજી યાત્રા",
+                                color = Color(0xFF1E3F35).copy(alpha = 0.78f),
                                 fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
                                 textAlign = TextAlign.Center
                             )
                         }
 
-                        Surface(
-                            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-                            color = MaterialTheme.colorScheme.background,
+                        // Soft curved warm ivory blend at bottom horizon
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(32.dp)
+                                .height(42.dp)
                                 .align(Alignment.BottomCenter)
-                        ) {}
-                    }
-
-                    // Floating dynamic logo overlapping seam cleanly
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp),
-                        contentAlignment = Alignment.TopCenter
-                    ) {
-                        Box(modifier = Modifier.offset(y = (-38).dp)) {
-                            AppLogoBadge(
-                                size = 76.dp,
-                                cornerRadius = 24.dp,
-                                mood = StreakLogoMood.HAPPY
-                            )
-                        }
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(
+                                            Color.Transparent,
+                                            MaterialTheme.colorScheme.background
+                                        )
+                                    )
+                                )
+                        )
                     }
 
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .widthIn(max = YatraLayout.maxNarrowWidth)
-                            .padding(horizontal = YatraSpacing.lg)
-                            .navigationBarsPadding(),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .padding(horizontal = 24.dp, vertical = 12.dp)
+                            .navigationBarsPadding()
                     ) {
                         AuthContentColumn(
                             isLoading = isLoading,
@@ -294,58 +296,25 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
 }
 
 @Composable
-private fun HeroArtworkCanvas(modifier: Modifier = Modifier) {
+private fun EditorialHeroArtwork(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
-    Box(modifier = modifier) {
-        if (isPreview) {
-            Image(
-                painter = painterResource(id = R.drawable.img_hero_journey),
-                contentDescription = "English Yatra learning journey illustration",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else {
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(R.drawable.img_hero_journey)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = "English Yatra learning journey illustration",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFF143530).copy(alpha = 0.72f),
-                            Color(0xFF1F4E46).copy(alpha = 0.58f),
-                            Color(0xFF111513).copy(alpha = 0.88f)
-                        )
-                    )
-                )
+    if (isPreview) {
+        Image(
+            painter = painterResource(id = R.drawable.img_editorial_hero_1798365415404),
+            contentDescription = "Calm botanical path illustrating the English Yatra journey",
+            contentScale = ContentScale.Crop,
+            modifier = modifier
         )
-    }
-}
-
-@Composable
-private fun HeroLanguageBadge() {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = Color.White.copy(alpha = 0.18f),
-        border = BorderStroke(YatraStroke.hairline, Color.White.copy(alpha = 0.35f))
-    ) {
-        Text(
-            text = "GUJARATI  →  ENGLISH",
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.4.sp,
-            color = Color.White,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+    } else {
+        AsyncImage(
+            model = ImageRequest.Builder(context)
+                .data(R.drawable.img_editorial_hero_1798365415404)
+                .crossfade(true)
+                .build(),
+            contentDescription = "Calm botanical path illustrating the English Yatra journey",
+            contentScale = ContentScale.Crop,
+            modifier = modifier
         )
     }
 }
@@ -358,77 +327,67 @@ private fun AuthContentColumn(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         StaggeredEntrance(index = 0) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Speak English with Confidence",
-                    fontFamily = FredokaDisplay,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
-                    textAlign = TextAlign.Center,
+                    text = "GUJARATI  →  ENGLISH",
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.4.sp,
+                    color = SaffronSecondary,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "Learn English gently, at your own pace.",
+                    fontFamily = EditorialSerif,
+                    fontSize = 31.sp,
+                    lineHeight = 35.sp,
                     color = MaterialTheme.colorScheme.onBackground
                 )
-                Spacer(Modifier.height(6.dp))
                 GujaratiText(
-                    text = "A-Z થી શરૂ કરીને AI શિક્ષક, વાર્તાઓ, રોલપ્લે અને બોલવાના અભ્યાસ સાથે દરરોજ શીખો.",
-                    textAlign = TextAlign.Center,
+                    text = "A-Z થી શરૂ કરીને AI શિક્ષક, વાર્તાઓ, રોલપ્લે અને બોલવાના અભ્યાસ સાથે દરરોજ શાંતિથી શીખો.",
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        Spacer(Modifier.height(20.dp))
-
+        // Open, cardless editorial feature list separated by whisper-soft linen rules
         StaggeredEntrance(index = 1) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    FeatureGridCard(
-                        icon = Icons.Rounded.SportsEsports,
-                        title = "Levels 0–5 Map",
-                        subtitleGu = "48 પાઠ • XP અને બેજ",
-                        tint = TealPrimaryBright,
-                        modifier = Modifier.weight(1f)
-                    )
-                    FeatureGridCard(
-                        icon = Icons.Rounded.MenuBook,
-                        title = "325+ Words",
-                        subtitleGu = "ગુજરાતી ઉચ્ચાર સાથે",
-                        tint = SaffronSecondary,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    FeatureGridCard(
-                        icon = Icons.Rounded.AutoAwesome,
-                        title = "AI Tutor Mitra",
-                        subtitleGu = "રોલપ્લે અને ફોટો અનુવાદ",
-                        tint = IndigoTertiary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    FeatureGridCard(
-                        icon = Icons.Rounded.GraphicEq,
-                        title = "Speaking Coach",
-                        subtitleGu = "માઈક્રોફોન વડે અભ્યાસ",
-                        tint = HeartCoral,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+            Column(modifier = Modifier.fillMaxWidth()) {
+                AuthFeatureRow(
+                    icon = Icons.Outlined.Route,
+                    title = "Guided Levels 0–5 Path",
+                    subtitleGu = "48 પાઠ • સ્ટેપ-બાય-સ્ટેપ પ્રગતિ"
+                )
+                HorizontalDivider(color = YatraColors.hairlineBorder)
+                AuthFeatureRow(
+                    icon = Icons.Outlined.MenuBook,
+                    title = "325+ Bilingual Lexicon",
+                    subtitleGu = "ગુજરાતી ઉચ્ચાર અને ફ્લેશકાર્ડ્સ"
+                )
+                HorizontalDivider(color = YatraColors.hairlineBorder)
+                AuthFeatureRow(
+                    icon = Icons.Outlined.AutoAwesome,
+                    title = "AI Mitra & Roleplay Studio",
+                    subtitleGu = "વાતચીત, ફોટો અનુવાદ અને લેખન સહાય"
+                )
+                HorizontalDivider(color = YatraColors.hairlineBorder)
+                AuthFeatureRow(
+                    icon = Icons.Outlined.GraphicEq,
+                    title = "Calm Speaking Coach",
+                    subtitleGu = "માઈક્રોફોન વડે ઉચ્ચાર અભ્યાસ"
+                )
             }
         }
 
-        Spacer(Modifier.height(24.dp))
-
         if (errorMsg != null) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(YatraRadius.button),
                 color = MaterialTheme.colorScheme.errorContainer,
-                border = BorderStroke(YatraStroke.hairline, MaterialTheme.colorScheme.error.copy(alpha = 0.25f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp)
+                border = BorderStroke(YatraStroke.hairline, MaterialTheme.colorScheme.error.copy(alpha = 0.28f)),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = errorMsg,
@@ -440,127 +399,125 @@ private fun AuthContentColumn(
             }
         }
 
-        val signInInteraction = remember { MutableInteractionSource() }
-        Surface(
-            onClick = onSignIn,
-            enabled = !isLoading,
-            interactionSource = signInInteraction,
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.primary,
-            shadowElevation = YatraElevation.raised,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(YatraLayout.buttonHeightHero)
-                .tactilePressScale(signInInteraction, pressedScale = 0.97f, enabled = !isLoading)
-                .testTag("google_sign_in_button")
-        ) {
-            Row(
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            val signInInteraction = remember { MutableInteractionSource() }
+            Surface(
+                onClick = onSignIn,
+                enabled = !isLoading,
+                interactionSource = signInInteraction,
+                shape = RoundedCornerShape(YatraRadius.button),
+                color = MaterialTheme.colorScheme.primary,
+                shadowElevation = 0.dp,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
+                    .fillMaxWidth()
+                    .height(YatraLayout.buttonHeightHero)
+                    .tactilePressScale(signInInteraction, pressedScale = 0.985f, enabled = !isLoading)
+                    .testTag("google_sign_in_button")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            "Signing in...",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    } else {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFFFFFDFA),
+                            modifier = Modifier.size(26.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = "G",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = TealPrimary
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = "Continue with Google  ·  શરૂ કરો",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontSize = 15.sp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
-                        color = Color.White,
-                        strokeWidth = 2.5.dp
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        "Signing in...",
-                        fontFamily = FredokaDisplay,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
-                        color = Color.White
-                    )
-                } else {
-                    Surface(
-                        shape = CircleShape,
-                        color = Color.White,
-                        modifier = Modifier.size(30.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "G",
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 17.sp,
-                                color = TealPrimary
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = "Continue with Google  •  શરૂ કરો",
-                        fontFamily = FredokaDisplay,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        color = Color.White
-                    )
-                }
+                Icon(
+                    Icons.Outlined.VerifiedUser,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(15.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "Your progress syncs securely with Google",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-        }
-
-        Spacer(Modifier.height(14.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Icon(
-                Icons.Rounded.VerifiedUser,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = "Streaks, XP & vocabulary sync securely with Google",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
         }
     }
 }
 
 @Composable
-private fun FeatureGridCard(
+private fun AuthFeatureRow(
     icon: ImageVector,
     title: String,
-    subtitleGu: String,
-    tint: Color,
-    modifier: Modifier = Modifier
+    subtitleGu: String
 ) {
-    YatraCard(
-        shape = RoundedCornerShape(YatraRadius.card),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp),
-        modifier = modifier
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(42.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(tint.copy(alpha = 0.14f)),
+                .size(38.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(23.dp))
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(19.dp)
+            )
         }
-        Spacer(Modifier.height(8.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
-                title,
-                fontFamily = FredokaDisplay,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
             )
             GujaratiText(
-                subtitleGu,
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
+                text = subtitleGu,
+                fontSize = 12.5.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

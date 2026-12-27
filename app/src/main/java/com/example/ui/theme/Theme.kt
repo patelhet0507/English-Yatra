@@ -28,6 +28,9 @@ data class YatraExtendedColors(
     val destructiveContainer: Color,
     val elevatedSurface: Color,
     val mutedSurface: Color,
+    val sageWash: Color,
+    val clayWash: Color,
+    val tealWash: Color,
     val hairlineBorder: Color,
     val auraPrimary: Color,
     val auraSecondary: Color,
@@ -36,7 +39,7 @@ data class YatraExtendedColors(
 
 private val LightExtendedColors = YatraExtendedColors(
     success = SuccessGreen,
-    onSuccess = Color.White,
+    onSuccess = Color(0xFFFFFDFA),
     successContainer = SuccessContainer,
     warning = WarningAmber,
     warningContainer = WarningContainerLight,
@@ -44,6 +47,9 @@ private val LightExtendedColors = YatraExtendedColors(
     destructiveContainer = HeartContainer,
     elevatedSurface = CreamElevated,
     mutedSurface = CreamMuted,
+    sageWash = MutedSageSoft,
+    clayWash = SaffronContainer,
+    tealWash = IndigoContainer,
     hairlineBorder = OutlineLight,
     auraPrimary = Color.Transparent,
     auraSecondary = Color.Transparent,
@@ -52,14 +58,17 @@ private val LightExtendedColors = YatraExtendedColors(
 
 private val DarkExtendedColors = YatraExtendedColors(
     success = SuccessGreenDark,
-    onSuccess = Color(0xFF0A2613),
+    onSuccess = Color(0xFF0E2418),
     successContainer = SuccessContainerDark,
     warning = SaffronDarkSecondary,
     warningContainer = WarningContainerDark,
     destructive = HeartCoralDark,
-    destructiveContainer = Color(0xFF42191B),
+    destructiveContainer = Color(0xFF3E1C1D),
     elevatedSurface = MidnightElevated,
     mutedSurface = MidnightMuted,
+    sageWash = TealDarkContainer,
+    clayWash = SaffronDarkContainer,
+    tealWash = IndigoDarkContainer,
     hairlineBorder = OutlineDark,
     auraPrimary = Color.Transparent,
     auraSecondary = Color.Transparent,
@@ -74,21 +83,21 @@ val YatraColors: YatraExtendedColors
 
 private val LightColorScheme = lightColorScheme(
     primary = TealPrimary,
-    onPrimary = Color(0xFFFCFBF7),
+    onPrimary = Color(0xFFFFFDFA),
     primaryContainer = TealContainer,
     onPrimaryContainer = OnTealContainer,
     secondary = SaffronSecondary,
-    onSecondary = Color(0xFFFCFBF7),
+    onSecondary = Color(0xFFFFFDFA),
     secondaryContainer = SaffronContainer,
     onSecondaryContainer = OnSaffronContainer,
     tertiary = IndigoTertiary,
-    onTertiary = Color(0xFFFCFBF7),
+    onTertiary = Color(0xFFFFFDFA),
     tertiaryContainer = IndigoContainer,
     onTertiaryContainer = OnIndigoContainer,
     error = HeartCoral,
-    onError = Color(0xFFFCFBF7),
+    onError = Color(0xFFFFFDFA),
     errorContainer = HeartContainer,
-    onErrorContainer = Color(0xFF54181B),
+    onErrorContainer = Color(0xFF561D20),
     background = CreamBackground,
     onBackground = OnSurfaceLight,
     surface = SurfaceWhite,
@@ -96,25 +105,25 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = SurfaceVariantLight,
     onSurfaceVariant = OnSurfaceVariantLight,
     outline = OutlineLight,
-    outlineVariant = OutlineLight.copy(alpha = 0.85f)
+    outlineVariant = OutlineLight.copy(alpha = 0.72f)
 )
 
 private val DarkColorScheme = darkColorScheme(
     primary = TealDarkPrimary,
-    onPrimary = Color(0xFF0C241E),
+    onPrimary = Color(0xFF10241D),
     primaryContainer = TealDarkContainer,
     onPrimaryContainer = OnTealDarkContainer,
     secondary = SaffronDarkSecondary,
-    onSecondary = Color(0xFF3A1A0C),
+    onSecondary = Color(0xFF3A1B0E),
     secondaryContainer = SaffronDarkContainer,
     onSecondaryContainer = OnSaffronDarkContainer,
     tertiary = IndigoDarkTertiary,
-    onTertiary = Color(0xFF141E2E),
+    onTertiary = Color(0xFF13252A),
     tertiaryContainer = IndigoDarkContainer,
     onTertiaryContainer = OnIndigoDarkContainer,
     error = HeartCoralDark,
-    onError = Color(0xFF421215),
-    errorContainer = Color(0xFF42191B),
+    onError = Color(0xFF421518),
+    errorContainer = Color(0xFF3E1C1D),
     onErrorContainer = Color(0xFFF6D2D3),
     background = MidnightBackground,
     onBackground = OnSurfaceDark,
@@ -123,14 +132,14 @@ private val DarkColorScheme = darkColorScheme(
     surfaceVariant = MidnightSurfaceVariant,
     onSurfaceVariant = OnSurfaceVariantDark,
     outline = OutlineDark,
-    outlineVariant = OutlineDark.copy(alpha = 0.85f)
+    outlineVariant = OutlineDark.copy(alpha = 0.72f)
 )
 
 val AppShapes = Shapes(
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(14.dp),
-    extraLarge = RoundedCornerShape(16.dp)
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(24.dp)
 )
 
 @Composable

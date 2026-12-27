@@ -30,6 +30,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Home
@@ -139,11 +144,11 @@ private data class NavTab(
 )
 
 private val MAIN_TABS = listOf(
-    NavTab("home", "Home", Icons.Rounded.Home, Icons.Rounded.Home),
-    NavTab("learn", "Learn", Icons.Rounded.MenuBook, Icons.Rounded.MenuBook),
-    NavTab("vocab", "Vocab", Icons.Rounded.Translate, Icons.Rounded.Translate),
-    NavTab("tutor", "AI Tutor", Icons.Rounded.AutoAwesome, Icons.Rounded.AutoAwesome),
-    NavTab("more", "More", Icons.Rounded.MoreHoriz, Icons.Rounded.MoreHoriz)
+    NavTab("home", "Home", Icons.Rounded.Home, Icons.Outlined.Home),
+    NavTab("learn", "Learn", Icons.Rounded.MenuBook, Icons.Outlined.MenuBook),
+    NavTab("vocab", "Vocab", Icons.Rounded.Translate, Icons.Outlined.Translate),
+    NavTab("tutor", "AI Tutor", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
+    NavTab("more", "More", Icons.Rounded.MoreHoriz, Icons.Outlined.MoreHoriz)
 )
 
 class MainActivity : ComponentActivity() {

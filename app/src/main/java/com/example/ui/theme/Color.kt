@@ -2,73 +2,78 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Editorial / Swiss-inspired "English as a Journey" Palette:
-// Archival paper neutrals, deep botanical spruce ink, and restrained terracotta wayfinding.
-val TealPrimary = Color(0xFF1F4E46)          // Primary deep spruce ink
-val TealPrimaryBright = Color(0xFF2D665C)    // Active hover/press tone
-val TealPrimaryDark = Color(0xFF143530)      // Hero panel anchor
-val TealContainer = Color(0xFFE3ECE8)        // Quiet mineral sage wash
-val OnTealContainer = Color(0xFF122F2A)
+// "Quiet Sanctuary" — 4 Core Brand Colors on Warm Ivory & Espresso Charcoal
+// 1. Primary: Deep Botanical Forest (grounding, trustworthy, calm focus)
+val TealPrimary = Color(0xFF1E3F35)          // Primary brand & CTAs
+val TealPrimaryBright = Color(0xFF2B5447)    // Pressed / active forest
+val TealPrimaryDark = Color(0xFF162F27)      // Deep canopy hero anchor
+val TealContainer = Color(0xFFE4ECE6)        // Soft sage mist wash
+val OnTealContainer = Color(0xFF163028)
 
-val SaffronSecondary = Color(0xFFB85A33)     // Restrained terracotta bookmark
-val SaffronSecondaryDark = Color(0xFF934423) // Deep kiln clay
-val SaffronContainer = Color(0xFFF3E4DC)     // Subtle clay tint
-val OnSaffronContainer = Color(0xFF421C0D)
+// 2. Secondary: Muted Sage (soothing botanical balance, completed progress)
+val MutedSage = Color(0xFF5E7C6B)
+val MutedSageSoft = Color(0xFFEDF2EE)
 
-val IndigoTertiary = Color(0xFF3E4E68)       // Muted slate ink
-val IndigoContainer = Color(0xFFE6EAF0)
-val OnIndigoContainer = Color(0xFF1B2433)
+// 3. Accent: Warm Terracotta / Soft Peach-Clay (human warmth, streak, daily goal)
+val SaffronSecondary = Color(0xFFC46A4A)     // Primary warm accent
+val SaffronSecondaryDark = Color(0xFFA05136) // Deep kiln terracotta
+val SaffronContainer = Color(0xFFF6E6DF)     // Soft peach-clay wash
+val OnSaffronContainer = Color(0xFF472013)
 
-val HeartCoral = Color(0xFFA84246)           // Literary crimson error/heart tone
-val HeartContainer = Color(0xFFF5E3E4)
-val GemCyan = Color(0xFF2E6A73)              // Deep mineral teal
-val GemContainer = Color(0xFFE1ECEE)
-val XpGold = Color(0xFF9E7227)               // Aged brass accent
-val XpGoldContainer = Color(0xFFF4ECDA)
-val SuccessGreen = Color(0xFF2B6846)         // Botanical forest green
-val SuccessContainer = Color(0xFFE1EFE6)
+// 4. Supporting Accent: Dusty Slate Teal (audio, listening, dictionary depth)
+val IndigoTertiary = Color(0xFF3D6870)
+val IndigoContainer = Color(0xFFE2ECEE)
+val OnIndigoContainer = Color(0xFF183035)
 
-// Light Surfaces (Warm Archival Paper & Crisp Sheet)
-val CreamBackground = Color(0xFFF6F3EC)
-val SurfaceWhite = Color(0xFFFCFBF7)
-val SurfaceVariantLight = Color(0xFFEDE8DD)
-val OutlineLight = Color(0xFFDDD6C7)
-val OnSurfaceLight = Color(0xFF171D1A)
-val OnSurfaceVariantLight = Color(0xFF5B615C)
+// Semantic Colors (harmonized, muted — never neon)
+val HeartCoral = Color(0xFFA84448)           // Muted berry error / hearts
+val HeartContainer = Color(0xFFF6E4E4)
+val GemCyan = Color(0xFF3D6870)              // Dusty teal gems
+val GemContainer = Color(0xFFE2ECEE)
+val XpGold = Color(0xFFA67B3A)               // Soft aged honey brass
+val XpGoldContainer = Color(0xFFF4ECDE)
+val SuccessGreen = Color(0xFF2D6A4F)         // Calm botanical success
+val SuccessContainer = Color(0xFFE1EEE6)
 
-// Dark Surfaces (Quiet Ink Slate)
-val MidnightBackground = Color(0xFF111513)
-val MidnightSurface = Color(0xFF191F1C)
-val MidnightSurfaceVariant = Color(0xFF232B27)
-val OutlineDark = Color(0xFF2E3833)
+// Light Neutrals — Warm Ivory, Soft Chalk, Linen
+val CreamBackground = Color(0xFFF7F3EC)      // Main canvas
+val CreamMuted = Color(0xFFEFE9DD)           // Secondary canvas / tonal pool
+val SurfaceWhite = Color(0xFFFFFDFA)         // Elevated card / sheet
+val CreamElevated = Color(0xFFFFFDFA)
+val SurfaceVariantLight = Color(0xFFEDE6DA)  // Subtle fill / track
+val OutlineLight = Color(0xFFE4DCCF)         // Whisper-soft linen border
+val OnSurfaceLight = Color(0xFF222522)       // Warm charcoal primary text
+val OnSurfaceVariantLight = Color(0xFF676B64) // Muted stone secondary text
+
+// Dark Neutrals — Warm Espresso-Forest Charcoal (never harsh pure black)
+val MidnightBackground = Color(0xFF131614)
+val MidnightMuted = Color(0xFF181C19)
+val MidnightSurface = Color(0xFF1D221E)
+val MidnightElevated = Color(0xFF232924)
+val MidnightSurfaceVariant = Color(0xFF282F2A)
+val OutlineDark = Color(0xFF313933)
 val OnSurfaceDark = Color(0xFFEDE8DF)
-val OnSurfaceVariantDark = Color(0xFFA1AAA3)
+val OnSurfaceVariantDark = Color(0xFFA3ABA2)
 
-val TealDarkPrimary = Color(0xFF8FB5A8)
-val TealDarkContainer = Color(0xFF1E332D)
-val OnTealDarkContainer = Color(0xFFD6EAE2)
+val TealDarkPrimary = Color(0xFF8FB8A4)
+val TealDarkContainer = Color(0xFF1F332B)
+val OnTealDarkContainer = Color(0xFFD8EBE1)
 
-val SaffronDarkSecondary = Color(0xFFDD8A63)
-val SaffronDarkContainer = Color(0xFF3B241A)
-val OnSaffronDarkContainer = Color(0xFFF6D9CB)
+val SaffronDarkSecondary = Color(0xFFDF8F6E)
+val SaffronDarkContainer = Color(0xFF3B241B)
+val OnSaffronDarkContainer = Color(0xFFF7DBCF)
 
-val IndigoDarkTertiary = Color(0xFF9EB0CC)
-val IndigoDarkContainer = Color(0xFF232D3D)
-val OnIndigoDarkContainer = Color(0xFFDCE4F0)
+val IndigoDarkTertiary = Color(0xFF8AB5BE)
+val IndigoDarkContainer = Color(0xFF1E3034)
+val OnIndigoDarkContainer = Color(0xFFD4E7EB)
 
-// Supporting muted editorial accents
-val SoftSageMist = Color(0xFF8DA198)
-val SoftLavender = Color(0xFF6E6580)
-val SoftClay = Color(0xFFA86552)
-val CreamElevated = Color(0xFFFCFBF7)
-val CreamMuted = Color(0xFFEFECE3)
-val MidnightElevated = Color(0xFF1C231F)
-val MidnightMuted = Color(0xFF151A17)
-
-// Semantic feedback tokens
-val WarningAmber = Color(0xFF9E6A22)
-val WarningContainerLight = Color(0xFFF5EBDA)
-val WarningContainerDark = Color(0xFF362815)
-val SuccessContainerDark = Color(0xFF1A3123)
-val SuccessGreenDark = Color(0xFF7CB893)
-val HeartCoralDark = Color(0xFFE07A7E)
+// Semantic Dark & Supporting Accents
+val SoftSageMist = Color(0xFF8DA598)
+val SoftLavender = Color(0xFF7B738C)         // Restrained gentle lavender accent
+val SoftClay = Color(0xFFB5725C)
+val WarningAmber = Color(0xFFB07D3A)
+val WarningContainerLight = Color(0xFFF5EBDC)
+val WarningContainerDark = Color(0xFF352816)
+val SuccessContainerDark = Color(0xFF1B3126)
+val SuccessGreenDark = Color(0xFF7FB898)
+val HeartCoralDark = Color(0xFFDE7E81)
