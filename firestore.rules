@@ -78,6 +78,16 @@ service cloud.firestore {
         (!('notifReleases' in data) || data.notifReleases is bool) &&
         (!('notifAnnouncements' in data) || data.notifAnnouncements is bool) &&
         (!('notifFeatures' in data) || data.notifFeatures is bool) &&
+        (!('notifDailyReminders' in data) || data.notifDailyReminders is bool) &&
+        (!('notifVocabGrammar' in data) || data.notifVocabGrammar is bool) &&
+        (!('notifSpeakingListening' in data) || data.notifSpeakingListening is bool) &&
+        (!('notifStreaksMilestones' in data) || data.notifStreaksMilestones is bool) &&
+        (!('notifWeeklySummary' in data) || data.notifWeeklySummary is bool) &&
+        (!('notifLessonSuggestions' in data) || data.notifLessonSuggestions is bool) &&
+        (!('notifMaxPerDay' in data) || (data.notifMaxPerDay is int && data.notifMaxPerDay >= 1 && data.notifMaxPerDay <= 4)) &&
+        (!('quietHoursStart' in data) || (data.quietHoursStart is int && data.quietHoursStart >= 0 && data.quietHoursStart <= 23)) &&
+        (!('quietHoursEnd' in data) || (data.quietHoursEnd is int && data.quietHoursEnd >= 0 && data.quietHoursEnd <= 23)) &&
+        (!('preferredStudyHour' in data) || (data.preferredStudyHour is int && data.preferredStudyHour >= 0 && data.preferredStudyHour <= 23)) &&
         isValidTimestamp(data.createdAt) &&
         isValidTimestamp(data.updatedAt);
     }
@@ -198,6 +208,9 @@ service cloud.firestore {
           'gems', 'unlockedFrames', 'equippedFrame', 'fontScale',
           'reminderEnabled', 'reminderHour', 'reminderMinute', 'studyCircleCode',
           'lastSeenChangelogVersion', 'notifReleases', 'notifAnnouncements', 'notifFeatures',
+          'notifDailyReminders', 'notifVocabGrammar', 'notifSpeakingListening',
+          'notifStreaksMilestones', 'notifWeeklySummary', 'notifLessonSuggestions',
+          'notifMaxPerDay', 'quietHoursStart', 'quietHoursEnd', 'preferredStudyHour',
           'createdAt', 'updatedAt'
         ]) &&
         incoming().xp == 0 &&
@@ -221,6 +234,9 @@ service cloud.firestore {
             'gems', 'unlockedFrames', 'equippedFrame', 'fontScale',
             'reminderEnabled', 'reminderHour', 'reminderMinute', 'studyCircleCode',
             'lastSeenChangelogVersion', 'notifReleases', 'notifAnnouncements', 'notifFeatures',
+            'notifDailyReminders', 'notifVocabGrammar', 'notifSpeakingListening',
+            'notifStreaksMilestones', 'notifWeeklySummary', 'notifLessonSuggestions',
+            'notifMaxPerDay', 'quietHoursStart', 'quietHoursEnd', 'preferredStudyHour',
             'updatedAt'
           ])
         )
@@ -335,6 +351,53 @@ service cloud.firestore {
             'enabledTopics', 'locale', 'deviceModel', 'updatedAt'
           ]);
         allow delete: if isValidId(userId) && isValidId(tokenId) && isOwner(userId);
+      }
+
+      // Personalized AI & FCM notification history and delivery status (owner-only)
+      match /notificationHistory/{notifId} {
+        allow get: if isValidId(userId) && isValidId(notifId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(notifId) && isOwner(userId) &&
+          incoming().notificationId is string && incoming().notificationId == notifId &&
+          incoming().category in [
+            'daily_reminder', 'vocab_grammar', 'speaking_listening',
+            'streak_milestone', 'weekly_summary', 'lesson_suggestion',
+            'feature', 'release', 'announcement'
+          ] &&
+          incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 120 &&
+          incoming().body is string && incoming().body.size() >= 1 && incoming().body.size() <= 600 &&
+          incoming().rationale is string && incoming().rationale.size() <= 240 &&
+          incoming().targetRoute is string && incoming().targetRoute.size() >= 1 && incoming().targetRoute.size() <= 80 &&
+          incoming().status in ['scheduled', 'delivered', 'opened', 'suppressed', 'failed'] &&
+          incoming().source in ['ai_coach', 'fcm_push', 'fallback'] &&
+          incoming().aiModel is string && incoming().aiModel.size() <= 64 &&
+          incoming().dedupeKey is string && incoming().dedupeKey.size() <= 120 &&
+          incoming().scheduledForMs is int && incoming().scheduledForMs >= 0 &&
+          incoming().deliveredAtMs is int && incoming().deliveredAtMs >= 0 &&
+          incoming().openedAtMs is int && incoming().openedAtMs >= 0 &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().keys().hasAll([
+            'notificationId', 'category', 'title', 'body', 'rationale', 'targetRoute',
+            'status', 'source', 'aiModel', 'dedupeKey',
+            'scheduledForMs', 'deliveredAtMs', 'openedAtMs', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'notificationId', 'category', 'title', 'body', 'rationale', 'targetRoute',
+            'status', 'source', 'aiModel', 'dedupeKey',
+            'scheduledForMs', 'deliveredAtMs', 'openedAtMs', 'createdAt', 'updatedAt'
+          ]);
+        allow update: if isValidId(userId) && isValidId(notifId) && isOwner(userId) &&
+          incoming().notificationId == existing().notificationId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().status in ['scheduled', 'delivered', 'opened', 'suppressed', 'failed'] &&
+          incoming().deliveredAtMs is int && incoming().deliveredAtMs >= 0 &&
+          incoming().openedAtMs is int && incoming().openedAtMs >= 0 &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'deliveredAtMs', 'openedAtMs', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(notifId) && isOwner(userId);
       }
     }
 

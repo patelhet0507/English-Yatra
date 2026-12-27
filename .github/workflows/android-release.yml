@@ -228,6 +228,7 @@ jobs:
         if: steps.release_check.outputs.is_new_version == 'true'
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           VERSION_NAME: ${{ steps.version.outputs.version_name }}
           VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
@@ -235,9 +236,13 @@ jobs:
             echo "::warning::Release published, but FCM push notification was NOT sent because the FIREBASE_SERVICE_ACCOUNT_JSON GitHub Secret is missing. Add a Firebase service account JSON secret to enable automatic release alerts."
             exit 0
           fi
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::notice::GEMINI_API_KEY GitHub Secret is not set; sending verified changelog summary instead of AI-written release copy."
+          fi
           python3 -m pip install --quiet google-auth requests
           python3 scripts/send_fcm_notification.py \
             --from-changelog \
+            --ai-release-notes \
             --version "$VERSION_NAME" \
             --version-code "$VERSION_CODE" \
             --dedupe-id "release_${VERSION_NAME}"

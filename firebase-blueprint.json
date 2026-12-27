@@ -36,6 +36,16 @@
         "notifReleases": { "type": "boolean", "description": "Opt-in for new app release and update push notifications." },
         "notifAnnouncements": { "type": "boolean", "description": "Opt-in for important announcements push notifications." },
         "notifFeatures": { "type": "boolean", "description": "Opt-in for new learning feature push notifications." },
+        "notifDailyReminders": { "type": "boolean", "description": "Opt-in for personalized daily learning reminders." },
+        "notifVocabGrammar": { "type": "boolean", "description": "Opt-in for vocabulary and grammar improvement tips." },
+        "notifSpeakingListening": { "type": "boolean", "description": "Opt-in for speaking and listening practice nudges." },
+        "notifStreaksMilestones": { "type": "boolean", "description": "Opt-in for streak reminders and milestone celebrations." },
+        "notifWeeklySummary": { "type": "boolean", "description": "Opt-in for weekly learning progress summaries." },
+        "notifLessonSuggestions": { "type": "boolean", "description": "Opt-in for AI-explained next lesson recommendations." },
+        "notifMaxPerDay": { "type": "integer", "description": "Maximum coach notifications per day (1..4)." },
+        "quietHoursStart": { "type": "integer", "description": "Quiet hours start hour (0..23)." },
+        "quietHoursEnd": { "type": "integer", "description": "Quiet hours end hour (0..23)." },
+        "preferredStudyHour": { "type": "integer", "description": "Learned or configured preferred study hour (0..23)." },
         "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
       },
@@ -188,6 +198,33 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["token", "platform", "appVersion", "versionCode", "enabledTopics", "locale", "deviceModel", "updatedAt"]
+    },
+    "NotificationHistoryEntry": {
+      "title": "NotificationHistoryEntry",
+      "description": "Owner-only log of AI-generated and FCM-delivered notifications with delivery status.",
+      "type": "object",
+      "properties": {
+        "notificationId": { "type": "string" },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "rationale": { "type": "string" },
+        "targetRoute": { "type": "string" },
+        "status": { "type": "string", "enum": ["scheduled", "delivered", "opened", "suppressed", "failed"] },
+        "source": { "type": "string", "enum": ["ai_coach", "fcm_push", "fallback"] },
+        "aiModel": { "type": "string" },
+        "dedupeKey": { "type": "string" },
+        "scheduledForMs": { "type": "integer" },
+        "deliveredAtMs": { "type": "integer" },
+        "openedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "notificationId", "category", "title", "body", "rationale", "targetRoute",
+        "status", "source", "aiModel", "dedupeKey", "scheduledForMs", "deliveredAtMs",
+        "openedAtMs", "createdAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -218,6 +255,10 @@
     "/users/{userId}/fcmTokens/{tokenId}": {
       "schema": { "$ref": "#/entities/FcmToken" },
       "description": "Owner-only FCM device registration tokens and subscribed topic metadata."
+    },
+    "/users/{userId}/notificationHistory/{notifId}": {
+      "schema": { "$ref": "#/entities/NotificationHistoryEntry" },
+      "description": "Owner-only notification history and delivery status log."
     },
     "/leaderboard/{userId}": {
       "schema": { "$ref": "#/entities/LeaderboardEntry" },

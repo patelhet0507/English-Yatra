@@ -460,7 +460,81 @@ test("UserProfile allows owner to update push notification preferences", async (
       updatedAt: new Date(Date.now() - 500),
     })
   );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      notifDailyReminders: true,
+      notifVocabGrammar: true,
+      notifSpeakingListening: false,
+      notifStreaksMilestones: true,
+      notifWeeklySummary: true,
+      notifLessonSuggestions: true,
+      notifMaxPerDay: 2,
+      quietHoursStart: 22,
+      quietHoursEnd: 7,
+      preferredStudyHour: 19,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      notifMaxPerDay: 10,
+      updatedAt: new Date(Date.now() - 200),
+    })
+  );
 });
+
+test("notificationHistory enforces owner isolation and status-only updates", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = new Date(Date.now() - 2000);
+  const notifId = "ai_notif_001";
+
+  const entry = {
+    notificationId: notifId,
+    category: "vocab_grammar",
+    title: "Quick review for 2 words",
+    body: "Spend 2 minutes refreshing your due words before evening.",
+    rationale: "2 saved words are due for spaced repetition today.",
+    targetRoute: "vocab",
+    status: "delivered",
+    source: "ai_coach",
+    aiModel: "gemini-3.5-flash-lite",
+    dedupeKey: "vocab_grammar_2026_12_27",
+    scheduledForMs: Date.now() - 2000,
+    deliveredAtMs: Date.now() - 1000,
+    openedAtMs: 0,
+    createdAt: ts,
+    updatedAt: ts,
+  };
+
+  await assertFails(
+    unauthDb.collection("users").doc(ALICE_UID).collection("notificationHistory").doc(notifId).set(entry)
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("notificationHistory").doc(notifId).set(entry)
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("notificationHistory").doc(notifId).get()
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("notificationHistory").doc(notifId).update({
+      status: "opened",
+      openedAtMs: Date.now() - 100,
+      updatedAt: new Date(Date.now() - 100),
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("notificationHistory").doc(notifId).update({
+      title: "Tampered",
+      updatedAt: new Date(Date.now() - 50),
+    })
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("notificationHistory").doc(notifId).delete()
+  );
+});
+
 
 
 

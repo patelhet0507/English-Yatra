@@ -90,6 +90,8 @@ import com.example.core.GitHubReleaseUpdater
 import com.example.core.PushDestination
 import com.example.core.PushNotificationManager
 import com.example.core.ReminderManager
+import com.example.core.SmartNotifSettings
+import com.example.core.SmartNotificationScheduler
 import com.example.core.configureAppCheck
 import com.example.core.handleAppCheckNewIntent
 import com.example.core.isCurrentUserAdmin
@@ -125,6 +127,7 @@ import com.example.ui.screens.LearningPathScreen
 import com.example.ui.screens.LessonScreen
 import com.example.ui.screens.MistakesClinicScreen
 import com.example.ui.screens.MoreHubScreen
+import com.example.ui.screens.NotificationHistoryScreen
 import com.example.ui.screens.OfflinePacksScreen
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.PricingScreen
@@ -221,6 +224,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        SmartNotificationScheduler.setAppInForeground(true)
+    }
+
+    override fun onStop() {
+        SmartNotificationScheduler.setAppInForeground(false)
+        super.onStop()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -280,6 +293,11 @@ private fun AuthenticatedYatraApp(
     val toastMessage by yatraViewModel.toastMessage.collectAsStateWithLifecycle()
     val celebrationBadge by yatraViewModel.celebrationBadge.collectAsStateWithLifecycle()
     val dismissedChangelogVersion by yatraViewModel.dismissedChangelogVersion.collectAsStateWithLifecycle()
+    val mergedNotificationHistory by yatraViewModel.mergedNotificationHistory.collectAsStateWithLifecycle()
+    val unreadNotificationsCount by yatraViewModel.unreadNotificationsCount.collectAsStateWithLifecycle()
+    val aiNotifQueue by yatraViewModel.aiNotifQueue.collectAsStateWithLifecycle()
+    val isRefreshingAiQueue by yatraViewModel.isRefreshingAiQueue.collectAsStateWithLifecycle()
+    val aiQueueNotice by yatraViewModel.aiQueueNotice.collectAsStateWithLifecycle()
 
     val changelogReleases = remember(context) { ChangelogManager.loadReleases(context) }
     val latestChangelogVersion = remember(changelogReleases) {
@@ -411,29 +429,99 @@ private fun AuthenticatedYatraApp(
     }
 
     var pushStatusRefreshTick by remember(uid) { mutableStateOf(0) }
+    LaunchedEffect(uid) {
+        yatraViewModel.reloadLocalNotificationState(context)
+    }
+
     LaunchedEffect(
         uid,
         profile?.notifReleases,
         profile?.notifAnnouncements,
-        profile?.notifFeatures
+        profile?.notifFeatures,
+        profile?.notifDailyReminders,
+        profile?.notifVocabGrammar,
+        profile?.notifSpeakingListening,
+        profile?.notifStreaksMilestones,
+        profile?.notifWeeklySummary,
+        profile?.notifLessonSuggestions,
+        profile?.notifMaxPerDay,
+        profile?.quietHoursStart,
+        profile?.quietHoursEnd,
+        profile?.preferredStudyHour
     ) {
         val current = profile ?: return@LaunchedEffect
+        val smart = SmartNotifSettings.fromProfile(current)
+        SmartNotificationScheduler.saveSettings(context, smart)
+        SmartNotificationScheduler.scheduleNextSmartCoachAlert(context, smart)
         val syncedPrefs = PushNotificationManager.syncPreferencesFromProfile(context, current)
         PushNotificationManager.syncTokenAndTopics(context, uid, syncedPrefs)
         pushStatusRefreshTick += 1
     }
 
-    LaunchedEffect(pendingPushDestination, profile?.onboardingCompleted) {
+    LaunchedEffect(
+        uid,
+        profile?.onboardingCompleted,
+        profile?.lessonsCompleted,
+        profile?.currentLevel,
+        profile?.streakDays,
+        profile?.dailyXpDate
+    ) {
+        val current = profile ?: return@LaunchedEffect
+        if (current.onboardingCompleted) {
+            yatraViewModel.refreshAiNotificationQueue(context, forceRefresh = false)
+        }
+    }
+
+    var baselineStreak by remember(uid) { mutableStateOf<Long?>(null) }
+    var baselineLessons by remember(uid) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(profile?.streakDays, profile?.lessonsCompleted) {
+        val current = profile ?: return@LaunchedEffect
+        val prevS = baselineStreak
+        val prevL = baselineLessons
+        if (prevS != null && prevL != null &&
+            (current.streakDays > prevS || current.lessonsCompleted > prevL)
+        ) {
+            yatraViewModel.triggerMilestoneNotificationIfEligible(
+                context = context,
+                streakDays = current.streakDays,
+                lessonsCompleted = current.lessonsCompleted
+            )
+        }
+        baselineStreak = current.streakDays
+        baselineLessons = current.lessonsCompleted
+    }
+
+    LaunchedEffect(pendingPushDestination, profile?.onboardingCompleted, allLessonsMerged.size) {
         val destination = pendingPushDestination ?: return@LaunchedEffect
         val current = profile ?: return@LaunchedEffect
         if (!current.onboardingCompleted) return@LaunchedEffect
+        if (destination.dedupeKey?.startsWith("id:") == true) {
+            yatraViewModel.markNotificationOpened(context, destination.dedupeKey.removePrefix("id:"))
+        }
         activeLesson = null
         assessmentLevelFilter = null
-        if (MAIN_TABS.any { it.id == destination.routeOrTab }) {
-            activeRoute = null
-            activeTab = destination.routeOrTab
-        } else {
-            activeRoute = destination.routeOrTab
+        when {
+            MAIN_TABS.any { it.id == destination.routeOrTab } -> {
+                activeRoute = null
+                activeTab = destination.routeOrTab
+            }
+            destination.routeOrTab.startsWith("lesson/") -> {
+                val lessonId = destination.routeOrTab.removePrefix("lesson/")
+                val found = allLessonsMerged.firstOrNull { it.id == lessonId }
+                    ?: CurriculumCatalog.allLessons.firstOrNull { it.id == lessonId }
+                if (found != null) {
+                    activeRoute = null
+                    activeLesson = found
+                } else {
+                    activeRoute = null
+                    activeTab = "learn"
+                }
+            }
+            destination.routeOrTab.startsWith("assessments/") -> {
+                assessmentLevelFilter = destination.routeOrTab.removePrefix("assessments/").toIntOrNull()
+                activeRoute = "assessments"
+            }
+            else -> activeRoute = destination.routeOrTab
         }
         onConsumePushDestination()
     }
@@ -527,6 +615,7 @@ private fun AuthenticatedYatraApp(
                                     yatraViewModel.reportContent("lesson", lesson.id, reason)
                                 },
                                 onComplete = { correctCount, totalCount ->
+                                    SmartNotificationScheduler.recordStudyActivityHour(context)
                                     yatraViewModel.finishLesson(lesson, correctCount, totalCount) {
                                         activeLesson = null
                                     }
@@ -570,47 +659,123 @@ private fun AuthenticatedYatraApp(
                                     currentTier = userProfile.subscriptionTier,
                                     onBack = { activeRoute = null }
                                 )
-                                "settings" -> SettingsScreen(
-                                    profile = userProfile,
-                                    onSaveSettings = { name, lang, target, dark, sound, hints, emoji ->
-                                        yatraViewModel.updateSettings(name, lang, target, dark, sound, hints, emoji)
-                                    },
-                                    onUpdateFontScale = { yatraViewModel.updateFontScale(it) },
-                                    onUpdateReminder = { enabled, hr, min -> yatraViewModel.updateReminderSettings(enabled, hr, min) },
-                                    pushStatusTick = pushStatusRefreshTick,
-                                    onUpdateNotificationPrefs = { releases, announcements, features ->
-                                        yatraViewModel.updateNotificationPreferences(context, releases, announcements, features)
-                                        pushStatusRefreshTick += 1
-                                    },
-                                    updateConfig = appUpdateConfig,
-                                    isCheckingUpdate = isCheckingUpdate,
-                                    onCheckForUpdates = {
-                                        yatraViewModel.checkForUpdates(manual = true) { cfg ->
-                                            AppUpdateManager.recordCheckedNow(context)
-                                            if (cfg != null && (AppUpdateManager.isBuildUpdateAvailable(cfg) ||
-                                                    AppUpdateManager.isContentUpdateAvailable(context, cfg))
-                                            ) {
-                                                yatraViewModel.resetApkDownloadState()
-                                                showUpdateDialog = true
+                                "settings" -> {
+                                    val smart = SmartNotifSettings.fromProfile(userProfile)
+                                    val learnedHour = SmartNotificationScheduler.learnedPreferredStudyHour(
+                                        context,
+                                        smart.preferredStudyHour,
+                                        smart
+                                    )
+                                    SettingsScreen(
+                                        profile = userProfile,
+                                        onSaveSettings = { name, lang, target, dark, sound, hints, emoji ->
+                                            yatraViewModel.updateSettings(name, lang, target, dark, sound, hints, emoji)
+                                        },
+                                        onUpdateFontScale = { yatraViewModel.updateFontScale(it) },
+                                        onUpdateReminder = { enabled, hr, min -> yatraViewModel.updateReminderSettings(enabled, hr, min) },
+                                        pushStatusTick = pushStatusRefreshTick,
+                                        onUpdateNotificationPrefs = { releases, announcements, features ->
+                                            yatraViewModel.updateNotificationPreferences(context, releases, announcements, features)
+                                            pushStatusRefreshTick += 1
+                                        },
+                                        smartSettings = smart,
+                                        learnedStudyHour = learnedHour,
+                                        hasLearnedHabit = SmartNotificationScheduler.hasLearnedHabit(context),
+                                        unreadNotificationsCount = unreadNotificationsCount,
+                                        isRefreshingAiQueue = isRefreshingAiQueue,
+                                        onUpdateSmartSettings = { updated ->
+                                            yatraViewModel.updateSmartNotificationSettings(context, updated)
+                                            pushStatusRefreshTick += 1
+                                        },
+                                        onOpenNotificationHistory = { activeRoute = "notification_history" },
+                                        onPreviewAiCoach = { yatraViewModel.sendAiCoachPreview(context) },
+                                        updateConfig = appUpdateConfig,
+                                        isCheckingUpdate = isCheckingUpdate,
+                                        onCheckForUpdates = {
+                                            yatraViewModel.checkForUpdates(manual = true) { cfg ->
+                                                AppUpdateManager.recordCheckedNow(context)
+                                                if (cfg != null && (AppUpdateManager.isBuildUpdateAvailable(cfg) ||
+                                                        AppUpdateManager.isContentUpdateAvailable(context, cfg))
+                                                ) {
+                                                    yatraViewModel.resetApkDownloadState()
+                                                    showUpdateDialog = true
+                                                }
                                             }
+                                        },
+                                        onOpenUpdateDialog = { showUpdateDialog = true },
+                                        latestChangelogVersion = latestChangelogVersion,
+                                        hasUnseenChangelog = hasUnseenChangelog,
+                                        onOpenChangelog = { activeRoute = "changelog" },
+                                        onSubmitReport = { type, id, reason ->
+                                            yatraViewModel.reportContent(type, id, reason)
+                                        },
+                                        onSignOut = {
+                                            signOut(
+                                                credentialManager = credentialManager,
+                                                scope = scope,
+                                                onBeforeSignOut = { PushNotificationManager.detachTokenOnSignOut(context) }
+                                            )
+                                        },
+                                        onBack = { activeRoute = null }
+                                    )
+                                }
+                                "notification_history" -> {
+                                    val smart = SmartNotifSettings.fromProfile(userProfile)
+                                    val learnedHour = SmartNotificationScheduler.learnedPreferredStudyHour(
+                                        context,
+                                        smart.preferredStudyHour,
+                                        smart
+                                    )
+                                    val navigateFromHistory: (String) -> Unit = { route ->
+                                        when {
+                                            route == "admin" && !isCurrentUserAdmin() -> activeRoute = null
+                                            MAIN_TABS.any { it.id == route } -> {
+                                                activeRoute = null
+                                                activeTab = route
+                                            }
+                                            route.startsWith("lesson/") -> {
+                                                val lessonId = route.removePrefix("lesson/")
+                                                val found = allLessonsMerged.firstOrNull { it.id == lessonId }
+                                                    ?: CurriculumCatalog.allLessons.firstOrNull { it.id == lessonId }
+                                                if (found != null) {
+                                                    activeRoute = null
+                                                    activeLesson = found
+                                                } else {
+                                                    activeRoute = null
+                                                    activeTab = "learn"
+                                                }
+                                            }
+                                            route.startsWith("assessments/") -> {
+                                                assessmentLevelFilter = route.removePrefix("assessments/").toIntOrNull()
+                                                activeRoute = "assessments"
+                                            }
+                                            else -> activeRoute = route
                                         }
-                                    },
-                                    onOpenUpdateDialog = { showUpdateDialog = true },
-                                    latestChangelogVersion = latestChangelogVersion,
-                                    hasUnseenChangelog = hasUnseenChangelog,
-                                    onOpenChangelog = { activeRoute = "changelog" },
-                                    onSubmitReport = { type, id, reason ->
-                                        yatraViewModel.reportContent(type, id, reason)
-                                    },
-                                    onSignOut = {
-                                        signOut(
-                                            credentialManager = credentialManager,
-                                            scope = scope,
-                                            onBeforeSignOut = { PushNotificationManager.detachTokenOnSignOut(context) }
-                                        )
-                                    },
-                                    onBack = { activeRoute = null }
-                                )
+                                    }
+                                    NotificationHistoryScreen(
+                                        history = mergedNotificationHistory,
+                                        upcomingQueue = aiNotifQueue,
+                                        settings = smart,
+                                        learnedPreferredHour = learnedHour,
+                                        hasLearnedHabit = SmartNotificationScheduler.hasLearnedHabit(context),
+                                        isRefreshingAi = isRefreshingAiQueue,
+                                        aiNotice = aiQueueNotice,
+                                        onRefreshAiQueue = {
+                                            yatraViewModel.refreshAiNotificationQueue(context, forceRefresh = true)
+                                        },
+                                        onPreviewCoachAlert = {
+                                            yatraViewModel.sendAiCoachPreview(context)
+                                        },
+                                        onOpenItem = { item ->
+                                            yatraViewModel.markNotificationOpened(context, item.notificationId)
+                                            navigateFromHistory(item.targetRoute)
+                                        },
+                                        onOpenQueueRoute = navigateFromHistory,
+                                        onMarkAllRead = { yatraViewModel.markAllNotificationsRead(context) },
+                                        onClearHistory = { yatraViewModel.clearNotificationHistory(context) },
+                                        onBack = { activeRoute = null }
+                                    )
+                                }
                                 "changelog" -> ChangelogScreen(
                                     releases = changelogReleases,
                                     installedVersionName = AppUpdateManager.installedVersionName,
@@ -779,6 +944,7 @@ private fun AuthenticatedYatraApp(
                                                 isAdmin = yatraViewModel.isAdmin,
                                                 latestVersion = latestChangelogVersion,
                                                 hasUnseenChangelog = hasUnseenChangelog,
+                                                unreadNotificationsCount = unreadNotificationsCount,
                                                 onOpenRoute = openRoute
                                             )
                                         }

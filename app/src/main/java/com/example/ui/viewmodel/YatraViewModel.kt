@@ -3,10 +3,17 @@ package com.example.ui.viewmodel
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.AiNotificationEngine
 import com.example.core.ApkDownloadState
 import com.example.core.AppUpdateManager
+import com.example.core.CoachNotificationCategory
 import com.example.core.DateUtils
+import com.example.core.GeneratedCoachNotification
 import com.example.core.GitHubReleaseUpdater
+import com.example.core.LocalNotifHistoryItem
+import com.example.core.PushNotificationManager
+import com.example.core.SmartNotifSettings
+import com.example.core.SmartNotificationScheduler
 import com.example.core.isCurrentUserAdmin
 import com.example.data.curriculum.AssessmentsAndBadgesData
 import com.example.data.curriculum.CurriculumCatalog
@@ -22,6 +29,7 @@ import com.example.data.model.GeneratedLevelRecord
 import com.example.data.model.LeaderboardEntry
 import com.example.data.model.Lesson
 import com.example.data.model.LessonProgress
+import com.example.data.model.NotificationHistoryEntry
 import com.example.data.model.SavedWord
 import com.example.data.model.StudyCircle
 import com.example.data.model.StudyCircleMember
@@ -116,6 +124,57 @@ class YatraViewModel(
 
     val generatedLevelsState: StateFlow<DataUiState<List<GeneratedLevelRecord>>> =
         repository.observeGeneratedLevels(uid).toSafeStateFlow("Failed to load generated levels.")
+
+    val notificationHistoryState: StateFlow<DataUiState<List<NotificationHistoryEntry>>> =
+        repository.observeNotificationHistory(uid).toSafeStateFlow("Failed to load notification history.")
+
+    private val _localNotifHistory = MutableStateFlow<List<LocalNotifHistoryItem>>(emptyList())
+    val localNotifHistory: StateFlow<List<LocalNotifHistoryItem>> = _localNotifHistory.asStateFlow()
+
+    private val _aiNotifQueue = MutableStateFlow<List<GeneratedCoachNotification>>(emptyList())
+    val aiNotifQueue: StateFlow<List<GeneratedCoachNotification>> = _aiNotifQueue.asStateFlow()
+
+    private val _isRefreshingAiQueue = MutableStateFlow(false)
+    val isRefreshingAiQueue: StateFlow<Boolean> = _isRefreshingAiQueue.asStateFlow()
+
+    private val _aiQueueNotice = MutableStateFlow<String?>(null)
+    val aiQueueNotice: StateFlow<String?> = _aiQueueNotice.asStateFlow()
+
+    val mergedNotificationHistory: StateFlow<List<LocalNotifHistoryItem>> = combine(
+        notificationHistoryState,
+        _localNotifHistory
+    ) { remoteState, localItems ->
+        val remoteItems = (remoteState as? DataUiState.Success)?.data.orEmpty().map { e ->
+            LocalNotifHistoryItem(
+                notificationId = e.notificationId.ifBlank { e.id },
+                category = e.category,
+                title = e.title,
+                body = e.body,
+                rationale = e.rationale,
+                targetRoute = e.targetRoute,
+                status = e.status,
+                source = e.source,
+                aiModel = e.aiModel,
+                dedupeKey = e.dedupeKey,
+                scheduledForMs = e.scheduledForMs,
+                deliveredAtMs = e.deliveredAtMs,
+                openedAtMs = e.openedAtMs,
+                createdAtMs = e.createdAt?.toDate()?.time ?: e.deliveredAtMs.takeIf { it > 0L } ?: e.scheduledForMs
+            )
+        }
+        val byId = LinkedHashMap<String, LocalNotifHistoryItem>()
+        (localItems + remoteItems).sortedByDescending { it.createdAtMs }.forEach { item ->
+            val existing = byId[item.notificationId]
+            if (existing == null || (existing.status != "opened" && item.status == "opened")) {
+                byId[item.notificationId] = item
+            }
+        }
+        byId.values.sortedByDescending { it.createdAtMs }.take(80)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
+
+    val unreadNotificationsCount: StateFlow<Int> = mergedNotificationHistory
+        .map { list -> list.count { it.status == "delivered" } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), 0)
 
     val allLevels: StateFlow<List<CourseLevel>> = generatedLevelsState
         .map { state ->
@@ -440,29 +499,169 @@ class YatraViewModel(
         announcements: Boolean,
         features: Boolean
     ) {
-        val prefs = com.example.core.NotificationPreferences(
-            releases = releases,
-            announcements = announcements,
-            features = features
+        val currentSettings = SmartNotificationScheduler.getSettings(context)
+        updateSmartNotificationSettings(
+            context = context,
+            settings = currentSettings.copy(
+                releases = releases,
+                announcements = announcements,
+                features = features
+            )
         )
-        com.example.core.PushNotificationManager.savePreferencesLocally(context, prefs)
+    }
+
+    fun updateSmartNotificationSettings(context: Context, settings: SmartNotifSettings) {
+        SmartNotificationScheduler.saveSettings(context, settings)
+        SmartNotificationScheduler.scheduleNextSmartCoachAlert(context, settings)
         viewModelScope.launch {
-            val syncRes = com.example.core.PushNotificationManager.syncTokenAndTopics(
+            val syncRes = PushNotificationManager.syncTokenAndTopics(
                 context = context,
                 uid = uid,
-                preferences = prefs
+                preferences = settings.toPushPreferences()
             )
-            repository.updateNotificationPreferences(releases, announcements, features)
+            repository.updateSmartNotificationSettings(settings)
                 .onSuccess {
-                    if (syncRes.isSuccess) {
-                        _toastMessage.value = "Notification preferences updated."
+                    _toastMessage.value = if (syncRes.isSuccess) {
+                        "Notification preferences updated."
                     } else {
-                        _toastMessage.value = "Preferences saved. Push sync will retry automatically."
+                        "Preferences saved. Push sync will retry automatically."
                     }
                 }
                 .onFailure {
                     _toastMessage.value = it.message ?: "Could not save notification preferences."
                 }
+        }
+    }
+
+    fun reloadLocalNotificationState(context: Context) {
+        _localNotifHistory.value = SmartNotificationScheduler.getHistory(context)
+        _aiNotifQueue.value = SmartNotificationScheduler.getCachedQueue(context)
+    }
+
+    fun refreshAiNotificationQueue(context: Context, forceRefresh: Boolean = false) {
+        val profile = currentProfile() ?: return
+        if (_isRefreshingAiQueue.value) return
+        val settings = SmartNotifSettings.fromProfile(profile)
+        val learnedHour = SmartNotificationScheduler.learnedPreferredStudyHour(
+            context,
+            settings.preferredStudyHour,
+            settings
+        )
+        val completedIds = completedLessonMap().filterValues { it.completed }.keys
+        val nextLesson = allLessonsMerged.value.firstOrNull {
+            it.levelIndex >= profile.currentLevel.toInt() && it.id !in completedIds
+        } ?: allLessonsMerged.value.firstOrNull { it.id !in completedIds }
+
+        val snapshot = AiNotificationEngine.buildLearnerSnapshot(
+            profile = profile,
+            lessonProgress = (lessonProgressState.value as? DataUiState.Success)?.data.orEmpty(),
+            savedWords = (savedWordsState.value as? DataUiState.Success)?.data.orEmpty(),
+            xpTransactions = (xpTransactionsState.value as? DataUiState.Success)?.data.orEmpty(),
+            assessments = (assessmentsState.value as? DataUiState.Success)?.data.orEmpty(),
+            nextLesson = nextLesson,
+            learnedPreferredHour = learnedHour,
+            recentTitles = SmartNotificationScheduler.recentTitles(context)
+        )
+
+        viewModelScope.launch {
+            _isRefreshingAiQueue.value = true
+            _aiQueueNotice.value = null
+            try {
+                val result = AiNotificationEngine.generateOrGetBatch(
+                    context = context,
+                    snapshot = snapshot,
+                    settings = settings,
+                    forceRefresh = forceRefresh
+                )
+                _aiNotifQueue.value = result.notifications
+                _localNotifHistory.value = SmartNotificationScheduler.getHistory(context)
+                SmartNotificationScheduler.scheduleNextSmartCoachAlert(context, settings.copy(preferredStudyHour = learnedHour))
+                _aiQueueNotice.value = when {
+                    result.fromCache -> "Using today's cached personalized queue to save cost."
+                    result.usedAi -> "Fresh personalized coach messages generated with ${result.modelName}."
+                    result.errorMessage != null -> result.errorMessage
+                    else -> "Saved safe fallback reminders."
+                }
+            } finally {
+                _isRefreshingAiQueue.value = false
+            }
+        }
+    }
+
+    fun sendAiCoachPreview(
+        context: Context,
+        preferredCategory: CoachNotificationCategory? = null
+    ) {
+        val profile = currentProfile() ?: return
+        viewModelScope.launch {
+            if (_aiNotifQueue.value.isEmpty() && SmartNotificationScheduler.getCachedQueue(context).isEmpty()) {
+                val settings = SmartNotifSettings.fromProfile(profile)
+                val learnedHour = SmartNotificationScheduler.learnedPreferredStudyHour(context, settings.preferredStudyHour, settings)
+                val completedIds = completedLessonMap().filterValues { it.completed }.keys
+                val nextLesson = allLessonsMerged.value.firstOrNull {
+                    it.levelIndex >= profile.currentLevel.toInt() && it.id !in completedIds
+                } ?: allLessonsMerged.value.firstOrNull { it.id !in completedIds }
+                val snapshot = AiNotificationEngine.buildLearnerSnapshot(
+                    profile = profile,
+                    lessonProgress = (lessonProgressState.value as? DataUiState.Success)?.data.orEmpty(),
+                    savedWords = (savedWordsState.value as? DataUiState.Success)?.data.orEmpty(),
+                    xpTransactions = (xpTransactionsState.value as? DataUiState.Success)?.data.orEmpty(),
+                    assessments = (assessmentsState.value as? DataUiState.Success)?.data.orEmpty(),
+                    nextLesson = nextLesson,
+                    learnedPreferredHour = learnedHour,
+                    recentTitles = SmartNotificationScheduler.recentTitles(context)
+                )
+                _isRefreshingAiQueue.value = true
+                try {
+                    val res = AiNotificationEngine.generateOrGetBatch(context, snapshot, settings, forceRefresh = false)
+                    _aiNotifQueue.value = res.notifications
+                } finally {
+                    _isRefreshingAiQueue.value = false
+                }
+            }
+            val posted = SmartNotificationScheduler.deliverNextQueuedCoachNotification(
+                context = context,
+                forcePreview = true,
+                preferredCategory = preferredCategory
+            )
+            reloadLocalNotificationState(context)
+            _toastMessage.value = if (posted) {
+                "Personalized coach preview sent! Tap it to jump right in."
+            } else {
+                "Enable notifications in Android Settings to preview alerts."
+            }
+        }
+    }
+
+    fun triggerMilestoneNotificationIfEligible(context: Context, streakDays: Long, lessonsCompleted: Long) {
+        val profile = currentProfile() ?: return
+        val settings = SmartNotifSettings.fromProfile(profile)
+        val milestone = AiNotificationEngine.buildMilestoneCelebrationIfEligible(
+            streakDays = streakDays,
+            lessonsCompleted = lessonsCompleted,
+            settings = settings
+        ) ?: return
+        SmartNotificationScheduler.deliverCoachNotification(context, milestone, settings, forcePreview = false)
+        reloadLocalNotificationState(context)
+    }
+
+    fun markNotificationOpened(context: Context, notificationId: String) {
+        SmartNotificationScheduler.markHistoryOpened(context, notificationId)
+        _localNotifHistory.value = SmartNotificationScheduler.getHistory(context)
+    }
+
+    fun markAllNotificationsRead(context: Context) {
+        SmartNotificationScheduler.markAllHistoryRead(context)
+        _localNotifHistory.value = SmartNotificationScheduler.getHistory(context)
+        _toastMessage.value = "All notifications marked as read."
+    }
+
+    fun clearNotificationHistory(context: Context) {
+        SmartNotificationScheduler.clearHistory(context)
+        _localNotifHistory.value = emptyList()
+        viewModelScope.launch {
+            repository.clearNotificationHistory()
+            _toastMessage.value = "Notification history cleared."
         }
     }
 

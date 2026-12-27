@@ -11,9 +11,11 @@ import com.example.data.model.AppUpdateConfig
 import com.example.data.model.AssessmentRecord
 import com.example.data.model.ContentReport
 import com.example.data.model.CurriculumOverride
+import com.example.core.SmartNotifSettings
 import com.example.data.model.GeneratedLevelRecord
 import com.example.data.model.LeaderboardEntry
 import com.example.data.model.LessonProgress
+import com.example.data.model.NotificationHistoryEntry
 import com.example.data.model.SavedWord
 import com.example.data.model.StudyCircle
 import com.example.data.model.StudyCircleMember
@@ -1172,4 +1174,71 @@ class YatraRepository(private val db: FirebaseFirestore) {
             Result.failure(e)
         }
     }
+
+    // Personalized AI & FCM Notification Preferences + History
+    suspend fun updateSmartNotificationSettings(settings: SmartNotifSettings): Result<Unit> {
+        var path = "users/unknown"
+        return try {
+            val uid = requireUserId()
+            path = "users/$uid"
+            db.collection("users").document(uid).update(
+                mapOf(
+                    "notifDailyReminders" to settings.dailyReminders,
+                    "notifVocabGrammar" to settings.vocabGrammar,
+                    "notifSpeakingListening" to settings.speakingListening,
+                    "notifStreaksMilestones" to settings.streaksMilestones,
+                    "notifWeeklySummary" to settings.weeklySummary,
+                    "notifLessonSuggestions" to settings.lessonSuggestions,
+                    "notifFeatures" to settings.features,
+                    "notifReleases" to settings.releases,
+                    "notifAnnouncements" to settings.announcements,
+                    "notifMaxPerDay" to settings.maxPerDay.coerceIn(1, 4).toLong(),
+                    "quietHoursStart" to settings.quietHoursStart.coerceIn(0, 23).toLong(),
+                    "quietHoursEnd" to settings.quietHoursEnd.coerceIn(0, 23).toLong(),
+                    "preferredStudyHour" to settings.preferredStudyHour.coerceIn(0, 23).toLong(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeNotificationHistory(uid: String): Flow<List<NotificationHistoryEntry>> = flow {
+        val path = "users/$uid/notificationHistory"
+        emitAll(
+            db.collection("users").document(uid).collection("notificationHistory")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .limit(60)
+                .snapshots()
+                .map { it.toObjects(NotificationHistoryEntry::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
+                .logFirestoreErrors(uid, OperationType.LIST, path)
+        )
+    }
+
+    suspend fun clearNotificationHistory(): Result<Unit> {
+        var path = "users/unknown/notificationHistory"
+        return try {
+            val uid = requireUserId()
+            path = "users/$uid/notificationHistory"
+            val snap = db.collection("users").document(uid).collection("notificationHistory")
+                .limit(80)
+                .get()
+                .await()
+            snap.documents.forEach { doc ->
+                runCatching { doc.reference.delete().await() }
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            Result.failure(e)
+        }
+    }
 }
+

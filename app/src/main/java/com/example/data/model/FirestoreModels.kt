@@ -49,6 +49,16 @@ data class UserProfile(
     val notifReleases: Boolean = true,
     val notifAnnouncements: Boolean = true,
     val notifFeatures: Boolean = true,
+    val notifDailyReminders: Boolean = true,
+    val notifVocabGrammar: Boolean = true,
+    val notifSpeakingListening: Boolean = true,
+    val notifStreaksMilestones: Boolean = true,
+    val notifWeeklySummary: Boolean = true,
+    val notifLessonSuggestions: Boolean = true,
+    val notifMaxPerDay: Long = 2L,
+    val quietHoursStart: Long = 22L,
+    val quietHoursEnd: Long = 7L,
+    val preferredStudyHour: Long = 19L,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
@@ -228,5 +238,27 @@ data class GeneratedLevelRecord(
     val payloadJson: String = "",
     @ServerTimestamp val createdAt: Timestamp? = null
 )
+
+@Keep
+@IgnoreExtraProperties
+data class NotificationHistoryEntry(
+    @DocumentId val id: String = "",
+    val notificationId: String = "",
+    val category: String = "daily_reminder",
+    val title: String = "",
+    val body: String = "",
+    val rationale: String = "",
+    val targetRoute: String = "home",
+    val status: String = "scheduled",
+    val source: String = "ai_coach",
+    val aiModel: String = "",
+    val dedupeKey: String = "",
+    val scheduledForMs: Long = 0L,
+    val deliveredAtMs: Long = 0L,
+    val openedAtMs: Long = 0L,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
 
 

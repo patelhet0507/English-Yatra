@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Healing
 import androidx.compose.material.icons.outlined.Leaderboard
 import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WorkspacePremium
@@ -80,6 +81,7 @@ fun MoreHubScreen(
     isAdmin: Boolean,
     latestVersion: String = "1.2.0",
     hasUnseenChangelog: Boolean = false,
+    unreadNotificationsCount: Int = 0,
     onOpenRoute: (String) -> Unit
 ) {
     YatraAtmosphericBackground {
@@ -117,6 +119,15 @@ fun MoreHubScreen(
                         icon = Icons.Outlined.NewReleases,
                         route = "changelog",
                         accent = hasUnseenChangelog
+                    )
+                )
+                add(
+                    HubRowData(
+                        title = if (unreadNotificationsCount > 0) "Coach Inbox ($unreadNotificationsCount new)" else "Notification History & AI Coach",
+                        subtitleGu = "AI કોચ નોટ્સ અને નોટિફિકેશન ઇતિહાસ",
+                        icon = Icons.Outlined.NotificationsNone,
+                        route = "notification_history",
+                        accent = unreadNotificationsCount > 0
                     )
                 )
                 add(HubRowData("Settings & Streak Alerts", "થીમ, ફોન્ટ સાઈઝ, રિમાઇન્ડર અને લૉગઆઉટ", Icons.Outlined.Settings, "settings"))

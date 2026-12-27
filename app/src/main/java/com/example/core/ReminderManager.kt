@@ -337,10 +337,22 @@ object ReminderManager {
         val lang = sp.getString(KEY_PREFERRED_LANG, "gu") ?: "gu"
         val safeToday = isStreakSafeToday(context)
 
-        // Never nag if the user already practiced today (unless manually previewing)
+        // Never nag if the user already practiced today or is actively inside the app (unless manually previewing)
         if (!forcePreview && safeToday) {
             Log.d(TAG, "Skipping $action: user already practiced today.")
             return false
+        }
+        if (!forcePreview && SmartNotificationScheduler.isAppInForeground()) {
+            Log.d(TAG, "Skipping $action: app is in foreground.")
+            return false
+        }
+        if (!forcePreview && action == ACTION_STREAK_GENTLE) {
+            val smartSettings = SmartNotificationScheduler.getSettings(context)
+            val hourNow = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+            if (SmartNotificationScheduler.isHourInQuietHours(hourNow, smartSettings.quietHoursStart, smartSettings.quietHoursEnd)) {
+                Log.d(TAG, "Skipping $action: quiet hours active.")
+                return false
+            }
         }
 
         // Only send urgent evening / final-hour warnings if there is actually a streak at risk
@@ -426,6 +438,27 @@ object ReminderManager {
 
         return try {
             NotificationManagerCompat.from(context).notify(notifId, notification)
+            val nowMs = System.currentTimeMillis()
+            val histId = SmartNotificationScheduler.sanitizeFirestoreDocId("streak_${action.substringAfterLast('_').lowercase()}_${DateUtils.todayKey()}")
+            SmartNotificationScheduler.recordHistoryItem(
+                context,
+                LocalNotifHistoryItem(
+                    notificationId = histId,
+                    category = CoachNotificationCategory.STREAK_MILESTONE.wireKey,
+                    title = title,
+                    body = body,
+                    rationale = "Streak protection alert based on your active daily practice.",
+                    targetRoute = "home",
+                    status = "delivered",
+                    source = "fallback",
+                    aiModel = "",
+                    dedupeKey = histId,
+                    scheduledForMs = nowMs,
+                    deliveredAtMs = nowMs,
+                    openedAtMs = 0L,
+                    createdAtMs = nowMs
+                )
+            )
             true
         } catch (e: SecurityException) {
             Log.w(TAG, "Notification permission denied", e)

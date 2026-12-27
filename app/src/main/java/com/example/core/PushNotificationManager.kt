@@ -47,6 +47,9 @@ object PushChannels {
     const val RELEASES = "english_yatra_releases"
     const val ANNOUNCEMENTS = "english_yatra_announcements"
     const val FEATURES = "english_yatra_features"
+    const val COACH_REMINDERS = "english_yatra_coach_reminders"
+    const val COACH_TIPS = "english_yatra_coach_tips"
+    const val COACH_MILESTONES = "english_yatra_coach_milestones"
 }
 
 object PushTopics {
@@ -125,7 +128,7 @@ object PushNotificationManager {
         "changelog", "settings", "home", "learn", "vocab", "tutor",
         "speaking", "stories", "clinic", "achievements", "leaderboard",
         "circles", "offline_packs", "shop", "assessments", "analytics",
-        "roleplay", "photo_translator", "message_writer"
+        "roleplay", "photo_translator", "message_writer", "notification_history"
     )
 
     private fun prefs(context: Context) =
@@ -164,6 +167,7 @@ object PushNotificationManager {
             nm.createNotificationChannel(announcements)
             nm.createNotificationChannel(features)
         }
+        SmartNotificationScheduler.ensureCoachChannels(context)
     }
 
     fun getPreferences(context: Context): NotificationPreferences {
@@ -228,10 +232,12 @@ object PushNotificationManager {
         }
 
         val category = PushCategory.fromWire(rawType ?: rawTarget)
-        val mapped = when (rawTarget) {
-            "whats_new", "whatsnew", "release", "releases", "release_notes", "update", "updates", "changelog", "new_feature", "features" -> "changelog"
-            "announcement", "announcements" -> "learn"
-            in ALLOWED_ROUTES -> rawTarget
+        val mapped = when {
+            rawTarget in setOf("whats_new", "whatsnew", "release", "releases", "release_notes", "update", "updates", "changelog", "new_feature", "features") -> "changelog"
+            rawTarget in setOf("announcement", "announcements") -> "learn"
+            rawTarget in setOf("history", "notifications", "notification_history") -> "notification_history"
+            rawTarget.startsWith("lesson/") && rawTarget.substringAfter("lesson/").matches(Regex("^[a-zA-Z0-9_\\-]+$")) -> rawTarget
+            rawTarget in ALLOWED_ROUTES -> rawTarget
             else -> category.defaultRoute
         }
         return PushDestination(
@@ -573,6 +579,31 @@ object PushNotificationManager {
 
         return try {
             NotificationManagerCompat.from(context).notify(dedupeKey, notifId, notification)
+            val nowMs = System.currentTimeMillis()
+            val coachCategory = when (category) {
+                PushCategory.RELEASE, PushCategory.UPDATE -> CoachNotificationCategory.RELEASE
+                PushCategory.ANNOUNCEMENT -> CoachNotificationCategory.ANNOUNCEMENT
+                PushCategory.FEATURE -> CoachNotificationCategory.FEATURE
+            }
+            SmartNotificationScheduler.recordHistoryItem(
+                context,
+                LocalNotifHistoryItem(
+                    notificationId = SmartNotificationScheduler.sanitizeFirestoreDocId(dedupeKey),
+                    category = coachCategory.wireKey,
+                    title = cleanTitle,
+                    body = cleanBody,
+                    rationale = destination.version?.let { "Official release alert for v$it" } ?: "Delivered via Firebase Cloud Messaging.",
+                    targetRoute = destination.routeOrTab,
+                    status = "delivered",
+                    source = "fcm_push",
+                    aiModel = "",
+                    dedupeKey = dedupeKey,
+                    scheduledForMs = nowMs,
+                    deliveredAtMs = nowMs,
+                    openedAtMs = 0L,
+                    createdAtMs = nowMs
+                )
+            )
             true
         } catch (e: SecurityException) {
             Log.w(FCM_TAG, "Notification permission denied while posting FCM alert", e)

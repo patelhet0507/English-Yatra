@@ -20,6 +20,7 @@ import sys
 from typing import Any
 
 FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
+GEMINI_RELEASE_MODEL = "gemini-3.5-flash-lite"
 
 CATEGORY_CONFIG = {
     "release": {
@@ -49,7 +50,7 @@ CATEGORY_CONFIG = {
 }
 
 ALLOWED_TARGETS = {
-    "changelog", "settings", "home", "learn", "vocab", "tutor",
+    "changelog", "settings", "notification_history", "home", "learn", "vocab", "tutor",
     "speaking", "stories", "clinic", "achievements", "leaderboard",
     "circles", "offline_packs", "shop", "assessments", "analytics",
     "roleplay", "photo_translator", "message_writer",
@@ -90,16 +91,75 @@ def sanitize_target(target: str | None, default_target: str) -> str:
     return candidate if candidate in ALLOWED_TARGETS else default_target
 
 
+def generate_ai_release_copy(release: dict[str, Any], api_key: str) -> tuple[str, str] | None:
+    """
+    Generate crisp, accurate release push copy strictly from verified changelog.json fields.
+    Returns (title, body) or None on error so caller falls back cleanly to verified changelog text.
+    """
+    import urllib.error
+    import urllib.request
+
+    version = str(release.get("version", "")).strip()
+    release_title = str(release.get("title", "")).strip()
+    summary = str(release.get("summary", "")).strip()
+    items = [
+        f"- {str(it.get('type', 'update')).strip()}: {str(it.get('text', '')).strip()}"
+        for it in release.get("items", [])[:8]
+        if str(it.get("text", "")).strip()
+    ]
+    if not items and not summary:
+        return None
+
+    prompt = (
+        "Write one short, warm, human Android release notification for the English Yatra app "
+        "using ONLY the verified release facts below. Do NOT invent features, metrics, or claims. "
+        "Return strict JSON with keys 'title' (max 52 chars) and 'body' (max 150 chars).\n\n"
+        f"Version: {version}\n"
+        f"Title: {release_title}\n"
+        f"Summary: {summary}\n"
+        "Changes:\n" + "\n".join(items)
+    )
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_RELEASE_MODEL}:generateContent?key={api_key}"
+    body_bytes = json.dumps({
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "temperature": 0.4,
+            "maxOutputTokens": 256,
+        },
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=body_bytes,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            parsed = json.loads(resp.read().decode("utf-8"))
+        text = parsed["candidates"][0]["content"]["parts"][0]["text"]
+        out = json.loads(text)
+        ai_title = str(out.get("title", "")).strip().replace("\n", " ")[:52]
+        ai_body = str(out.get("body", "")).strip().replace("\n", " ")[:150]
+        if ai_title and ai_body:
+            return ai_title, ai_body
+    except (urllib.error.URLError, KeyError, IndexError, ValueError, TimeoutError) as exc:
+        print(f"Note: AI release note generation fell back to changelog summary ({exc}).", file=sys.stderr)
+    return None
+
+
 def build_fcm_message(
     *,
     notif_type: str,
     title: str,
     body: str,
     topic: str | None = None,
+    device_token: str | None = None,
     target: str | None = None,
     version: str | None = None,
     version_code: str | None = None,
     dedupe_id: str | None = None,
+    ai_source: str | None = None,
 ) -> dict[str, Any]:
     cfg = CATEGORY_CONFIG[notif_type]
     resolved_topic = (topic or cfg["topic"]).strip()
@@ -128,31 +188,36 @@ def build_fcm_message(
         data_payload["version"] = str(version).strip()[:32]
     if version_code:
         data_payload["versionCode"] = str(version_code).strip()[:16]
+    if ai_source:
+        data_payload["source"] = ai_source
 
-    return {
-        "message": {
-            "topic": resolved_topic,
+    message: dict[str, Any] = {
+        "notification": {
+            "title": clean_title,
+            "body": clean_body,
+        },
+        "data": data_payload,
+        "android": {
+            "priority": cfg["priority"],
+            "ttl": "604800s",
+            "collapse_key": clean_dedupe,
             "notification": {
-                "title": clean_title,
-                "body": clean_body,
+                "channel_id": cfg["channel_id"],
+                "icon": "ic_stat_yatra",
+                "color": "#1E3F35",
+                "tag": clean_dedupe,
+                "sound": "default",
+                "visibility": "PUBLIC",
+                "notification_priority": "PRIORITY_HIGH" if cfg["priority"] == "HIGH" else "PRIORITY_DEFAULT",
             },
-            "data": data_payload,
-            "android": {
-                "priority": cfg["priority"],
-                "ttl": "604800s",
-                "collapse_key": clean_dedupe,
-                "notification": {
-                    "channel_id": cfg["channel_id"],
-                    "icon": "ic_stat_yatra",
-                    "color": "#1E3F35",
-                    "tag": clean_dedupe,
-                    "sound": "default",
-                    "visibility": "PUBLIC",
-                    "notification_priority": "PRIORITY_HIGH" if cfg["priority"] == "HIGH" else "PRIORITY_DEFAULT",
-                },
-            },
-        }
+        },
     }
+    if device_token and device_token.strip():
+        message["token"] = device_token.strip()
+    else:
+        message["topic"] = resolved_topic
+
+    return {"message": message}
 
 
 def send_message(payload: dict[str, Any], service_account_raw: str) -> dict[str, Any]:
@@ -181,16 +246,21 @@ def send_message(payload: dict[str, Any], service_account_raw: str) -> dict[str,
         timeout=20,
     )
     if response.status_code >= 400:
-        raise RuntimeError(f"FCM HTTP v1 error {response.status_code}: {response.text[:400]}")
+        err_text = response.text[:400]
+        if "UNREGISTERED" in err_text or "INVALID_ARGUMENT" in err_text:
+            raise RuntimeError(f"FCM token invalid or expired ({response.status_code}): {err_text}")
+        raise RuntimeError(f"FCM HTTP v1 error {response.status_code}: {err_text}")
     return response.json()
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Send English Yatra FCM push notifications.")
     parser.add_argument("--from-changelog", action="store_true", help="Build release alert from latest published entry in changelog.json")
+    parser.add_argument("--ai-release-notes", action="store_true", help="Use GEMINI_API_KEY (if set) to write a natural release alert grounded strictly in changelog.json")
     parser.add_argument("--changelog-path", default="app/src/main/assets/changelog.json")
     parser.add_argument("--type", choices=sorted(CATEGORY_CONFIG.keys()), default="release")
     parser.add_argument("--topic", default=None)
+    parser.add_argument("--token", default=None, help="Optional single FCM device token instead of topic")
     parser.add_argument("--title", default=None)
     parser.add_argument("--body", default=None)
     parser.add_argument("--target", default=None)
@@ -207,6 +277,7 @@ def main() -> int:
     version_code = args.version_code
     dedupe_id = args.dedupe_id
     target = args.target
+    ai_source: str | None = None
 
     if args.from_changelog:
         latest = load_latest_release(pathlib.Path(args.changelog_path))
@@ -214,8 +285,19 @@ def main() -> int:
         version_code = version_code or str(latest.get("versionCode", ""))
         release_title = str(latest.get("title", "New Update Available")).strip()
         summary = str(latest.get("summary", "")).strip()
+        if args.ai_release_notes and (not title or not body):
+            gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+            if gemini_key:
+                generated = generate_ai_release_copy(latest, gemini_key)
+                if generated:
+                    title = title or generated[0]
+                    body = body or generated[1]
+                    ai_source = "ai_coach"
+            else:
+                print("Note: GEMINI_API_KEY not set; using verified changelog summary.", file=sys.stderr)
         title = title or f"English Yatra v{version} is here"
         body = body or (summary if summary else f"{release_title}. Tap to see what's new.")
+        ai_source = ai_source or "fallback"
         target = target or "changelog"
         notif_type = "release"
         dedupe_id = dedupe_id or f"release_{version}"
@@ -229,10 +311,12 @@ def main() -> int:
         title=title,
         body=body,
         topic=args.topic,
+        device_token=args.token,
         target=target,
         version=version,
         version_code=version_code,
         dedupe_id=dedupe_id,
+        ai_source=ai_source,
     )
 
     if args.dry_run:
@@ -249,7 +333,8 @@ def main() -> int:
 
     result = send_message(payload, service_account_raw)
     msg_name = result.get("name", "<unknown>")
-    print(f"FCM notification sent successfully (topic={payload['message']['topic']}, name={msg_name}).")
+    dest = "token" if "token" in payload["message"] else f"topic={payload['message']['topic']}"
+    print(f"FCM notification sent successfully ({dest}, name={msg_name}).")
     return 0
 
 

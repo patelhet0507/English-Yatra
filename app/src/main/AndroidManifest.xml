@@ -67,6 +67,14 @@
         </receiver>
 
         <receiver
+            android:name=".core.SmartNotificationReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".core.WordOfDayWidgetProvider"
             android:exported="true"
             android:label="English Yatra Word">
