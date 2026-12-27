@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,13 +36,10 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FlipToBack
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -69,14 +67,20 @@ import com.example.data.model.VocabWord
 import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.SpeakerIconButton
+import com.example.ui.components.YatraAccentButton
+import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraEmptyState
 import com.example.ui.components.YatraMotion
+import com.example.ui.components.YatraPrimaryButton
+import com.example.ui.components.YatraSecondaryButton
+import com.example.ui.components.YatraSuccessButton
 import com.example.ui.components.rememberPrefersReducedMotion
 import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.HeartCoral
 import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.YatraLayout
 
 @Composable
 fun VocabularyScreen(
@@ -115,13 +119,17 @@ fun VocabularyScreen(
     var reviewIndex by remember { mutableIntStateOf(0) }
     var showAnswer by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp)) {
+    YatraAtmosphericBackground {
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            val useTwoCol = maxWidth >= 660.dp
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = YatraLayout.maxWideWidth)
+            ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -144,7 +152,7 @@ fun VocabularyScreen(
 
             TabRow(
                 selectedTabIndex = activeTab,
-                containerColor = MaterialTheme.colorScheme.background
+                containerColor = androidx.compose.ui.graphics.Color.Transparent
             ) {
                 Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("Library (${filtered.size})", fontWeight = FontWeight.SemiBold) })
                 Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text("Flashcard Review", fontWeight = FontWeight.SemiBold) })
@@ -200,8 +208,45 @@ fun VocabularyScreen(
                                 YatraEmptyState(
                                     icon = Icons.Rounded.Psychology,
                                     title = "No words matched your filter",
-                                    subtitleGu = "અન્ય કેટેગરી અથવા અલગ શબ્દ લખીને શોધો."
+                                    subtitleGu = "અન્ય કેટેગરી અથવા અલગ શબ્દ લખીને શોધો.",
+                                    actionLabel = if (query.isNotEmpty() || selectedCategory != "All" || onlyFavs) "Reset Filters" else null,
+                                    onAction = if (query.isNotEmpty() || selectedCategory != "All" || onlyFavs) {
+                                        {
+                                            query = ""
+                                            selectedCategory = "All"
+                                            onlyFavs = false
+                                        }
+                                    } else null
                                 )
+                            }
+                        } else if (useTwoCol) {
+                            val pairs = remember(filtered) { filtered.chunked(2) }
+                            LazyColumn(
+                                contentPadding = PaddingValues(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                items(pairs, key = { row -> row.joinToString("_") { it.id } }) { rowItems ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        rowItems.forEach { word ->
+                                            val sw = savedMap[word.id]
+                                            Box(modifier = Modifier.weight(1f)) {
+                                                VocabCard(
+                                                    word = word,
+                                                    saved = sw,
+                                                    onSpeak = { tts.speak(word.word) },
+                                                    onSpeakExample = { tts.speak(word.exampleEn) },
+                                                    onToggleFav = { onToggleFavourite(word) }
+                                                )
+                                            }
+                                        }
+                                        if (rowItems.size == 1) {
+                                            Spacer(Modifier.weight(1f))
+                                        }
+                                    }
+                                }
                             }
                         } else {
                             LazyColumn(
@@ -385,49 +430,53 @@ fun VocabularyScreen(
 
                             Spacer(Modifier.height(20.dp))
                             if (!showAnswer) {
-                                val showInteraction = remember { MutableInteractionSource() }
-                                Button(
+                                YatraPrimaryButton(
+                                    text = "Flip Card • અર્થ જુઓ",
                                     onClick = { showAnswer = true },
-                                    interactionSource = showInteraction,
-                                    shape = RoundedCornerShape(18.dp),
-                                    modifier = Modifier.fillMaxWidth().height(52.dp).tactilePressScale(showInteraction)
-                                ) { Text("Flip Card • અર્થ જુઓ", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+                                    height = YatraLayout.buttonHeightPrimary,
+                                    modifier = Modifier.fillMaxWidth().widthIn(max = YatraLayout.maxNarrowWidth)
+                                )
                             } else {
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().widthIn(max = YatraLayout.maxNarrowWidth),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    YatraSecondaryButton(
+                                        text = "Again",
                                         onClick = {
                                             onReviewWord(card, 1)
                                             showAnswer = false
                                             reviewIndex++
                                         },
-                                        shape = RoundedCornerShape(16.dp),
-                                        modifier = Modifier.weight(1f).height(50.dp)
-                                    ) { Text("Again", fontWeight = FontWeight.Bold) }
-                                    Button(
+                                        height = 50.dp,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    YatraAccentButton(
+                                        text = "Good",
                                         onClick = {
                                             onReviewWord(card, 2)
                                             showAnswer = false
                                             reviewIndex++
                                         },
-                                        shape = RoundedCornerShape(16.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                                        modifier = Modifier.weight(1f).height(50.dp)
-                                    ) { Text("Good", fontWeight = FontWeight.Bold) }
-                                    Button(
+                                        height = 50.dp,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    YatraSuccessButton(
+                                        text = "Easy",
                                         onClick = {
                                             onReviewWord(card, 4)
                                             showAnswer = false
                                             reviewIndex++
                                         },
-                                        shape = RoundedCornerShape(16.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = SuccessGreen),
-                                        modifier = Modifier.weight(1f).height(50.dp)
-                                    ) { Text("Easy", fontWeight = FontWeight.Bold) }
+                                        height = 50.dp,
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
                             }
                         }
                     }
                 }
+            }
             }
         }
     }

@@ -35,10 +35,8 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Healing
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.IntOffset
@@ -62,8 +59,11 @@ import com.example.data.curriculum.StoriesAndClinicData
 import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.SpeakerIconButton
+import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraMotion
+import com.example.ui.components.YatraPrimaryButton
+import com.example.ui.components.YatraSecondaryButton
 import com.example.ui.components.YatraTopBar
 import com.example.ui.components.rememberPrefersReducedMotion
 import com.example.ui.components.rememberShakeOffset
@@ -72,6 +72,7 @@ import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.HeartCoral
 import com.example.ui.theme.SuccessContainer
 import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.YatraLayout
 import kotlin.math.roundToInt
 
 @Composable
@@ -89,95 +90,83 @@ fun MistakesClinicScreen(
     var done by remember { mutableStateOf(false) }
     var wrongShakeTrigger by remember { mutableIntStateOf(0) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        if (done) {
-            YatraTopBar(
-                title = "Mistakes Clinic",
-                subtitleGu = "અભ્યાસ પૂર્ણ થયો",
-                onBack = onBack,
-                leadingIcon = Icons.Rounded.Healing
-            )
-            var celebrated by remember { mutableStateOf(reducedMotion) }
-            LaunchedEffect(Unit) { celebrated = true }
-            val badgeScale by animateFloatAsState(
-                targetValue = if (celebrated) 1f else 0.7f,
-                animationSpec = YatraMotion.BouncySpring,
-                label = "clinic_badge_scale"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                YatraCard(
-                    contentPadding = PaddingValues(24.dp),
+    YatraAtmosphericBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (done) {
+                YatraTopBar(
+                    title = "Mistakes Clinic",
+                    subtitleGu = "અભ્યાસ પૂર્ણ થયો",
+                    onBack = onBack,
+                    leadingIcon = Icons.Rounded.Healing
+                )
+                var celebrated by remember { mutableStateOf(reducedMotion) }
+                LaunchedEffect(Unit) { celebrated = true }
+                val badgeScale by animateFloatAsState(
+                    targetValue = if (celebrated) 1f else 0.7f,
+                    animationSpec = YatraMotion.BouncySpring,
+                    label = "clinic_badge_scale"
+                )
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 460.dp)
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    YatraCard(
+                        contentPadding = PaddingValues(24.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 460.dp)
                     ) {
-                        Text(
-                            "🎯",
-                            fontSize = 56.sp,
-                            modifier = Modifier.graphicsLayer {
-                                scaleX = badgeScale
-                                scaleY = badgeScale
-                            }
-                        )
-                        Text(
-                            "Clinic Complete!",
-                            fontFamily = FredokaDisplay,
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        GujaratiText(
-                            "તમે $correctCount / ${items.size} સામાન્ય ભૂલો સુધારી લીધી! (+20 XP & +5 Gems)",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.fillMaxWidth()
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            OutlinedButton(
-                                onClick = {
-                                    idx = 0
-                                    selected = null
-                                    correctCount = 0
-                                    done = false
-                                },
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
+                            Text(
+                                "🎯",
+                                fontSize = 56.sp,
+                                modifier = Modifier.graphicsLayer {
+                                    scaleX = badgeScale
+                                    scaleY = badgeScale
+                                }
+                            )
+                            Text(
+                                "Clinic Complete!",
+                                fontFamily = FredokaDisplay,
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            GujaratiText(
+                                "તમે $correctCount / ${items.size} સામાન્ય ભૂલો સુધારી લીધી! (+20 XP & +5 Gems)",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Icon(Icons.Rounded.Refresh, contentDescription = null)
-                                Spacer(Modifier.width(6.dp))
-                                Text("Again")
-                            }
-                            Button(
-                                onClick = onBack,
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                            ) {
-                                Text("Done", fontWeight = FontWeight.Bold)
+                                YatraSecondaryButton(
+                                    text = "Again",
+                                    leadingIcon = Icons.Rounded.Refresh,
+                                    onClick = {
+                                        idx = 0
+                                        selected = null
+                                        correctCount = 0
+                                        done = false
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                YatraPrimaryButton(
+                                    text = "Done",
+                                    onClick = onBack,
+                                    height = YatraLayout.buttonHeightCompact,
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
                     }
                 }
-            }
-            return
-        }
+            } else {
 
         YatraTopBar(
             title = "Mistakes Clinic",
@@ -347,8 +336,8 @@ fun MistakesClinicScreen(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
-                            val nextInteraction = remember { MutableInteractionSource() }
-                            Button(
+                            YatraPrimaryButton(
+                                text = if (idx < items.lastIndex) "Next Mistake" else "Finish Clinic",
                                 onClick = {
                                     if (idx < items.lastIndex) {
                                         idx++
@@ -358,21 +347,14 @@ fun MistakesClinicScreen(
                                         done = true
                                     }
                                 },
-                                interactionSource = nextInteraction,
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(52.dp)
-                                    .tactilePressScale(nextInteraction)
-                            ) {
-                                Text(
-                                    if (idx < items.lastIndex) "Next Mistake" else "Finish Clinic",
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                                height = YatraLayout.buttonHeightPrimary,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }
+            }
+        }
             }
         }
     }

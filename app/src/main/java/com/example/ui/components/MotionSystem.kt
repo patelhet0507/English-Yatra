@@ -16,11 +16,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -69,6 +71,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.FredokaDisplay
+import com.example.ui.theme.YatraColors
+import com.example.ui.theme.YatraElevation
+import com.example.ui.theme.YatraRadius
+import com.example.ui.theme.YatraStroke
 import kotlinx.coroutines.delay
 
 /**
@@ -106,6 +112,46 @@ fun rememberPrefersReducedMotion(): Boolean {
                 1f
             ) == 0f
         }.getOrDefault(false)
+    }
+}
+
+/**
+ * Whisper-soft ambient organic canvas adding editorial warmth and depth behind screens
+ * without competing with foreground typography or cards.
+ */
+@Composable
+fun YatraAtmosphericBackground(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val auraPrimary = YatraColors.auraPrimary
+    val auraSecondary = YatraColors.auraSecondary
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(auraPrimary, Color.Transparent),
+                    center = Offset(size.width * 0.92f, size.height * 0.08f),
+                    radius = size.maxDimension * 0.52f
+                ),
+                radius = size.maxDimension * 0.52f,
+                center = Offset(size.width * 0.92f, size.height * 0.08f)
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(auraSecondary, Color.Transparent),
+                    center = Offset(size.width * 0.08f, size.height * 0.82f),
+                    radius = size.maxDimension * 0.48f
+                ),
+                radius = size.maxDimension * 0.48f,
+                center = Offset(size.width * 0.08f, size.height * 0.82f)
+            )
+        }
+        content()
     }
 }
 
@@ -206,11 +252,11 @@ fun StaggeredEntrance(
 @Composable
 fun YatraCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(22.dp),
+    shape: Shape = RoundedCornerShape(YatraRadius.card),
     containerColor: Color = MaterialTheme.colorScheme.surface,
-    borderColor: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.72f),
-    borderWidth: Dp = 1.dp,
-    shadowElevation: Dp = 2.dp,
+    borderColor: Color = YatraColors.hairlineBorder,
+    borderWidth: Dp = YatraStroke.hairline,
+    shadowElevation: Dp = YatraElevation.card,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
@@ -258,7 +304,7 @@ fun YatraTopBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.94f))
     ) {
         Row(
             modifier = Modifier
@@ -272,7 +318,8 @@ fun YatraTopBar(
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.78f)),
+                    border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                    shadowElevation = YatraElevation.subtle,
                     modifier = Modifier
                         .size(48.dp)
                         .tactilePressScale(backInteraction, pressedScale = 0.92f)
@@ -373,38 +420,48 @@ fun AnimatedProgressBar(
 }
 
 /**
- * Clean, calm empty state placeholder.
+ * Art-directed empty state placeholder with layered ambient ring and optional primary action.
  */
 @Composable
 fun YatraEmptyState(
     icon: ImageVector,
     title: String,
     subtitleGu: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
 ) {
     YatraCard(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(24.dp)
+        contentPadding = PaddingValues(28.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                Box(
+                    modifier = Modifier
+                        .size(54.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                }
             }
             Text(
                 text = title,
                 fontFamily = FredokaDisplay,
                 fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
+                fontSize = 19.sp,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
@@ -414,6 +471,13 @@ fun YatraEmptyState(
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (actionLabel != null && onAction != null) {
+                Spacer(Modifier.height(4.dp))
+                YatraSecondaryButton(
+                    text = actionLabel,
+                    onClick = onAction
+                )
+            }
         }
     }
 }

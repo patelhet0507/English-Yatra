@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -75,6 +76,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.example.R
@@ -737,16 +739,27 @@ fun SectionHeader(
 
 @Composable
 fun MitraAvatar(size: Dp = 56.dp, modifier: Modifier = Modifier) {
-    Image(
-        painter = painterResource(id = R.drawable.img_mitra_mascot),
-        contentDescription = "Mitra learning mascot",
-        contentScale = ContentScale.Crop,
-        modifier = modifier
-            .size(size)
-            .clip(CircleShape)
-            .border(2.5.dp, Color.White, CircleShape)
-            .shadow(3.dp, CircleShape)
-    )
+    val isPreview = LocalInspectionMode.current
+    val avatarMod = modifier
+        .size(size)
+        .clip(CircleShape)
+        .border(2.5.dp, Color.White, CircleShape)
+        .shadow(3.dp, CircleShape)
+    if (isPreview) {
+        Image(
+            painter = painterResource(id = R.drawable.img_mitra_mascot),
+            contentDescription = "Mitra learning mascot",
+            contentScale = ContentScale.Crop,
+            modifier = avatarMod
+        )
+    } else {
+        AsyncImage(
+            model = R.drawable.img_mitra_mascot,
+            contentDescription = "Mitra learning mascot",
+            contentScale = ContentScale.Crop,
+            modifier = avatarMod
+        )
+    }
 }
 
 @Composable
@@ -926,30 +939,30 @@ fun LoadingStateView(message: String = "Loading your journey...") {
 
 @Composable
 fun ErrorStateView(message: String, onRetry: (() -> Unit)? = null) {
-    Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+    YatraAtmosphericBackground {
+        Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+            YatraCard(
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                MitraAvatar(size = 72.dp)
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.error
-                )
-                if (onRetry != null) {
-                    Button(onClick = onRetry, shape = RoundedCornerShape(14.dp)) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Retry", fontWeight = FontWeight.Bold)
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    MitraAvatar(size = 72.dp)
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    if (onRetry != null) {
+                        YatraPrimaryButton(
+                            text = "Retry",
+                            leadingIcon = Icons.Rounded.Refresh,
+                            onClick = onRetry
+                        )
                     }
                 }
             }

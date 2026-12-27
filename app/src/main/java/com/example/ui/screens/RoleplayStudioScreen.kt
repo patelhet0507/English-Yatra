@@ -11,13 +11,13 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,22 +28,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -67,13 +61,15 @@ import com.example.data.curriculum.RoleplayScenario
 import com.example.data.curriculum.StoriesAndClinicData
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.SpeakerIconButton
+import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraGhostButton
+import com.example.ui.components.YatraPrimaryButton
 import com.example.ui.components.YatraTopBar
-import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.HeartCoral
+import com.example.ui.theme.YatraLayout
 import com.example.ui.viewmodel.SmartToolsViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoleplayStudioScreen(
     smartViewModel: SmartToolsViewModel,
@@ -88,50 +84,54 @@ fun RoleplayStudioScreen(
 
     val scenario = activeScenario
     if (scenario == null) {
-        Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            YatraTopBar(
-                title = "Roleplay Studio",
-                subtitleGu = "સાચા જીવનની વાતચીતનો AI અભ્યાસ",
-                onBack = onBack,
-                backTestTag = "roleplay_back_button"
-            )
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth().widthIn(max = 700.dp),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(StoriesAndClinicData.roleplayScenarios, key = { it.id }) { sc ->
-                        YatraCard(
-                            shape = RoundedCornerShape(22.dp),
-                            onClick = {
-                                smartViewModel.startRoleplay(sc.openingLine, sc.openingGu)
-                                activeScenario = sc
-                            },
-                            modifier = Modifier.fillMaxWidth().testTag("roleplay_card_${sc.id}")
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(sc.emoji, fontSize = 36.sp)
-                                Spacer(Modifier.width(14.dp))
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(sc.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    GujaratiText(sc.titleGu, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
-                                    Text("${sc.difficulty} • ${sc.partnerRole}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        YatraAtmosphericBackground {
+            Column(modifier = Modifier.fillMaxSize()) {
+                YatraTopBar(
+                    title = "Roleplay Studio",
+                    subtitleGu = "સાચા જીવનની વાતચીતનો AI અભ્યાસ",
+                    onBack = onBack,
+                    backTestTag = "roleplay_back_button"
+                )
+                BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    val useTwoCol = maxWidth >= 680.dp
+                    val scenarios = StoriesAndClinicData.roleplayScenarios
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = if (useTwoCol) YatraLayout.maxWideWidth else YatraLayout.maxContentWidth),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (useTwoCol) {
+                            val pairs = scenarios.chunked(2)
+                            items(pairs, key = { row -> row.joinToString("_") { it.id } }) { rowItems ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    rowItems.forEach { sc ->
+                                        Box(modifier = Modifier.weight(1f)) {
+                                            RoleplayScenarioCard(
+                                                sc = sc,
+                                                onStart = {
+                                                    smartViewModel.startRoleplay(sc.openingLine, sc.openingGu)
+                                                    activeScenario = sc
+                                                }
+                                            )
+                                        }
+                                    }
+                                    if (rowItems.size == 1) Spacer(Modifier.weight(1f))
                                 }
-                                Spacer(Modifier.width(8.dp))
-                                Button(
-                                    onClick = {
+                            }
+                        } else {
+                            items(scenarios, key = { it.id }) { sc ->
+                                RoleplayScenarioCard(
+                                    sc = sc,
+                                    onStart = {
                                         smartViewModel.startRoleplay(sc.openingLine, sc.openingGu)
                                         activeScenario = sc
-                                    },
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.height(48.dp)
-                                ) {
-                                    Text("Start", fontWeight = FontWeight.Bold)
-                                }
+                                    }
+                                )
                             }
                         }
                     }
@@ -205,12 +205,13 @@ fun RoleplayStudioScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        YatraTopBar(
-            title = "${scenario.emoji} ${scenario.title}",
-            subtitleGu = scenario.titleGu,
-            onBack = { activeScenario = null }
-        )
+    YatraAtmosphericBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            YatraTopBar(
+                title = "${scenario.emoji} ${scenario.title}",
+                subtitleGu = scenario.titleGu,
+                onBack = { activeScenario = null }
+            )
 
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -319,15 +320,16 @@ fun RoleplayStudioScreen(
                         modifier = Modifier.weight(1f)
                     )
                     if (showPopupOption && !isListening) {
-                        TextButton(onClick = {
-                            runCatching {
-                                voicePopupLauncher.launch(
-                                    speechHelper.createVoicePopupIntent(prompt = "Speak your reply")
-                                )
+                        YatraGhostButton(
+                            text = "Voice Popup",
+                            onClick = {
+                                runCatching {
+                                    voicePopupLauncher.launch(
+                                        speechHelper.createVoicePopupIntent(prompt = "Speak your reply")
+                                    )
+                                }
                             }
-                        }) {
-                            Text("Voice Popup")
-                        }
+                        )
                     }
                 }
             }
@@ -381,11 +383,44 @@ fun RoleplayStudioScreen(
                 },
                 enabled = !isLoading && inputText.isNotBlank(),
                 modifier = Modifier
+                    .size(48.dp)
                     .clip(RoundedCornerShape(50))
                     .background(MaterialTheme.colorScheme.primary)
             ) {
                 Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send reply", tint = MaterialTheme.colorScheme.onPrimary)
             }
+        }
+        }
+    }
+}
+
+@Composable
+private fun RoleplayScenarioCard(
+    sc: RoleplayScenario,
+    onStart: () -> Unit
+) {
+    YatraCard(
+        shape = RoundedCornerShape(22.dp),
+        onClick = onStart,
+        modifier = Modifier.fillMaxWidth().testTag("roleplay_card_${sc.id}")
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(sc.emoji, fontSize = 36.sp)
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(sc.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                GujaratiText(sc.titleGu, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+                Text("${sc.difficulty} • ${sc.partnerRole}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.width(8.dp))
+            YatraPrimaryButton(
+                text = "Start",
+                onClick = onStart,
+                height = YatraLayout.buttonHeightCompact
+            )
         }
     }
 }

@@ -8,11 +8,69 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+
+@Immutable
+data class YatraExtendedColors(
+    val success: Color,
+    val onSuccess: Color,
+    val successContainer: Color,
+    val warning: Color,
+    val warningContainer: Color,
+    val destructive: Color,
+    val destructiveContainer: Color,
+    val elevatedSurface: Color,
+    val mutedSurface: Color,
+    val hairlineBorder: Color,
+    val auraPrimary: Color,
+    val auraSecondary: Color,
+    val isDark: Boolean
+)
+
+private val LightExtendedColors = YatraExtendedColors(
+    success = SuccessGreen,
+    onSuccess = Color.White,
+    successContainer = SuccessContainer,
+    warning = WarningAmber,
+    warningContainer = WarningContainerLight,
+    destructive = HeartCoral,
+    destructiveContainer = HeartContainer,
+    elevatedSurface = CreamElevated,
+    mutedSurface = CreamMuted,
+    hairlineBorder = OutlineLight.copy(alpha = 0.78f),
+    auraPrimary = TealPrimary.copy(alpha = 0.065f),
+    auraSecondary = SaffronSecondary.copy(alpha = 0.055f),
+    isDark = false
+)
+
+private val DarkExtendedColors = YatraExtendedColors(
+    success = SuccessGreenDark,
+    onSuccess = Color(0xFF0A2613),
+    successContainer = SuccessContainerDark,
+    warning = SaffronDarkSecondary,
+    warningContainer = WarningContainerDark,
+    destructive = HeartCoralDark,
+    destructiveContainer = Color(0xFF4D1025),
+    elevatedSurface = MidnightElevated,
+    mutedSurface = MidnightMuted,
+    hairlineBorder = OutlineDark.copy(alpha = 0.85f),
+    auraPrimary = TealDarkPrimary.copy(alpha = 0.075f),
+    auraSecondary = SaffronDarkSecondary.copy(alpha = 0.055f),
+    isDark = true
+)
+
+val LocalYatraColors = staticCompositionLocalOf { LightExtendedColors }
+
+val YatraColors: YatraExtendedColors
+    @Composable
+    get() = LocalYatraColors.current
 
 private val LightColorScheme = lightColorScheme(
     primary = TealPrimary,
@@ -54,7 +112,7 @@ private val DarkColorScheme = darkColorScheme(
     onTertiary = Color(0xFF121863),
     tertiaryContainer = IndigoDarkContainer,
     onTertiaryContainer = OnIndigoDarkContainer,
-    error = Color(0xFFFB7185),
+    error = HeartCoralDark,
     onError = Color(0xFF5A0019),
     errorContainer = Color(0xFF4D1025),
     onErrorContainer = Color(0xFFFFD9E1),
@@ -81,6 +139,7 @@ fun EnglishYatraTheme(
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -94,10 +153,12 @@ fun EnglishYatraTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        shapes = AppShapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalYatraColors provides extendedColors) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            shapes = AppShapes,
+            content = content
+        )
+    }
 }

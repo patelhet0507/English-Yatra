@@ -13,11 +13,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,19 +40,13 @@ import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -72,14 +67,23 @@ import com.example.data.model.AppUpdateConfig
 import com.example.data.model.UserProfile
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.UserAvatar
+import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraDestructiveButton
+import com.example.ui.components.YatraModalDialog
+import com.example.ui.components.YatraModalVariant
+import com.example.ui.components.YatraPillBadge
+import com.example.ui.components.YatraPrimaryButton
+import com.example.ui.components.YatraSecondaryButton
 import com.example.ui.components.YatraTopBar
 import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.FredokaDisplay
+import com.example.ui.theme.YatraLayout
 
 private val AVATAR_EMOJIS = listOf("🦚", "🦁", "🦉", "🌟", "🎓", "🚀", "📚", "🌼", "🐘", "🔥")
 private val DAILY_TARGETS = listOf(5, 10, 15, 20)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     profile: UserProfile?,
@@ -163,28 +167,25 @@ fun SettingsScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        YatraTopBar(
-            title = "Profile & Settings",
-            subtitleGu = "પ્રોફાઇલ અને પસંદગીઓ",
-            onBack = onBack,
-            backTestTag = "settings_back_button",
-            leadingIcon = Icons.Rounded.Settings
-        )
+    YatraAtmosphericBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            YatraTopBar(
+                title = "Profile & Settings",
+                subtitleGu = "પ્રોફાઇલ અને પસંદગીઓ",
+                onBack = onBack,
+                backTestTag = "settings_back_button",
+                leadingIcon = Icons.Rounded.Settings
+            )
 
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 680.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = YatraLayout.maxContentWidth)
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
                 YatraCard(modifier = Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
@@ -257,8 +258,8 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        val saveInteraction = remember { MutableInteractionSource() }
-                        Button(
+                        YatraPrimaryButton(
+                            text = "Save Profile",
                             onClick = {
                                 onSaveSettings(
                                     name.trim().ifBlank { null },
@@ -270,18 +271,12 @@ fun SettingsScreen(
                                     selectedEmoji
                                 )
                             },
-                            interactionSource = saveInteraction,
-                            shape = RoundedCornerShape(16.dp),
+                            leadingIcon = Icons.Rounded.Save,
+                            height = YatraLayout.buttonHeightCompact,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
-                                .tactilePressScale(saveInteraction)
                                 .testTag("settings_save_button")
-                        ) {
-                            Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("Save Profile", fontWeight = FontWeight.Bold)
-                        }
+                        )
                     }
                 }
 
@@ -294,7 +289,10 @@ fun SettingsScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text("Daily Target", style = MaterialTheme.typography.labelLarge)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             DAILY_TARGETS.forEach { mins ->
                                 FilterChip(
                                     selected = selectedTarget == mins,
@@ -308,7 +306,10 @@ fun SettingsScreen(
                         }
 
                         Text("Instructional Language", style = MaterialTheme.typography.labelLarge)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             FilterChip(
                                 selected = selectedLang == "gu",
                                 onClick = {
@@ -358,21 +359,13 @@ fun SettingsScreen(
                             }
                         )
                         val tts = com.example.core.rememberTtsManager()
-                        OutlinedButton(
+                        YatraSecondaryButton(
+                            text = if (tts.gujaratiVoiceAvailable) "Gujarati Voice Active • Voice Settings"
+                            else "Install Natural Gujarati Voice (gu-IN)",
                             onClick = { tts.openTtsVoiceSettings(context) },
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                        ) {
-                            Icon(Icons.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                if (tts.gujaratiVoiceAvailable) "Gujarati Voice Active • Voice Settings"
-                                else "Install Natural Gujarati Voice (gu-IN)",
-                                maxLines = 1
-                            )
-                        }
+                            leadingIcon = Icons.Rounded.VolumeUp,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
 
@@ -388,7 +381,10 @@ fun SettingsScreen(
                                 fontWeight = FontWeight.Bold
                             )
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             listOf("normal" to "Standard", "large" to "Large", "xl" to "Extra Large").forEach { (id, label) ->
                                 FilterChip(
                                     selected = fontScale == id,
@@ -459,7 +455,10 @@ fun SettingsScreen(
                                 )
 
                                 Text("Gentle Reminder Time", style = MaterialTheme.typography.labelLarge)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
                                     listOf(8 to "8 AM", 13 to "1 PM", 19 to "7 PM", 20 to "8 PM").forEach { (hr, lbl) ->
                                         FilterChip(
                                             selected = reminderHour == hr,
@@ -476,52 +475,39 @@ fun SettingsScreen(
                         }
 
                         if (!ReminderManager.areNotificationsFullyEnabled(context)) {
-                            OutlinedButton(
+                            YatraSecondaryButton(
+                                text = "Enable in Android Settings",
                                 onClick = { ReminderManager.openNotificationSettings(context) },
-                                shape = RoundedCornerShape(14.dp),
+                                leadingIcon = Icons.Rounded.NotificationsActive,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
                                     .testTag("open_notification_settings_button")
-                            ) {
-                                Icon(Icons.Rounded.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Enable in Android Settings")
-                            }
+                            )
                         }
 
                         Text("Test Streak Notifications", style = MaterialTheme.typography.labelLarge)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedButton(
+                            YatraSecondaryButton(
+                                text = "Daily",
                                 onClick = { requestOrSendPreview("gentle") },
-                                shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
                                     .testTag("test_gentle_alert_button")
-                            ) {
-                                Text("Daily", maxLines = 1)
-                            }
-                            OutlinedButton(
+                            )
+                            YatraSecondaryButton(
+                                text = "9 PM",
                                 onClick = { requestOrSendPreview("evening") },
-                                shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
                                     .testTag("test_evening_alert_button")
-                            ) {
-                                Text("9 PM", maxLines = 1)
-                            }
-                            OutlinedButton(
+                            )
+                            YatraSecondaryButton(
+                                text = "11 PM",
                                 onClick = { requestOrSendPreview("final") },
-                                shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
                                     .testTag("test_final_alert_button")
-                            ) {
-                                Text("11 PM", maxLines = 1)
-                            }
+                            )
                         }
                     }
                 }
@@ -548,20 +534,11 @@ fun SettingsScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                             }
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = if (hasUpdate) MaterialTheme.colorScheme.secondaryContainer
-                                else MaterialTheme.colorScheme.primaryContainer
-                            ) {
-                                Text(
-                                    text = if (hasUpdate) "Update Ready" else "Up to Date",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (hasUpdate) MaterialTheme.colorScheme.onSecondaryContainer
-                                    else MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
+                            YatraPillBadge(
+                                text = if (hasUpdate) "Update Ready" else "Up to Date",
+                                containerColor = if (hasUpdate) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = if (hasUpdate) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer
+                            )
                         }
                         Text(
                             text = "Installed: v${AppUpdateManager.installedVersionName} (Build ${AppUpdateManager.installedVersionCode}) • $checkedLabel\nAuto-updates from GitHub: patelhet0507/English-Yatra",
@@ -569,120 +546,86 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (hasUpdate && updateConfig != null) {
-                            val openUpdateInteraction = remember { MutableInteractionSource() }
-                            Button(
+                            YatraPrimaryButton(
+                                text = "View Update v${updateConfig.latestVersionName}",
                                 onClick = onOpenUpdateDialog,
-                                interactionSource = openUpdateInteraction,
-                                shape = RoundedCornerShape(14.dp),
+                                leadingIcon = Icons.Rounded.RocketLaunch,
+                                height = YatraLayout.buttonHeightCompact,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
-                                    .tactilePressScale(openUpdateInteraction)
                                     .testTag("settings_open_update_button")
-                            ) {
-                                Icon(Icons.Rounded.RocketLaunch, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("View Update v${updateConfig.latestVersionName}", fontWeight = FontWeight.Bold)
-                            }
+                            )
                         }
-                        OutlinedButton(
+                        YatraSecondaryButton(
+                            text = if (isCheckingUpdate) "Checking..." else "Check for Updates",
                             onClick = onCheckForUpdates,
-                            enabled = !isCheckingUpdate,
-                            shape = RoundedCornerShape(14.dp),
+                            loading = isCheckingUpdate,
+                            leadingIcon = Icons.Rounded.Sync,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
                                 .testTag("settings_check_updates_button")
-                        ) {
-                            if (isCheckingUpdate) {
-                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Checking...")
-                            } else {
-                                Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Check for Updates")
-                            }
-                        }
+                        )
                     }
                 }
 
-                OutlinedButton(
+                YatraSecondaryButton(
+                    text = "Report Content Issue / ભૂલ જણાવો",
                     onClick = { showReportDialog = true },
-                    shape = RoundedCornerShape(16.dp),
+                    leadingIcon = Icons.Rounded.Flag,
+                    height = YatraLayout.buttonHeightPrimary,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
                         .testTag("settings_report_button")
-                ) {
-                    Icon(Icons.Rounded.Flag, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Report Content Issue / ભૂલ જણાવો")
-                }
+                )
 
-                val signoutInteraction = remember { MutableInteractionSource() }
-                Button(
+                YatraDestructiveButton(
+                    text = "Sign Out",
                     onClick = onSignOut,
-                    interactionSource = signoutInteraction,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                    ),
+                    leadingIcon = Icons.AutoMirrored.Rounded.Logout,
+                    softTint = true,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
-                        .tactilePressScale(signoutInteraction)
                         .testTag("settings_signout_button")
-                ) {
-                    Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Sign Out", fontWeight = FontWeight.Bold)
-                }
+                )
             }
+        }
         }
     }
 
     if (showReportDialog) {
         var contentId by remember { mutableStateOf("") }
         var reason by remember { mutableStateOf("") }
-        AlertDialog(
+        YatraModalDialog(
             onDismissRequest = { showReportDialog = false },
-            title = { Text("Report Content Issue") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GujaratiText("કોઈ પાઠ કે શબ્દમાં ભૂલ હોય તો અમને જણાવો.", fontSize = 13.sp)
-                    OutlinedTextField(
-                        value = contentId,
-                        onValueChange = { contentId = it },
-                        label = { Text("Lesson or Word (optional)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = reason,
-                        onValueChange = { reason = it },
-                        label = { Text("Describe the issue") },
-                        minLines = 2,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+            title = "Report Content Issue",
+            subtitleGu = "કોઈ પાઠ કે શબ્દમાં ભૂલ હોય તો અમને જણાવો.",
+            variant = YatraModalVariant.CONFIRMATION,
+            icon = Icons.Rounded.Flag,
+            confirmText = "Submit",
+            confirmEnabled = reason.isNotBlank(),
+            onConfirm = {
+                onSubmitReport("general", contentId.ifBlank { "app_feedback" }, reason.trim())
+                showReportDialog = false
             },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onSubmitReport("general", contentId.ifBlank { "app_feedback" }, reason.trim())
-                        showReportDialog = false
-                    },
-                    enabled = reason.isNotBlank()
-                ) {
-                    Text("Submit")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showReportDialog = false }) { Text("Cancel") }
-            }
-        )
+            dismissText = "Cancel"
+        ) {
+            OutlinedTextField(
+                value = contentId,
+                onValueChange = { contentId = it },
+                label = { Text("Lesson or Word (optional)") },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = reason,
+                onValueChange = { reason = it },
+                label = { Text("Describe the issue") },
+                minLines = 2,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }
 

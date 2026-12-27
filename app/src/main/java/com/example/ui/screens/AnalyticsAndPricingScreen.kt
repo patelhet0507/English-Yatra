@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -33,7 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,8 +52,10 @@ import com.example.data.model.UserProfile
 import com.example.data.model.XpTransaction
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.WeeklyXpChart
+import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraEmptyState
+import com.example.ui.components.YatraPillBadge
 import com.example.ui.components.YatraTopBar
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.SaffronSecondary
@@ -61,6 +63,7 @@ import com.example.ui.theme.SuccessContainer
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.TabularMetricStyle
 import com.example.ui.theme.XpGold
+import com.example.ui.theme.YatraLayout
 
 @Composable
 fun AnalyticsScreen(
@@ -84,70 +87,57 @@ fun AnalyticsScreen(
     val speakingXp = transactions.filter { it.source == "speaking" }.sumOf { it.amount }
     val assessmentXp = transactions.filter { it.source == "assessment" }.sumOf { it.amount }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        YatraTopBar(
-            title = "Learning Analytics",
-            subtitleGu = "તમારી પ્રગતિ અને XP ઇતિહાસ",
-            onBack = onBack,
-            backTestTag = "analytics_back_button",
-            leadingIcon = Icons.Rounded.AutoGraph
-        )
+    YatraAtmosphericBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            YatraTopBar(
+                title = "Learning Analytics",
+                subtitleGu = "તમારી પ્રગતિ અને XP ઇતિહાસ",
+                onBack = onBack,
+                backTestTag = "analytics_back_button",
+                leadingIcon = Icons.Rounded.AutoGraph
+            )
 
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 720.dp),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        MiniMetricCard(
-                            icon = Icons.Rounded.Star,
-                            tint = XpGold,
-                            value = "${profile?.xp ?: 0L}",
-                            label = "Total XP",
-                            modifier = Modifier.weight(1f)
-                        )
-                        MiniMetricCard(
-                            icon = Icons.Rounded.LocalFireDepartment,
-                            tint = SaffronSecondary,
-                            value = "${profile?.streakDays ?: 0L}d",
-                            label = "Streak",
-                            modifier = Modifier.weight(1f)
-                        )
+            BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                val isWide = maxWidth >= 680.dp
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = if (isWide) YatraLayout.maxWideWidth else YatraLayout.maxContentWidth),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    if (isWide) {
+                        item {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                MiniMetricCard(Icons.Rounded.Star, XpGold, "${profile?.xp ?: 0L}", "Total XP", Modifier.weight(1f))
+                                MiniMetricCard(Icons.Rounded.LocalFireDepartment, SaffronSecondary, "${profile?.streakDays ?: 0L}d", "Streak", Modifier.weight(1f))
+                                MiniMetricCard(Icons.Rounded.MenuBook, MaterialTheme.colorScheme.primary, "${profile?.lessonsCompleted ?: 0L}", "Lessons", Modifier.weight(1f))
+                                MiniMetricCard(Icons.Rounded.Translate, MaterialTheme.colorScheme.tertiary, "${profile?.wordsLearned ?: 0L}", "Words", Modifier.weight(1f))
+                            }
+                        }
+                    } else {
+                        item {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                MiniMetricCard(Icons.Rounded.Star, XpGold, "${profile?.xp ?: 0L}", "Total XP", Modifier.weight(1f))
+                                MiniMetricCard(Icons.Rounded.LocalFireDepartment, SaffronSecondary, "${profile?.streakDays ?: 0L}d", "Streak", Modifier.weight(1f))
+                            }
+                        }
+                        item {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                MiniMetricCard(Icons.Rounded.MenuBook, MaterialTheme.colorScheme.primary, "${profile?.lessonsCompleted ?: 0L}", "Lessons", Modifier.weight(1f))
+                                MiniMetricCard(Icons.Rounded.Translate, MaterialTheme.colorScheme.tertiary, "${profile?.wordsLearned ?: 0L}", "Words", Modifier.weight(1f))
+                            }
+                        }
                     }
-                }
-
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        MiniMetricCard(
-                            icon = Icons.Rounded.MenuBook,
-                            tint = MaterialTheme.colorScheme.primary,
-                            value = "${profile?.lessonsCompleted ?: 0L}",
-                            label = "Lessons",
-                            modifier = Modifier.weight(1f)
-                        )
-                        MiniMetricCard(
-                            icon = Icons.Rounded.Translate,
-                            tint = MaterialTheme.colorScheme.tertiary,
-                            value = "${profile?.wordsLearned ?: 0L}",
-                            label = "Words",
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
 
                 item {
                     YatraCard(
@@ -259,6 +249,7 @@ fun AnalyticsScreen(
         }
     }
 }
+}
 
 @Composable
 private fun MiniMetricCard(
@@ -297,114 +288,148 @@ fun PricingScreen(
     BackHandler { onBack() }
     var billingPeriod by remember { mutableIntStateOf(1) } // 0: Monthly, 1: Yearly
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        YatraTopBar(
-            title = "English Yatra Plans",
-            subtitleGu = "ફ્રી અને પ્રો પ્લાનની તુલના",
-            onBack = onBack,
-            backTestTag = "pricing_back_button",
-            leadingIcon = Icons.Rounded.WorkspacePremium
-        )
+    YatraAtmosphericBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            YatraTopBar(
+                title = "English Yatra Plans",
+                subtitleGu = "ફ્રી અને પ્રો પ્લાનની તુલના",
+                onBack = onBack,
+                backTestTag = "pricing_back_button",
+                leadingIcon = Icons.Rounded.WorkspacePremium
+            )
 
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 680.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = billingPeriod == 0,
-                        onClick = { billingPeriod = 0 },
-                        shape = SegmentedButtonDefaults.itemShape(0, 2)
-                    ) { Text("Monthly") }
-                    SegmentedButton(
-                        selected = billingPeriod == 1,
-                        onClick = { billingPeriod = 1 },
-                        shape = SegmentedButtonDefaults.itemShape(1, 2)
-                    ) { Text("Yearly (Save 40%)") }
-                }
-
-                YatraCard(
-                    shape = RoundedCornerShape(22.dp),
-                    contentPadding = PaddingValues(18.dp),
-                    modifier = Modifier.fillMaxWidth()
+            BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                val useTwoCol = maxWidth >= 700.dp
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = if (useTwoCol) YatraLayout.maxWideWidth else YatraLayout.maxContentWidth)
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SingleChoiceSegmentedButtonRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 520.dp)
+                            .align(Alignment.CenterHorizontally)
+                    ) {
+                        SegmentedButton(
+                            selected = billingPeriod == 0,
+                            onClick = { billingPeriod = 0 },
+                            shape = SegmentedButtonDefaults.itemShape(0, 2)
+                        ) { Text("Monthly") }
+                        SegmentedButton(
+                            selected = billingPeriod == 1,
+                            onClick = { billingPeriod = 1 },
+                            shape = SegmentedButtonDefaults.itemShape(1, 2)
+                        ) { Text("Yearly (Save 40%)") }
+                    }
+
+                    if (useTwoCol) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Text("Free Plan", fontFamily = FredokaDisplay, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                            if (currentTier == "free") {
-                                Surface(shape = RoundedCornerShape(50), color = SuccessContainer) {
-                                    Text(
-                                        "Active",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = SuccessGreen,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                    )
-                                }
+                            Box(modifier = Modifier.weight(1f)) {
+                                FreePlanCard(currentTier = currentTier)
+                            }
+                            Box(modifier = Modifier.weight(1f)) {
+                                ProPlanCard(billingPeriod = billingPeriod)
                             }
                         }
-                        Text("₹0 / forever", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        PlanFeatureRow("All 6 structured learning levels (48 lessons)")
-                        PlanFeatureRow("325+ Gujarati-English vocabulary flashcards")
-                        PlanFeatureRow("Mitra AI Tutor chat & translator practice")
-                        PlanFeatureRow("Speaking practice with speech recognition")
-                        PlanFeatureRow("Daily streaks, badges & live leaderboard")
+                    } else {
+                        FreePlanCard(currentTier = currentTier)
+                        ProPlanCard(billingPeriod = billingPeriod)
                     }
                 }
+            }
+        }
+    }
+}
 
-                YatraCard(
-                    shape = RoundedCornerShape(22.dp),
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                    borderColor = MaterialTheme.colorScheme.primary,
-                    borderWidth = 2.dp,
-                    contentPadding = PaddingValues(18.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.WorkspacePremium, contentDescription = null, tint = XpGold)
-                            Spacer(Modifier.width(8.dp))
-                            Text("English Yatra Pro", fontFamily = FredokaDisplay, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Text(
-                            text = if (billingPeriod == 0) "₹199 / month" else "₹119 / month (₹1,428/year)",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        PlanFeatureRow("Unlimited hearts (never pause practice)")
-                        PlanFeatureRow("Extended offline audio packs & PDF guides")
-                        PlanFeatureRow("Monthly personalized fluency report card")
-                        PlanFeatureRow("Priority interview & IELTS mock coaching")
-                        PlanFeatureRow("Family account for up to 4 learners")
-
-                        Spacer(Modifier.size(4.dp))
-                        YatraCard(
-                            shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(12.dp),
-                            shadowElevation = 0.dp,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            GujaratiText(
-                                "નોંધ: ઇન-એપ બિલિંગ હજી સક્રિય નથી — હાલમાં બધા મુખ્ય ફીચર્સ સંપૂર્ણપણે ફ્રીમાં ઉપલબ્ધ છે!",
-                                fontSize = 13.sp
-                            )
-                        }
-                    }
+@Composable
+private fun FreePlanCard(currentTier: String) {
+    YatraCard(
+        shape = RoundedCornerShape(22.dp),
+        contentPadding = PaddingValues(18.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Free Plan", fontFamily = FredokaDisplay, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                if (currentTier == "free") {
+                    YatraPillBadge(
+                        text = "Active",
+                        containerColor = SuccessContainer,
+                        contentColor = SuccessGreen
+                    )
                 }
+            }
+            Text("₹0 / forever", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            PlanFeatureRow("All 6 structured learning levels (48 lessons)")
+            PlanFeatureRow("325+ Gujarati-English vocabulary flashcards")
+            PlanFeatureRow("Mitra AI Tutor chat & translator practice")
+            PlanFeatureRow("Speaking practice with speech recognition")
+            PlanFeatureRow("Daily streaks, badges & live leaderboard")
+        }
+    }
+}
+
+@Composable
+private fun ProPlanCard(billingPeriod: Int) {
+    YatraCard(
+        shape = RoundedCornerShape(22.dp),
+        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+        borderColor = MaterialTheme.colorScheme.primary,
+        borderWidth = 2.dp,
+        contentPadding = PaddingValues(18.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.WorkspacePremium, contentDescription = null, tint = XpGold)
+                    Spacer(Modifier.width(8.dp))
+                    Text("English Yatra Pro", fontFamily = FredokaDisplay, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                }
+                YatraPillBadge(
+                    text = "PRO",
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            }
+            Text(
+                text = if (billingPeriod == 0) "₹199 / month" else "₹119 / month (₹1,428/year)",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            PlanFeatureRow("Unlimited hearts (never pause practice)")
+            PlanFeatureRow("Extended offline audio packs & PDF guides")
+            PlanFeatureRow("Monthly personalized fluency report card")
+            PlanFeatureRow("Priority interview & IELTS mock coaching")
+            PlanFeatureRow("Family account for up to 4 learners")
+
+            Spacer(Modifier.size(4.dp))
+            YatraCard(
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(12.dp),
+                shadowElevation = 0.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                GujaratiText(
+                    "નોંધ: ઇન-એપ બિલિંગ હજી સક્રિય નથી — હાલમાં બધા મુખ્ય ફીચર્સ સંપૂર્ણપણે ફ્રીમાં ઉપલબ્ધ છે!",
+                    fontSize = 13.sp
+                )
             }
         }
     }

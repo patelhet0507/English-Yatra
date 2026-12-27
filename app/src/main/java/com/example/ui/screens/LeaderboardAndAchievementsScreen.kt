@@ -9,6 +9,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -44,16 +45,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.curriculum.AssessmentsAndBadgesData
+import com.example.data.model.AchievementDef
 import com.example.data.model.AchievementMetric
 import com.example.data.model.LeaderboardEntry
 import com.example.data.model.UnlockedAchievement
 import com.example.data.model.UserProfile
 import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.GujaratiText
+import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraEmptyState
 import com.example.ui.components.YatraMotion
@@ -65,6 +69,7 @@ import com.example.ui.theme.SuccessContainer
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.TabularMetricStyle
 import com.example.ui.theme.XpGold
+import com.example.ui.theme.YatraLayout
 
 @Composable
 fun LeaderboardScreen(
@@ -84,34 +89,31 @@ fun LeaderboardScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        YatraTopBar(
-            title = "Leaderboard",
-            subtitleGu = "ગુજરાત અને વિશ્વના વિદ્યાર્થીઓ",
-            onBack = onBack,
-            backTestTag = "leaderboard_back_button",
-            leadingIcon = Icons.Rounded.Leaderboard
-        )
+    YatraAtmosphericBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            YatraTopBar(
+                title = "Leaderboard",
+                subtitleGu = "ગુજરાત અને વિશ્વના વિદ્યાર્થીઓ",
+                onBack = onBack,
+                backTestTag = "leaderboard_back_button",
+                leadingIcon = Icons.Rounded.Leaderboard
+            )
 
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 720.dp)
-                    .fillMaxSize()
-            ) {
-                TabRow(
-                    selectedTabIndex = activeTab,
-                    containerColor = MaterialTheme.colorScheme.surface
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = YatraLayout.maxContentWidth)
+                        .fillMaxSize()
                 ) {
-                    Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("Weekly", fontWeight = FontWeight.SemiBold) })
-                    Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text("Monthly", fontWeight = FontWeight.SemiBold) })
-                    Tab(selected = activeTab == 2, onClick = { activeTab = 2 }, text = { Text("Global", fontWeight = FontWeight.SemiBold) })
-                }
+                    TabRow(
+                        selectedTabIndex = activeTab,
+                        containerColor = Color.Transparent
+                    ) {
+                        Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("Weekly", fontWeight = FontWeight.SemiBold) })
+                        Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text("Monthly", fontWeight = FontWeight.SemiBold) })
+                        Tab(selected = activeTab == 2, onClick = { activeTab = 2 }, text = { Text("Global", fontWeight = FontWeight.SemiBold) })
+                    }
 
                 AnimatedContent(
                     targetState = activeTab,
@@ -236,6 +238,7 @@ fun LeaderboardScreen(
                         }
                     }
                 }
+                }
             }
         }
     }
@@ -251,92 +254,128 @@ fun AchievementsScreen(
     BackHandler { onBack() }
     val unlockedIds = remember(unlocked) { unlocked.map { it.achievementId }.toSet() }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        YatraTopBar(
-            title = "Achievements & Badges",
-            subtitleGu = "${unlockedIds.size} / ${AssessmentsAndBadgesData.achievements.size} બેજ અનલોક થયા",
-            onBack = onBack,
-            backTestTag = "achievements_back_button",
-            leadingIcon = Icons.Rounded.EmojiEvents
-        )
+    YatraAtmosphericBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            YatraTopBar(
+                title = "Achievements & Badges",
+                subtitleGu = "${unlockedIds.size} / ${AssessmentsAndBadgesData.achievements.size} બેજ અનલોક થયા",
+                onBack = onBack,
+                backTestTag = "achievements_back_button",
+                leadingIcon = Icons.Rounded.EmojiEvents
+            )
 
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 720.dp),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(AssessmentsAndBadgesData.achievements, key = { it.id }) { badge ->
-                    val isUnlocked = badge.id in unlockedIds
-                    val currentValue = when (badge.metric) {
-                        AchievementMetric.LESSONS_COMPLETED -> (profile?.lessonsCompleted ?: 0L).toInt()
-                        AchievementMetric.WORDS_LEARNED -> (profile?.wordsLearned ?: 0L).toInt()
-                        AchievementMetric.STREAK_DAYS -> (profile?.streakDays ?: 0L).toInt()
-                        AchievementMetric.TOTAL_XP -> (profile?.xp ?: 0L).toInt()
-                        AchievementMetric.LEVEL_REACHED -> (profile?.currentLevel ?: 0L).toInt()
-                        AchievementMetric.PERFECT_LESSONS -> perfectLessonsCount
-                    }
-                    val progress = (currentValue.toFloat() / badge.targetValue.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
-
-                    YatraCard(
-                        containerColor = if (isUnlocked) SuccessContainer else MaterialTheme.colorScheme.surface,
-                        borderColor = if (isUnlocked) SuccessGreen.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.72f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(54.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (isUnlocked) XpGold.copy(alpha = 0.25f)
-                                        else MaterialTheme.colorScheme.surfaceVariant
-                                    ),
-                                contentAlignment = Alignment.Center
+            BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                val useTwoCol = maxWidth >= 680.dp
+                val allBadges = AssessmentsAndBadgesData.achievements
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = if (useTwoCol) YatraLayout.maxWideWidth else YatraLayout.maxContentWidth),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (useTwoCol) {
+                        val pairs = allBadges.chunked(2)
+                        items(pairs, key = { row -> row.joinToString("_") { it.id } }) { rowBadges ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Text(badge.emoji, fontSize = 26.sp)
-                            }
-                            Spacer(Modifier.width(14.dp))
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        badge.title,
-                                        fontFamily = FredokaDisplay,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    if (isUnlocked) {
-                                        Icon(Icons.Rounded.CheckCircle, contentDescription = "Unlocked", tint = SuccessGreen, modifier = Modifier.size(20.dp))
-                                    } else {
-                                        Text("+${badge.xpBonus} XP", style = MaterialTheme.typography.labelMedium, color = XpGold, fontWeight = FontWeight.Bold)
+                                rowBadges.forEach { badge ->
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        AchievementBadgeCard(
+                                            badge = badge,
+                                            isUnlocked = badge.id in unlockedIds,
+                                            profile = profile,
+                                            perfectLessonsCount = perfectLessonsCount
+                                        )
                                     }
                                 }
-                                GujaratiText(badge.gujaratiTitle, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
-                                Text(badge.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Spacer(Modifier.height(2.dp))
-                                AnimatedProgressBar(
-                                    progress = if (isUnlocked) 1f else progress,
-                                    height = 7.dp,
-                                    color = if (isUnlocked) SuccessGreen else MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                Text(
-                                    text = "${minOf(currentValue, badge.targetValue)} / ${badge.targetValue}",
-                                    style = TabularMetricStyle,
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                if (rowBadges.size == 1) Spacer(Modifier.weight(1f))
                             }
+                        }
+                    } else {
+                        items(allBadges, key = { it.id }) { badge ->
+                            AchievementBadgeCard(
+                                badge = badge,
+                                isUnlocked = badge.id in unlockedIds,
+                                profile = profile,
+                                perfectLessonsCount = perfectLessonsCount
+                            )
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AchievementBadgeCard(
+    badge: AchievementDef,
+    isUnlocked: Boolean,
+    profile: UserProfile?,
+    perfectLessonsCount: Int
+) {
+    val currentValue = when (badge.metric) {
+        AchievementMetric.LESSONS_COMPLETED -> (profile?.lessonsCompleted ?: 0L).toInt()
+        AchievementMetric.WORDS_LEARNED -> (profile?.wordsLearned ?: 0L).toInt()
+        AchievementMetric.STREAK_DAYS -> (profile?.streakDays ?: 0L).toInt()
+        AchievementMetric.TOTAL_XP -> (profile?.xp ?: 0L).toInt()
+        AchievementMetric.LEVEL_REACHED -> (profile?.currentLevel ?: 0L).toInt()
+        AchievementMetric.PERFECT_LESSONS -> perfectLessonsCount
+    }
+    val progress = (currentValue.toFloat() / badge.targetValue.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+
+    YatraCard(
+        containerColor = if (isUnlocked) SuccessContainer else MaterialTheme.colorScheme.surface,
+        borderColor = if (isUnlocked) SuccessGreen.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.72f),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (isUnlocked) XpGold.copy(alpha = 0.25f)
+                        else MaterialTheme.colorScheme.surfaceVariant
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(badge.emoji, fontSize = 26.sp)
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        badge.title,
+                        fontFamily = FredokaDisplay,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (isUnlocked) {
+                        Icon(Icons.Rounded.CheckCircle, contentDescription = "Unlocked", tint = SuccessGreen, modifier = Modifier.size(20.dp))
+                    } else {
+                        Text("+${badge.xpBonus} XP", style = MaterialTheme.typography.labelMedium, color = XpGold, fontWeight = FontWeight.Bold)
+                    }
+                }
+                GujaratiText(badge.gujaratiTitle, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+                Text(badge.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(2.dp))
+                AnimatedProgressBar(
+                    progress = if (isUnlocked) 1f else progress,
+                    height = 7.dp,
+                    color = if (isUnlocked) SuccessGreen else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = "${minOf(currentValue, badge.targetValue)} / ${badge.targetValue}",
+                    style = TabularMetricStyle,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

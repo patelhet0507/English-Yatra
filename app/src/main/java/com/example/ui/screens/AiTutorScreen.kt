@@ -42,7 +42,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -67,13 +66,17 @@ import com.example.core.rememberTtsManager
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.MitraAvatar
 import com.example.ui.components.SpeakerIconButton
+import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraMotion
+import com.example.ui.components.YatraPrimaryButton
+import com.example.ui.components.YatraSecondaryButton
 import com.example.ui.components.rememberPrefersReducedMotion
 import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.SuccessContainer
 import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.YatraLayout
 import com.example.ui.viewmodel.AiTutorViewModel
 import com.example.ui.viewmodel.EvalUiState
 
@@ -111,28 +114,26 @@ fun AiTutorScreen(viewModel: AiTutorViewModel) {
 
     val reducedMotion = rememberPrefersReducedMotion()
 
-    Column(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp).fillMaxSize()) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                MitraAvatar(size = 46.dp)
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Mitra AI English Tutor", fontFamily = FredokaDisplay, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    GujaratiText("ગુજરાતીમાં વ્યાકરણ, સુધારણા અને વાતચીત", fontSize = 12.sp)
+    YatraAtmosphericBackground {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Column(modifier = Modifier.fillMaxWidth().widthIn(max = YatraLayout.maxContentWidth).fillMaxSize()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    MitraAvatar(size = 46.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Mitra AI English Tutor", fontFamily = FredokaDisplay, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        GujaratiText("ગુજરાતીમાં વ્યાકરણ, સુધારણા અને વાતચીત", fontSize = 12.sp)
+                    }
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                 }
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-            }
 
-            TabRow(selectedTabIndex = activeTab, containerColor = MaterialTheme.colorScheme.background) {
-                Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("AI Chat Tutor", fontWeight = FontWeight.SemiBold) })
-                Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text("Translator Practice", fontWeight = FontWeight.SemiBold) })
-            }
+                TabRow(selectedTabIndex = activeTab, containerColor = androidx.compose.ui.graphics.Color.Transparent) {
+                    Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("AI Chat Tutor", fontWeight = FontWeight.SemiBold) })
+                    Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text("Translator Practice", fontWeight = FontWeight.SemiBold) })
+                }
 
             AnimatedContent(
                 targetState = activeTab,
@@ -334,29 +335,24 @@ fun AiTutorScreen(viewModel: AiTutorViewModel) {
                     )
 
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        Button(
+                        YatraPrimaryButton(
+                            text = "Evaluate with AI",
+                            loading = evalState is EvalUiState.Loading,
                             onClick = { viewModel.evaluateTranslation(currentGu, attemptText) },
                             enabled = attemptText.isNotBlank() && evalState !is EvalUiState.Loading,
-                            modifier = Modifier.weight(1f).height(50.dp).testTag("translator_check_button")
-                        ) {
-                            if (evalState is EvalUiState.Loading) {
-                                CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
-                            } else {
-                                Text("Evaluate with AI")
-                            }
-                        }
-                        OutlinedButton(
+                            height = 50.dp,
+                            modifier = Modifier.weight(1f).testTag("translator_check_button")
+                        )
+                        YatraSecondaryButton(
+                            text = "Next",
+                            leadingIcon = Icons.Rounded.Refresh,
                             onClick = {
                                 promptIdx++
                                 attemptText = ""
                                 viewModel.resetEval()
                             },
-                            modifier = Modifier.height(50.dp)
-                        ) {
-                            Icon(Icons.Rounded.Refresh, contentDescription = "Next sentence")
-                            Spacer(Modifier.width(4.dp))
-                            Text("Next")
-                        }
+                            height = 50.dp
+                        )
                     }
 
                     when (val state = evalState) {
@@ -399,6 +395,7 @@ fun AiTutorScreen(viewModel: AiTutorViewModel) {
                         else -> Unit
                     }
                 }
+            }
             }
             }
         }

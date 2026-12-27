@@ -38,13 +38,10 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,12 +58,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.graphicsLayer
 import com.example.data.curriculum.CurriculumCatalog
 import com.example.data.model.CourseLevel
 import com.example.data.model.CurriculumOverride
@@ -75,12 +72,16 @@ import com.example.data.model.LessonProgress
 import com.example.data.model.UserProfile
 import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.GujaratiText
+import com.example.ui.components.YatraAccentButton
+import com.example.ui.components.YatraAtmosphericBackground
+import com.example.ui.components.YatraPrimaryButton
 import com.example.ui.components.rememberPrefersReducedMotion
 import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.SaffronSecondary
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.XpGold
+import com.example.ui.theme.YatraLayout
 
 @Composable
 fun LearningPathScreen(
@@ -132,14 +133,15 @@ fun LearningPathScreen(
         label = "next_node_scale"
     )
 
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .widthIn(max = 680.dp),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+    YatraAtmosphericBackground {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = YatraLayout.maxContentWidth),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
             item {
                 Column {
                     Text(
@@ -497,13 +499,11 @@ fun LearningPathScreen(
                             fontSize = 13.sp
                         )
                         Spacer(Modifier.height(12.dp))
-                        Button(
+                        YatraAccentButton(
+                            text = "Take Level Assessment",
                             onClick = { onOpenAssessment(levelInfo.index) },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = SaffronSecondary, contentColor = Color.White)
-                        ) {
-                            Text("Take Level Assessment", fontWeight = FontWeight.Bold)
-                        }
+                            height = YatraLayout.buttonHeightCompact
+                        )
                     }
                 }
             }
@@ -559,26 +559,20 @@ fun LearningPathScreen(
                                 fontSize = 13.sp
                             )
                             Spacer(Modifier.height(12.dp))
-                            Button(
+                            YatraPrimaryButton(
+                                text = "Create Level $nextLvl",
+                                loading = isGeneratingLevel,
+                                loadingText = "Creating Level $nextLvl...",
                                 onClick = onGenerateNextLevel,
-                                enabled = !isGeneratingLevel,
-                                shape = RoundedCornerShape(16.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = Color.White
-                                ),
+                                height = YatraLayout.buttonHeightCompact,
                                 modifier = Modifier.testTag("create_next_level_button")
-                            ) {
-                                Text(
-                                    if (isGeneratingLevel) "Creating Level $nextLvl..." else "Create Level $nextLvl",
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                            )
                         }
                     }
                     Spacer(Modifier.height(16.dp))
                 }
             }
+        }
         }
     }
 }

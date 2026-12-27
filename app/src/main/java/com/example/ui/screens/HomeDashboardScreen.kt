@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Assignment
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -44,15 +46,11 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.RocketLaunch
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -68,6 +66,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -84,6 +83,7 @@ import com.example.data.model.Lesson
 import com.example.data.model.LessonProgress
 import com.example.data.model.UnlockedAchievement
 import com.example.data.model.UserProfile
+import com.example.data.model.VocabWord
 import com.example.data.model.XpTransaction
 import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.AppLogoBadge
@@ -96,6 +96,13 @@ import com.example.ui.components.StaggeredEntrance
 import com.example.ui.components.StreakLogoMood
 import com.example.ui.components.UserAvatar
 import com.example.ui.components.WeeklyXpChart
+import com.example.ui.components.YatraAccentButton
+import com.example.ui.components.YatraAtmosphericBackground
+import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraCircularIconButton
+import com.example.ui.components.YatraModalDialog
+import com.example.ui.components.YatraModalVariant
+import com.example.ui.components.YatraPillBadge
 import com.example.ui.components.computeStreakLogoMood
 import com.example.ui.components.streakMoodBadgeText
 import com.example.ui.components.streakMoodContentDescription
@@ -106,8 +113,10 @@ import com.example.ui.theme.HeartCoral
 import com.example.ui.theme.IndigoTertiary
 import com.example.ui.theme.SaffronSecondary
 import com.example.ui.theme.SuccessGreen
-import com.example.ui.theme.TealPrimary
-import com.example.ui.theme.TealPrimaryBright
+import com.example.ui.theme.YatraColors
+import com.example.ui.theme.YatraLayout
+import com.example.ui.theme.YatraRadius
+import com.example.ui.theme.YatraStroke
 import java.util.Calendar
 
 private data class StudioFeature(
@@ -191,14 +200,16 @@ fun HomeDashboardScreen(
     }
     var showMoodPreview by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .widthIn(max = 720.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+    YatraAtmosphericBackground {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            val isWide = maxWidth >= 720.dp
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = if (isWide) 980.dp else YatraLayout.maxContentWidth),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
             // Dynamic Brand Strip with animated Mood-Reactive Logo
             item {
                 Row(
@@ -255,41 +266,27 @@ fun HomeDashboardScreen(
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.8f)),
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            IconButton(onClick = { onOpenRoute("shop") }, modifier = Modifier.testTag("home_shop_button")) {
-                                Icon(
-                                    Icons.Rounded.Diamond,
-                                    contentDescription = "Open Reward Shop",
-                                    tint = GemCyan,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.8f)),
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            IconButton(onClick = { onOpenRoute("settings") }, modifier = Modifier.testTag("home_alerts_button")) {
-                                Icon(
-                                    Icons.Rounded.NotificationsActive,
-                                    contentDescription = streakMoodContentDescription(logoMood, profile.streakDays),
-                                    tint = when (logoMood) {
-                                        StreakLogoMood.URGENT -> HeartCoral
-                                        StreakLogoMood.WORRIED -> SaffronSecondary
-                                        else -> if (profile.reminderEnabled) SaffronSecondary else MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        YatraCircularIconButton(
+                            icon = Icons.Rounded.Diamond,
+                            contentDescription = "Open Reward Shop",
+                            onClick = { onOpenRoute("shop") },
+                            tint = GemCyan,
+                            iconSize = 22.dp,
+                            modifier = Modifier.testTag("home_shop_button")
+                        )
+                        YatraCircularIconButton(
+                            icon = Icons.Rounded.NotificationsActive,
+                            contentDescription = streakMoodContentDescription(logoMood, profile.streakDays),
+                            onClick = { onOpenRoute("settings") },
+                            tint = when (logoMood) {
+                                StreakLogoMood.URGENT -> HeartCoral
+                                StreakLogoMood.WORRIED -> SaffronSecondary
+                                else -> if (profile.reminderEnabled) SaffronSecondary else MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            iconSize = 22.dp,
+                            modifier = Modifier.testTag("home_alerts_button")
+                        )
                     }
                 }
             }
@@ -343,9 +340,6 @@ fun HomeDashboardScreen(
 
             // Full-width spacious 4-stat strip (Streak, XP, Gems, Hearts)
             item {
-                val logoMood = remember(profile.lastActiveDate, profile.dailyXpDate, profile.dailyXpToday, profile.streakDays) {
-                    computeStreakLogoMood(profile)
-                }
                 if (logoMood == StreakLogoMood.URGENT || logoMood == StreakLogoMood.WORRIED) {
                     val hoursLeft = (24 - Calendar.getInstance().get(Calendar.HOUR_OF_DAY)).coerceAtLeast(1)
                     Surface(
@@ -511,30 +505,13 @@ fun HomeDashboardScreen(
                                 fontSize = 14.sp
                             )
                             Spacer(Modifier.height(14.dp))
-                            val ctaInteraction = remember { MutableInteractionSource() }
-                            Button(
+                            YatraAccentButton(
+                                text = "Continue  +${nextLesson.xpReward} XP",
                                 onClick = { onContinueLesson(nextLesson) },
-                                interactionSource = ctaInteraction,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = SaffronSecondary,
-                                    contentColor = Color.White
-                                ),
-                                elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
-                                shape = RoundedCornerShape(16.dp),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                                modifier = Modifier
-                                    .tactilePressScale(ctaInteraction, pressedScale = 0.96f)
-                                    .testTag("continue_learning_button")
-                            ) {
-                                Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    "Continue  +${nextLesson.xpReward} XP",
-                                    fontFamily = FredokaDisplay,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp
-                                )
-                            }
+                                leadingIcon = Icons.Rounded.PlayArrow,
+                                height = YatraLayout.buttonHeightCompact,
+                                modifier = Modifier.testTag("continue_learning_button")
+                            )
                         }
                         Spacer(Modifier.width(12.dp))
                         Surface(
@@ -638,72 +615,34 @@ fun HomeDashboardScreen(
                 }
             }
 
-            // Editorial Word of the Day Flashcard
-            item {
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.8f)),
-                    shadowElevation = 2.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                        Box(
-                            modifier = Modifier
-                                .width(6.dp)
-                                .fillMaxHeight()
-                                .background(
-                                    Brush.verticalGradient(listOf(SaffronSecondary, Color(0xFFD6A55C)))
-                                )
+            // Editorial Word of the Day + Weekly Progress (side-by-side on tablets, stacked on phones)
+            if (isWide) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        WordOfTheDayCard(
+                            wordOfDay = wordOfDay,
+                            onSpeak = { tts.speak(wordOfDay.word) },
+                            modifier = Modifier.weight(1f).fillMaxHeight()
                         )
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = MaterialTheme.colorScheme.secondaryContainer
-                                ) {
-                                    Text(
-                                        text = "WORD OF THE DAY  •  આજનો શબ્દ",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
-                                    )
-                                }
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    text = wordOfDay.word,
-                                    fontFamily = FredokaDisplay,
-                                    fontSize = 26.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                GujaratiText(
-                                    text = "${wordOfDay.gujarati}  •  ${wordOfDay.pronunciation}",
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    wordOfDay.exampleEn,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                GujaratiText(wordOfDay.exampleGu, fontSize = 12.sp)
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            SpeakerIconButton(
-                                onClick = { tts.speak(wordOfDay.word) },
-                                contentDescription = "Listen to word of the day"
-                            )
-                        }
+                        WeeklyProgressCard(
+                            weeklyXpTotal = weeklyXpTotal,
+                            weeklyActiveDays = weeklyActiveDays,
+                            weeklyData = weeklyData,
+                            onOpenAnalytics = { onOpenRoute("analytics") },
+                            modifier = Modifier.weight(1f).fillMaxHeight()
+                        )
                     }
+                }
+            } else {
+                item {
+                    WordOfTheDayCard(
+                        wordOfDay = wordOfDay,
+                        onSpeak = { tts.speak(wordOfDay.word) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 
@@ -887,25 +826,16 @@ fun HomeDashboardScreen(
                 }
             }
 
-            // Weekly Progress Chart
-            item {
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.8f)),
-                    shadowElevation = 2.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        SectionHeader(
-                            title = "Weekly Progress",
-                            subtitleGu = "${weeklyXpTotal} XP • $weeklyActiveDays/7 active days this week",
-                            actionLabel = "Analytics",
-                            onAction = { onOpenRoute("analytics") }
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        WeeklyXpChart(dayData = weeklyData)
-                    }
+            // Weekly Progress Chart (shown stacked on compact phones; paired with Word of the Day on tablets)
+            if (!isWide) {
+                item {
+                    WeeklyProgressCard(
+                        weeklyXpTotal = weeklyXpTotal,
+                        weeklyActiveDays = weeklyActiveDays,
+                        weeklyData = weeklyData,
+                        onOpenAnalytics = { onOpenRoute("analytics") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 
@@ -958,53 +888,146 @@ fun HomeDashboardScreen(
             item { Spacer(Modifier.height(12.dp)) }
         }
     }
+    }
 
     if (showMoodPreview) {
-        AlertDialog(
+        YatraModalDialog(
             onDismissRequest = { showMoodPreview = false },
-            title = {
-                Text("Logo Streak Moods", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold)
+            title = "Logo Streak Moods",
+            subtitleGu = "તમારી સ્ટ્રીક મુજબ લોગોનો મૂડ બદલાય છે",
+            variant = YatraModalVariant.LEARNING_TIP,
+            icon = Icons.Rounded.AutoAwesome,
+            badgeText = "LIVING MASCOT",
+            confirmText = "Streak Alerts",
+            onConfirm = {
+                showMoodPreview = false
+                onOpenRoute("settings")
             },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = "Your dynamic English Yatra logo automatically changes colors, expression, and animation with your streak!",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
-                        listOf(
-                            StreakLogoMood.CELEBRATING to "Goal",
-                            StreakLogoMood.HAPPY to "Safe",
-                            StreakLogoMood.CALM to "Ready",
-                            StreakLogoMood.WORRIED to "Evening",
-                            StreakLogoMood.URGENT to "Urgent"
-                        ).forEach { (m, label) ->
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                AppLogoBadge(size = 46.dp, cornerRadius = 14.dp, mood = m)
-                                Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = if (m == logoMood) FontWeight.Bold else FontWeight.Normal)
-                            }
-                        }
+            dismissText = "Close",
+            onDismissAction = { showMoodPreview = false }
+        ) {
+            Text(
+                text = "Your dynamic English Yatra logo automatically shifts colors, expression, and animation with your daily streak!",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                listOf(
+                    StreakLogoMood.CELEBRATING to "Goal",
+                    StreakLogoMood.HAPPY to "Safe",
+                    StreakLogoMood.CALM to "Ready",
+                    StreakLogoMood.WORRIED to "Evening",
+                    StreakLogoMood.URGENT to "Urgent"
+                ).forEach { (m, label) ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        AppLogoBadge(size = 46.dp, cornerRadius = 14.dp, mood = m)
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (m == logoMood) FontWeight.Bold else FontWeight.Normal,
+                            color = if (m == logoMood) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showMoodPreview = false
-                    onOpenRoute("settings")
-                }) {
-                    Text("Streak Alerts")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showMoodPreview = false }) {
-                    Text("Close")
-                }
             }
+        }
+    }
+}
+
+@Composable
+private fun WordOfTheDayCard(
+    wordOfDay: VocabWord,
+    onSpeak: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(YatraRadius.card),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+        shadowElevation = 2.dp,
+        modifier = modifier
+    ) {
+        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            Box(
+                modifier = Modifier
+                    .width(6.dp)
+                    .fillMaxHeight()
+                    .background(Brush.verticalGradient(listOf(SaffronSecondary, Color(0xFFD6A55C))))
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 16.dp, vertical = 15.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    YatraPillBadge(
+                        text = "WORD OF THE DAY  •  આજનો શબ્દ",
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    SpeakerIconButton(
+                        onClick = onSpeak,
+                        contentDescription = "Listen to word of the day"
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = wordOfDay.word,
+                    fontFamily = FredokaDisplay,
+                    fontSize = 27.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                GujaratiText(
+                    text = "${wordOfDay.gujarati}  •  ${wordOfDay.pronunciation}",
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                )
+                Spacer(Modifier.height(10.dp))
+                HorizontalDivider(color = YatraColors.hairlineBorder)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "“${wordOfDay.exampleEn}”",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontStyle = FontStyle.Italic,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(2.dp))
+                GujaratiText(wordOfDay.exampleGu, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeeklyProgressCard(
+    weeklyXpTotal: Long,
+    weeklyActiveDays: Int,
+    weeklyData: List<Pair<String, Long>>,
+    onOpenAnalytics: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    YatraCard(
+        modifier = modifier,
+        contentPadding = PaddingValues(16.dp)
+    ) {
+        SectionHeader(
+            title = "Weekly Progress",
+            subtitleGu = "${weeklyXpTotal} XP • $weeklyActiveDays/7 active days this week",
+            actionLabel = "Analytics",
+            onAction = onOpenAnalytics
         )
+        Spacer(Modifier.height(14.dp))
+        WeeklyXpChart(dayData = weeklyData)
     }
 }
 

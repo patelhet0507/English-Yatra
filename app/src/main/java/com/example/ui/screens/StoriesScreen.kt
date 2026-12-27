@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -38,10 +39,8 @@ import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.SlowMotionVideo
 import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -64,8 +63,11 @@ import com.example.data.curriculum.StoriesAndClinicData
 import com.example.data.curriculum.StoryGlossWord
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.SpeakerIconButton
+import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraMotion
+import com.example.ui.components.YatraPrimaryButton
+import com.example.ui.components.YatraSuccessButton
 import com.example.ui.components.YatraTopBar
 import com.example.ui.components.rememberPrefersReducedMotion
 import com.example.ui.components.tactilePressScale
@@ -73,6 +75,7 @@ import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.HeartCoral
 import com.example.ui.theme.SuccessContainer
 import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.YatraLayout
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -87,95 +90,62 @@ fun StoriesScreen(
         if (selectedStory != null) selectedStory = null else onBack()
     }
 
-    AnimatedContent(
-        targetState = selectedStory,
-        transitionSpec = {
-            if (reducedMotion) {
-                fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-            } else if (targetState != null) {
-                (slideInHorizontally(tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase)) { it / 5 } + fadeIn()) togetherWith
-                    (slideOutHorizontally(tween(YatraMotion.DurationFast)) { -it / 6 } + fadeOut())
-            } else {
-                (slideInHorizontally(tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase)) { -it / 5 } + fadeIn()) togetherWith
-                    (slideOutHorizontally(tween(YatraMotion.DurationFast)) { it / 6 } + fadeOut())
-            }
-        },
-        label = "stories_navigation",
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) { story ->
-        if (story == null) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                YatraTopBar(
-                    title = "Bilingual Stories",
-                    subtitleGu = "ટૂંકી અંગ્રેજી-ગુજરાતી વાર્તાઓ અને ઓડિયો",
-                    onBack = onBack,
-                    backTestTag = "stories_back_button",
-                    leadingIcon = Icons.Rounded.AutoStories
-                )
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 700.dp),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(StoriesAndClinicData.stories, key = { it.id }) { item ->
-                            YatraCard(
-                                onClick = { selectedStory = item },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("story_card_${item.id}")
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(56.dp)
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(item.emoji, fontSize = 30.sp)
+    YatraAtmosphericBackground {
+        AnimatedContent(
+            targetState = selectedStory,
+            transitionSpec = {
+                if (reducedMotion) {
+                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                } else if (targetState != null) {
+                    (slideInHorizontally(tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase)) { it / 5 } + fadeIn()) togetherWith
+                        (slideOutHorizontally(tween(YatraMotion.DurationFast)) { -it / 6 } + fadeOut())
+                } else {
+                    (slideInHorizontally(tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase)) { -it / 5 } + fadeIn()) togetherWith
+                        (slideOutHorizontally(tween(YatraMotion.DurationFast)) { it / 6 } + fadeOut())
+                }
+            },
+            label = "stories_navigation",
+            modifier = Modifier.fillMaxSize()
+        ) { story ->
+            if (story == null) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    YatraTopBar(
+                        title = "Bilingual Stories",
+                        subtitleGu = "ટૂંકી અંગ્રેજી-ગુજરાતી વાર્તાઓ અને ઓડિયો",
+                        onBack = onBack,
+                        backTestTag = "stories_back_button",
+                        leadingIcon = Icons.Rounded.AutoStories
+                    )
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                        val useTwoCol = maxWidth >= 680.dp
+                        val stories = StoriesAndClinicData.stories
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = if (useTwoCol) YatraLayout.maxWideWidth else YatraLayout.maxContentWidth),
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (useTwoCol) {
+                                val pairs = stories.chunked(2)
+                                items(pairs, key = { row -> row.joinToString("_") { it.id } }) { rowItems ->
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        rowItems.forEach { item ->
+                                            Box(modifier = Modifier.weight(1f)) {
+                                                StorySummaryCard(item = item, onOpen = { selectedStory = item })
+                                            }
+                                        }
+                                        if (rowItems.size == 1) Spacer(Modifier.weight(1f))
                                     }
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                                    ) {
-                                        Text(
-                                            item.title,
-                                            fontFamily = FredokaDisplay,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        GujaratiText(
-                                            item.titleGu,
-                                            fontSize = 14.sp,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                        Text(
-                                            "${item.levelLabel} • ${item.readTimeMin} min read",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Button(
-                                        onClick = { selectedStory = item },
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.height(48.dp)
-                                    ) {
-                                        Text("Read", fontWeight = FontWeight.Bold)
-                                    }
+                                }
+                            } else {
+                                items(stories, key = { it.id }) { item ->
+                                    StorySummaryCard(item = item, onOpen = { selectedStory = item })
                                 }
                             }
                         }
                     }
                 }
-            }
         } else {
             val tts = rememberTtsManager()
             var showGujarati by remember { mutableStateOf(true) }
@@ -223,23 +193,12 @@ fun StoriesScreen(
                                 label = { Text(if (showGujarati) "ગુજરાતી ON" else "English Only") }
                             )
                             Spacer(Modifier.weight(1f))
-                            val listenInteraction = remember { MutableInteractionSource() }
-                            Button(
+                            YatraPrimaryButton(
+                                text = "Listen",
+                                leadingIcon = Icons.Rounded.VolumeUp,
                                 onClick = { tts.speak(story.paragraphsEn.joinToString(" "), slow = slowSpeed) },
-                                interactionSource = listenInteraction,
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .height(48.dp)
-                                    .tactilePressScale(listenInteraction)
-                            ) {
-                                Icon(
-                                    Icons.Rounded.VolumeUp,
-                                    contentDescription = "Listen to full story",
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Text("Listen", fontWeight = FontWeight.Bold)
-                            }
+                                height = YatraLayout.buttonHeightCompact
+                            )
                         }
 
                         story.paragraphsEn.forEachIndexed { idx, paraEn ->
@@ -380,24 +339,18 @@ fun StoriesScreen(
                         }
 
                         if (!completed) {
-                            val finishInteraction = remember { MutableInteractionSource() }
-                            Button(
+                            YatraSuccessButton(
+                                text = "Finish Story (+25 XP & +5 Gems)",
+                                leadingIcon = Icons.Rounded.CheckCircle,
                                 onClick = {
                                     completed = true
                                     onAwardStoryXp(story.title)
                                 },
-                                interactionSource = finishInteraction,
-                                shape = RoundedCornerShape(16.dp),
+                                height = YatraLayout.buttonHeightPrimary,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(52.dp)
-                                    .tactilePressScale(finishInteraction)
                                     .testTag("story_complete_button")
-                            ) {
-                                Icon(Icons.Rounded.CheckCircle, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Finish Story (+25 XP & +5 Gems)", fontWeight = FontWeight.Bold)
-                            }
+                            )
                         } else {
                             YatraCard(
                                 containerColor = SuccessContainer,
@@ -415,6 +368,61 @@ fun StoriesScreen(
                     }
                 }
             }
+        }
+    }
+    }
+}
+
+@Composable
+private fun StorySummaryCard(
+    item: BilingualStory,
+    onOpen: () -> Unit
+) {
+    YatraCard(
+        onClick = onOpen,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("story_card_${item.id}")
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(item.emoji, fontSize = 30.sp)
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    item.title,
+                    fontFamily = FredokaDisplay,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                GujaratiText(
+                    item.titleGu,
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    "${item.levelLabel} • ${item.readTimeMin} min read",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            YatraPrimaryButton(
+                text = "Read",
+                onClick = onOpen,
+                height = YatraLayout.buttonHeightCompact
+            )
         }
     }
 }

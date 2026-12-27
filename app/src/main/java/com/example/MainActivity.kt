@@ -31,18 +31,12 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.MenuBook
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -99,6 +93,8 @@ import com.example.ui.components.BrandOpeningOverlay
 import com.example.ui.components.ErrorStateView
 import com.example.ui.components.LoadingStateView
 import com.example.ui.components.StreakLogoMood
+import com.example.ui.components.YatraModalDialog
+import com.example.ui.components.YatraModalVariant
 import com.example.ui.components.YatraMotion
 import com.example.ui.components.rememberPrefersReducedMotion
 import com.example.ui.screens.AchievementsScreen
@@ -143,11 +139,11 @@ private data class NavTab(
 )
 
 private val MAIN_TABS = listOf(
-    NavTab("home", "Home", Icons.Rounded.Home, Icons.Outlined.Home),
-    NavTab("learn", "Learn", Icons.Rounded.MenuBook, Icons.Outlined.MenuBook),
-    NavTab("vocab", "Vocab", Icons.Rounded.Translate, Icons.Outlined.Translate),
-    NavTab("tutor", "AI Tutor", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
-    NavTab("more", "More", Icons.Rounded.MoreHoriz, Icons.Outlined.MoreHoriz)
+    NavTab("home", "Home", Icons.Rounded.Home, Icons.Rounded.Home),
+    NavTab("learn", "Learn", Icons.Rounded.MenuBook, Icons.Rounded.MenuBook),
+    NavTab("vocab", "Vocab", Icons.Rounded.Translate, Icons.Rounded.Translate),
+    NavTab("tutor", "AI Tutor", Icons.Rounded.AutoAwesome, Icons.Rounded.AutoAwesome),
+    NavTab("more", "More", Icons.Rounded.MoreHoriz, Icons.Rounded.MoreHoriz)
 )
 
 class MainActivity : ComponentActivity() {
@@ -812,20 +808,23 @@ private fun AuthenticatedYatraApp(
         }
 
         if (celebrationBadge != null) {
-            AlertDialog(
+            YatraModalDialog(
                 onDismissRequest = { yatraViewModel.clearCelebration() },
-                title = {
-                    Text("Achievement Unlocked! 🎉", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold)
-                },
-                text = {
-                    Text(celebrationBadge!!)
-                },
-                confirmButton = {
-                    Button(onClick = { yatraViewModel.clearCelebration() }) {
-                        Text("Awesome!")
-                    }
-                }
-            )
+                title = "Achievement Unlocked!",
+                subtitleGu = "નવી સિદ્ધિ હાંસલ થઈ!",
+                variant = YatraModalVariant.ACHIEVEMENT,
+                icon = Icons.Rounded.EmojiEvents,
+                badgeText = "BADGE EARNED",
+                confirmText = "Awesome!",
+                onConfirm = { yatraViewModel.clearCelebration() }
+            ) {
+                Text(
+                    text = celebrationBadge!!,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
         }
 
         if (showUpdateDialog && appUpdateConfig != null) {

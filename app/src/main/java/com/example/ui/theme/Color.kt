@@ -63,3 +63,12 @@ val CreamElevated = Color(0xFFFCFBF8)
 val CreamMuted = Color(0xFFF5F1EA)
 val MidnightElevated = Color(0xFF212924)
 val MidnightMuted = Color(0xFF1A201C)
+
+// Semantic feedback & editorial hairline tokens
+val WarningAmber = Color(0xFFC9822B)
+val WarningContainerLight = Color(0xFFFAF0DC)
+val WarningContainerDark = Color(0xFF3E2D15)
+val SuccessContainerDark = Color(0xFF1C3523)
+val SuccessGreenDark = Color(0xFF82BA91)
+val HeartCoralDark = Color(0xFFFB7185)
+

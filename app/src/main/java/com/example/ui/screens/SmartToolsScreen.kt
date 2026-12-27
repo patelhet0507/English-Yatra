@@ -18,6 +18,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,8 +27,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -38,12 +38,8 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -58,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -70,14 +67,17 @@ import com.example.core.rememberTtsManager
 import com.example.data.curriculum.StoriesAndClinicData
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.SpeakerIconButton
+import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraMotion
+import com.example.ui.components.YatraPrimaryButton
+import com.example.ui.components.YatraSecondaryButton
 import com.example.ui.components.YatraTopBar
 import com.example.ui.components.rememberPrefersReducedMotion
-import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.SuccessContainer
 import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.YatraLayout
 import com.example.ui.viewmodel.PolishUiState
 import com.example.ui.viewmodel.SmartToolsViewModel
 import com.example.ui.viewmodel.TextToolState
@@ -92,43 +92,50 @@ fun SmartToolsScreen(
     var activeTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
     val reducedMotion = rememberPrefersReducedMotion()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        YatraTopBar(
-            title = "Smart AI Tools",
-            subtitleGu = "ફોટો ટ્રાન્સલેટર અને ઈમેલ રાઈટર",
-            onBack = onBack,
-            backTestTag = "smart_tools_back_button",
-            leadingIcon = Icons.Rounded.AutoAwesome
-        )
+    YatraAtmosphericBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            YatraTopBar(
+                title = "Smart AI Tools",
+                subtitleGu = "ફોટો ટ્રાન્સલેટર અને ઈમેલ રાઈટર",
+                onBack = onBack,
+                backTestTag = "smart_tools_back_button",
+                leadingIcon = Icons.Rounded.AutoAwesome
+            )
 
-        TabRow(
-            selectedTabIndex = activeTab,
-            containerColor = MaterialTheme.colorScheme.surface
-        ) {
-            Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("Photo Translator", fontWeight = FontWeight.SemiBold) })
-            Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text("Email & Reply", fontWeight = FontWeight.SemiBold) })
-        }
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = YatraLayout.maxContentWidth)
+                        .fillMaxSize()
+                ) {
+                    TabRow(
+                        selectedTabIndex = activeTab,
+                        containerColor = Color.Transparent
+                    ) {
+                        Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("Photo Translator", fontWeight = FontWeight.SemiBold) })
+                        Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text("Email & Reply", fontWeight = FontWeight.SemiBold) })
+                    }
 
-        AnimatedContent(
-            targetState = activeTab,
-            transitionSpec = {
-                if (reducedMotion) {
-                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-                } else {
-                    fadeIn(tween(YatraMotion.DurationFast)) togetherWith fadeOut(tween(YatraMotion.DurationFast))
+                    AnimatedContent(
+                        targetState = activeTab,
+                        transitionSpec = {
+                            if (reducedMotion) {
+                                fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                            } else {
+                                fadeIn(tween(YatraMotion.DurationFast)) togetherWith fadeOut(tween(YatraMotion.DurationFast))
+                            }
+                        },
+                        label = "smart_tools_tab",
+                        modifier = Modifier.fillMaxSize()
+                    ) { tab ->
+                        if (tab == 0) {
+                            PhotoTranslatorTab(smartViewModel)
+                        } else {
+                            MessageWriterTab(smartViewModel)
+                        }
+                    }
                 }
-            },
-            label = "smart_tools_tab",
-            modifier = Modifier.fillMaxSize()
-        ) { tab ->
-            if (tab == 0) {
-                PhotoTranslatorTab(smartViewModel)
-            } else {
-                MessageWriterTab(smartViewModel)
             }
         }
     }
@@ -189,36 +196,23 @@ private fun PhotoTranslatorTab(smartViewModel: SmartToolsViewModel) {
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                val galleryInteraction = remember { MutableInteractionSource() }
-                Button(
+                YatraPrimaryButton(
+                    text = "Gallery",
                     onClick = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    interactionSource = galleryInteraction,
-                    shape = RoundedCornerShape(16.dp),
+                    leadingIcon = Icons.Rounded.PhotoLibrary,
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp)
-                        .tactilePressScale(galleryInteraction)
                         .testTag("pick_photo_button")
-                ) {
-                    Icon(Icons.Rounded.PhotoLibrary, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Gallery", fontWeight = FontWeight.Bold)
-                }
-                val cameraInteraction = remember { MutableInteractionSource() }
-                OutlinedButton(
+                )
+                YatraSecondaryButton(
+                    text = "Camera",
                     onClick = { takeSnapshot.launch(null) },
-                    interactionSource = cameraInteraction,
-                    shape = RoundedCornerShape(16.dp),
+                    leadingIcon = Icons.Rounded.CameraAlt,
+                    height = YatraLayout.buttonHeightPrimary,
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp)
-                        .tactilePressScale(cameraInteraction)
                         .testTag("take_photo_button")
-                ) {
-                    Icon(Icons.Rounded.CameraAlt, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Camera", fontWeight = FontWeight.Bold)
-                }
+                )
             }
 
             if (selectedBitmap != null) {
@@ -242,26 +236,17 @@ private fun PhotoTranslatorTab(smartViewModel: SmartToolsViewModel) {
                 modifier = Modifier.fillMaxWidth()
             )
 
-            val analyzeInteraction = remember { MutableInteractionSource() }
-            Button(
+            YatraPrimaryButton(
+                text = "Translate & Explain",
                 onClick = { selectedBitmap?.let { smartViewModel.analyzePhoto(it, question) } },
-                enabled = selectedBitmap != null && photoState !is TextToolState.Loading,
-                interactionSource = analyzeInteraction,
-                shape = RoundedCornerShape(16.dp),
+                enabled = selectedBitmap != null,
+                loading = photoState is TextToolState.Loading,
+                loadingText = "Translating...",
+                leadingIcon = Icons.Rounded.AutoAwesome,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
-                    .tactilePressScale(analyzeInteraction, enabled = selectedBitmap != null)
                     .testTag("analyze_photo_button")
-            ) {
-                if (photoState is TextToolState.Loading) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
-                } else {
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Translate & Explain", fontWeight = FontWeight.Bold)
-                }
-            }
+            )
 
             when (val st = photoState) {
                 is TextToolState.Success -> {
@@ -292,6 +277,7 @@ private fun PhotoTranslatorTab(smartViewModel: SmartToolsViewModel) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MessageWriterTab(smartViewModel: SmartToolsViewModel) {
     val context = LocalContext.current
@@ -306,7 +292,7 @@ private fun MessageWriterTab(smartViewModel: SmartToolsViewModel) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 680.dp)
+                .widthIn(max = YatraLayout.maxContentWidth)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -334,7 +320,10 @@ private fun MessageWriterTab(smartViewModel: SmartToolsViewModel) {
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 listOf("Formal & Polite", "Friendly", "Short & Direct").forEach { option ->
                     FilterChip(
                         selected = tone == option,
@@ -355,26 +344,17 @@ private fun MessageWriterTab(smartViewModel: SmartToolsViewModel) {
                     .testTag("writer_draft_input")
             )
 
-            val polishInteraction = remember { MutableInteractionSource() }
-            Button(
+            YatraPrimaryButton(
+                text = "Polish with AI",
                 onClick = { smartViewModel.polishMessage(selectedTemplate.kind, tone, draft) },
-                enabled = draft.isNotBlank() && polishState !is PolishUiState.Loading,
-                interactionSource = polishInteraction,
-                shape = RoundedCornerShape(16.dp),
+                enabled = draft.isNotBlank(),
+                loading = polishState is PolishUiState.Loading,
+                loadingText = "Polishing...",
+                leadingIcon = Icons.Rounded.AutoAwesome,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
-                    .tactilePressScale(polishInteraction, enabled = draft.isNotBlank())
                     .testTag("writer_polish_button")
-            ) {
-                if (polishState is PolishUiState.Loading) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
-                } else {
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Polish with AI", fontWeight = FontWeight.Bold)
-                }
-            }
+            )
 
             when (val st = polishState) {
                 is PolishUiState.Success -> {
@@ -399,7 +379,8 @@ private fun MessageWriterTab(smartViewModel: SmartToolsViewModel) {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 SpeakerIconButton(onClick = { tts.speak(res.polishedEnglish) })
-                                OutlinedButton(
+                                YatraSecondaryButton(
+                                    text = "Share / Send",
                                     onClick = {
                                         val shareBody = if (res.subject.isNotBlank()) "Subject: ${res.subject}\n\n${res.polishedEnglish}" else res.polishedEnglish
                                         val sendIntent = Intent(Intent.ACTION_SEND).apply {
@@ -408,13 +389,8 @@ private fun MessageWriterTab(smartViewModel: SmartToolsViewModel) {
                                         }
                                         context.startActivity(Intent.createChooser(sendIntent, "Send message"))
                                     },
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.height(48.dp)
-                                ) {
-                                    Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Share / Send")
-                                }
+                                    leadingIcon = Icons.Rounded.Share
+                                )
                             }
                         }
                     }

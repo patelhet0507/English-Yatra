@@ -44,17 +44,12 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,12 +63,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.R
 import com.example.core.rememberTtsManager
 import com.example.data.model.Lesson
@@ -81,8 +80,16 @@ import com.example.data.model.QuestionType
 import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.SpeakerIconButton
+import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraCircularIconButton
+import com.example.ui.components.YatraGhostButton
+import com.example.ui.components.YatraModalDialog
+import com.example.ui.components.YatraModalVariant
 import com.example.ui.components.YatraMotion
+import com.example.ui.components.YatraPrimaryButton
+import com.example.ui.components.YatraSecondaryButton
+import com.example.ui.components.YatraSuccessButton
 import com.example.ui.components.rememberPrefersReducedMotion
 import com.example.ui.components.rememberShakeOffset
 import com.example.ui.components.tactilePressScale
@@ -91,6 +98,7 @@ import com.example.ui.theme.HeartCoral
 import com.example.ui.theme.SuccessContainer
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.TabularMetricStyle
+import com.example.ui.theme.YatraLayout
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -130,77 +138,68 @@ fun LessonScreen(
     }
 
     if (showReportDialog) {
-        AlertDialog(
+        YatraModalDialog(
             onDismissRequest = { showReportDialog = false },
-            title = { Text("Report Issue • ભૂલ જણાવો", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold) },
-            text = {
-                OutlinedTextField(
-                    value = reportReason,
-                    onValueChange = { reportReason = it },
-                    label = { Text("Describe translation/question issue") },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
+            title = "Report Content Issue",
+            subtitleGu = "પાઠ કે પ્રશ્નમાં રહેલી ભૂલ જણાવો",
+            variant = YatraModalVariant.CONFIRMATION,
+            icon = Icons.Rounded.Flag,
+            confirmText = "Submit Report",
+            onConfirm = {
+                onReport(reportReason)
+                reportReason = ""
+                showReportDialog = false
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    onReport(reportReason)
-                    reportReason = ""
-                    showReportDialog = false
-                }) { Text("Submit") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showReportDialog = false }) { Text("Cancel") }
-            }
-        )
+            dismissText = "Cancel",
+            onDismissAction = { showReportDialog = false }
+        ) {
+            OutlinedTextField(
+                value = reportReason,
+                onValueChange = { reportReason = it },
+                label = { Text("Describe translation/question issue") },
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-    ) {
-        // Top Lesson Bar
-        Row(
+    YatraAtmosphericBackground {
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
         ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)),
-                modifier = Modifier.size(48.dp)
+            // Top Lesson Bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                IconButton(onClick = onClose) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close lesson")
-                }
-            }
-            val progress = when (stage) {
-                0 -> 0.08f
-                1 -> (qIndex + if (checked) 1f else 0.2f) / lesson.questions.size.coerceAtLeast(1)
-                else -> 1f
-            }
-            AnimatedProgressBar(
-                progress = progress.coerceIn(0f, 1f),
-                modifier = Modifier.weight(1f),
-                height = 10.dp
-            )
-            IconButton(
-                onClick = { showReportDialog = true },
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    Icons.Rounded.Flag,
-                    contentDescription = "Report content issue",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
+                YatraCircularIconButton(
+                    icon = Icons.Rounded.Close,
+                    contentDescription = "Close lesson",
+                    onClick = onClose
                 )
-            }
+                val progress = when (stage) {
+                    0 -> 0.08f
+                    1 -> (qIndex + if (checked) 1f else 0.2f) / lesson.questions.size.coerceAtLeast(1)
+                    else -> 1f
+                }
+                AnimatedProgressBar(
+                    progress = progress.coerceIn(0f, 1f),
+                    modifier = Modifier.weight(1f),
+                    height = 10.dp
+                )
+                YatraCircularIconButton(
+                    icon = Icons.Rounded.Flag,
+                    contentDescription = "Report content issue",
+                    onClick = { showReportDialog = true },
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    iconSize = 19.dp
+                )
             Surface(
                 shape = RoundedCornerShape(50),
                 color = HeartCoral.copy(alpha = 0.12f),
@@ -300,27 +299,17 @@ fun LessonScreen(
                             }
 
                             Spacer(Modifier.height(10.dp))
-                            val startInteraction = remember { MutableInteractionSource() }
-                            Button(
+                            YatraPrimaryButton(
+                                text = "Start Practice Quiz (${lesson.questions.size} Questions)",
                                 onClick = {
                                     resetQuestionInput()
                                     stage = 1
                                 },
-                                interactionSource = startInteraction,
-                                shape = RoundedCornerShape(18.dp),
+                                height = YatraLayout.buttonHeightHero,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(54.dp)
-                                    .tactilePressScale(startInteraction)
                                     .testTag("start_quiz_button")
-                            ) {
-                                Text(
-                                    "Start Practice Quiz (${lesson.questions.size} Questions)",
-                                    fontFamily = FredokaDisplay,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp
-                                )
-                            }
+                            )
                         }
                     }
 
@@ -368,23 +357,19 @@ fun LessonScreen(
 
                             if (!q.audioText.isNullOrBlank()) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Button(
+                                    YatraPrimaryButton(
+                                        text = "Listen",
                                         onClick = { tts.speak(q.audioText, slow = false) },
-                                        shape = RoundedCornerShape(14.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary),
-                                        modifier = Modifier.height(48.dp)
-                                    ) {
-                                        Icon(Icons.Rounded.VolumeUp, contentDescription = null)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("Listen", fontWeight = FontWeight.Bold)
-                                    }
-                                    OutlinedButton(
+                                        leadingIcon = Icons.Rounded.VolumeUp,
+                                        containerColor = MaterialTheme.colorScheme.tertiary,
+                                        contentColor = MaterialTheme.colorScheme.onTertiary,
+                                        height = YatraLayout.buttonHeightCompact
+                                    )
+                                    YatraSecondaryButton(
+                                        text = "Slow 🐢",
                                         onClick = { tts.speak(q.audioText, slow = true) },
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.height(48.dp)
-                                    ) {
-                                        Text("Slow 🐢")
-                                    }
+                                        height = YatraLayout.buttonHeightCompact
+                                    )
                                 }
                             }
 
@@ -444,10 +429,10 @@ fun LessonScreen(
                                         }
                                     }
                                     if (chosenTokens.isNotEmpty() && !checked) {
-                                        TextButton(
-                                            onClick = { chosenTokens.clear() },
-                                            modifier = Modifier.heightIn(min = 48.dp)
-                                        ) { Text("Clear order") }
+                                        YatraGhostButton(
+                                            text = "Clear order",
+                                            onClick = { chosenTokens.clear() }
+                                        )
                                     }
                                 }
 
@@ -588,8 +573,8 @@ fun LessonScreen(
                             }
 
                             if (!checked) {
-                                val checkInteraction = remember { MutableInteractionSource() }
-                                Button(
+                                YatraPrimaryButton(
+                                    text = "Check Answer • તપાસો",
                                     onClick = {
                                         val userAns = when (q.type) {
                                             QuestionType.SCRAMBLED_WORDS -> chosenTokens.joinToString(" ").trim()
@@ -618,44 +603,40 @@ fun LessonScreen(
                                         checked = true
                                     },
                                     enabled = canCheck,
-                                    interactionSource = checkInteraction,
-                                    shape = RoundedCornerShape(18.dp),
+                                    height = YatraLayout.buttonHeightHero,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(54.dp)
-                                        .tactilePressScale(checkInteraction, enabled = canCheck)
                                         .testTag("check_answer_button")
-                                ) { Text("Check Answer • તપાસો", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+                                )
                             } else {
-                                val nextInteraction = remember { MutableInteractionSource() }
-                                Button(
-                                    onClick = {
-                                        if (qIndex < lesson.questions.lastIndex) {
-                                            qIndex++
-                                            resetQuestionInput()
-                                        } else {
-                                            val perfect = correctCount == lesson.questions.size
-                                            earnedXp = lesson.xpReward + (if (perfect) 15 else 0) + (correctCount * 2)
-                                            onComplete(correctCount, lesson.questions.size)
-                                            stage = 2
-                                        }
-                                    },
-                                    interactionSource = nextInteraction,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (isCurrentCorrect) SuccessGreen else MaterialTheme.colorScheme.primary
-                                    ),
-                                    shape = RoundedCornerShape(18.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(54.dp)
-                                        .tactilePressScale(nextInteraction)
-                                        .testTag("next_question_button")
-                                ) {
-                                    Text(
-                                        if (qIndex < lesson.questions.lastIndex) "Next Question • આગળ" else "Finish Lesson 🎉",
-                                        fontFamily = FredokaDisplay,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 16.sp
+                                val nextAction = {
+                                    if (qIndex < lesson.questions.lastIndex) {
+                                        qIndex++
+                                        resetQuestionInput()
+                                    } else {
+                                        val perfect = correctCount == lesson.questions.size
+                                        earnedXp = lesson.xpReward + (if (perfect) 15 else 0) + (correctCount * 2)
+                                        onComplete(correctCount, lesson.questions.size)
+                                        stage = 2
+                                    }
+                                }
+                                val nextLabel = if (qIndex < lesson.questions.lastIndex) "Next Question • આગળ" else "Finish Lesson 🎉"
+                                val nextModifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("next_question_button")
+                                if (isCurrentCorrect) {
+                                    YatraSuccessButton(
+                                        text = nextLabel,
+                                        onClick = nextAction,
+                                        height = YatraLayout.buttonHeightHero,
+                                        modifier = nextModifier
+                                    )
+                                } else {
+                                    YatraPrimaryButton(
+                                        text = nextLabel,
+                                        onClick = nextAction,
+                                        height = YatraLayout.buttonHeightHero,
+                                        modifier = nextModifier
                                     )
                                 }
                             }
@@ -671,6 +652,8 @@ fun LessonScreen(
                                 trophyScale.animateTo(1f, YatraMotion.BouncySpring)
                             }
                         }
+                        val context = LocalContext.current
+                        val isPreview = LocalInspectionMode.current
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -680,18 +663,31 @@ fun LessonScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.img_trophy_celebration),
-                                contentDescription = "Lesson completed celebration",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(220.dp)
-                                    .graphicsLayer {
-                                        scaleX = trophyScale.value
-                                        scaleY = trophyScale.value
-                                    }
-                                    .clip(RoundedCornerShape(28.dp))
-                            )
+                            val imgModifier = Modifier
+                                .size(220.dp)
+                                .graphicsLayer {
+                                    scaleX = trophyScale.value
+                                    scaleY = trophyScale.value
+                                }
+                                .clip(RoundedCornerShape(28.dp))
+                            if (isPreview) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.img_trophy_celebration),
+                                    contentDescription = "Lesson completed celebration",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = imgModifier
+                                )
+                            } else {
+                                AsyncImage(
+                                    model = ImageRequest.Builder(context)
+                                        .data(R.drawable.img_trophy_celebration)
+                                        .crossfade(true)
+                                        .build(),
+                                    contentDescription = "Lesson completed celebration",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = imgModifier
+                                )
+                            }
                             Spacer(Modifier.height(18.dp))
                             Text("Lesson Complete! 🎉", fontFamily = FredokaDisplay, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                             GujaratiText(
@@ -736,22 +732,17 @@ fun LessonScreen(
                                 }
                             }
                             Spacer(Modifier.height(22.dp))
-                            val doneInteraction = remember { MutableInteractionSource() }
-                            Button(
+                            YatraPrimaryButton(
+                                text = "Continue Journey • આગળ વધો",
                                 onClick = onClose,
-                                interactionSource = doneInteraction,
-                                shape = RoundedCornerShape(18.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(54.dp)
-                                    .tactilePressScale(doneInteraction)
-                            ) {
-                                Text("Continue Journey • આગળ વધો", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            }
+                                height = YatraLayout.buttonHeightHero,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }
             }
+        }
         }
     }
 }

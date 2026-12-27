@@ -33,11 +33,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -57,10 +55,14 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.MitraAvatar
+import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraMotion
+import com.example.ui.components.YatraPrimaryButton
+import com.example.ui.components.YatraSecondaryButton
 import com.example.ui.components.rememberPrefersReducedMotion
 import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.FredokaDisplay
+import com.example.ui.theme.YatraLayout
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -101,16 +103,16 @@ fun OnboardingScreen(
         3 to ("Level 3 — Intermediate" to "વાતચીત સમજી અને બોલી શકું છું")
     )
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp).weight(1f)) {
+    YatraAtmosphericBackground {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().widthIn(max = YatraLayout.maxNarrowWidth).weight(1f)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -364,45 +366,43 @@ fun OnboardingScreen(
             if (step < 2) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (step > 0) {
-                        val backInteraction = remember { MutableInteractionSource() }
-                        OutlinedButton(
+                        YatraSecondaryButton(
+                            text = "Back",
                             onClick = { step-- },
-                            interactionSource = backInteraction,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.weight(1f).height(52.dp).tactilePressScale(backInteraction)
-                        ) { Text("Back", fontWeight = FontWeight.SemiBold) }
+                            height = YatraLayout.buttonHeightPrimary,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
-                    val nextInteraction = remember { MutableInteractionSource() }
-                    Button(
+                    YatraPrimaryButton(
+                        text = "Next • આગળ",
                         onClick = { step++ },
-                        interactionSource = nextInteraction,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.weight(1f).height(52.dp).tactilePressScale(nextInteraction).testTag("onboarding_next_button")
-                    ) { Text("Next • આગળ", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+                        height = YatraLayout.buttonHeightPrimary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("onboarding_next_button")
+                    )
                 }
             } else {
-                val finishInteraction = remember { MutableInteractionSource() }
-                Button(
+                YatraPrimaryButton(
+                    text = "Start My Journey • શરૂ કરો",
                     onClick = {
                         onComplete(name, language, ageGroup, proficiency, goal, dailyMinutes, false)
                     },
-                    interactionSource = finishInteraction,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth().height(54.dp).tactilePressScale(finishInteraction).testTag("onboarding_finish_button")
-                ) {
-                    Text("Start My Journey • શરૂ કરો", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
+                    height = YatraLayout.buttonHeightHero,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("onboarding_finish_button")
+                )
+                Spacer(Modifier.height(10.dp))
+                YatraSecondaryButton(
+                    text = "Take Placement Test First",
                     onClick = {
                         onComplete(name, language, ageGroup, proficiency, goal, dailyMinutes, true)
                     },
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth().height(48.dp)
-                ) {
-                    Text("Take Placement Test First")
-                }
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
+    }
     }
 }

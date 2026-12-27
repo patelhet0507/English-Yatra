@@ -35,21 +35,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,8 +67,11 @@ import com.example.core.SpeechInputHelper
 import com.example.core.rememberTtsManager
 import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.GujaratiText
+import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraMotion
+import com.example.ui.components.YatraPrimaryButton
+import com.example.ui.components.YatraSecondaryButton
 import com.example.ui.components.YatraTopBar
 import com.example.ui.components.rememberPrefersReducedMotion
 import com.example.ui.components.tactilePressScale
@@ -85,6 +79,7 @@ import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.HeartCoral
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.TabularMetricStyle
+import com.example.ui.theme.YatraLayout
 import com.example.ui.viewmodel.AiTutorViewModel
 
 private data class SpeakingPrompt(val english: String, val gujarati: String, val pron: String)
@@ -192,30 +187,30 @@ fun SpeakingPracticeScreen(
         label = "speaking_accuracy"
     )
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        YatraTopBar(
-            title = "Speaking Practice",
-            subtitleGu = "બોલવાનો અભ્યાસ અને ઉચ્ચાર કોચ",
-            onBack = onBack
-        )
-
+    YatraAtmosphericBackground {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 600.dp)
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            YatraTopBar(
+                title = "Speaking Practice",
+                subtitleGu = "બોલવાનો અભ્યાસ અને ઉચ્ચાર કોચ",
+                onBack = onBack
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = YatraLayout.maxContentWidth)
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
             if (!speechHelper.isAvailable) {
                 Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
                     GujaratiText(
@@ -262,22 +257,17 @@ fun SpeakingPracticeScreen(
                         GujaratiText("🔊 ${prompt.pron}", fontSize = 13.sp, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(14.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Button(
+                            YatraPrimaryButton(
+                                text = "Listen",
                                 onClick = { tts.speak(prompt.english, false) },
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.height(48.dp)
-                            ) {
-                                Icon(Icons.Rounded.VolumeUp, contentDescription = null)
-                                Spacer(Modifier.width(6.dp))
-                                Text("Listen", fontWeight = FontWeight.Bold)
-                            }
-                            OutlinedButton(
+                                leadingIcon = Icons.Rounded.VolumeUp,
+                                height = YatraLayout.buttonHeightCompact
+                            )
+                            YatraSecondaryButton(
+                                text = "Slow 0.65x",
                                 onClick = { tts.speak(prompt.english, true) },
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.height(48.dp)
-                            ) {
-                                Text("Slow 0.65x")
-                            }
+                                height = YatraLayout.buttonHeightCompact
+                            )
                         }
                     }
                 }
@@ -369,7 +359,9 @@ fun SpeakingPracticeScreen(
             }
 
             if (showPopupFallback && !isListening) {
-                OutlinedButton(
+                YatraSecondaryButton(
+                    text = "Use Voice Popup Instead",
+                    leadingIcon = Icons.Rounded.Mic,
                     onClick = {
                         runCatching {
                             voicePopupLauncher.launch(
@@ -380,11 +372,7 @@ fun SpeakingPracticeScreen(
                         }
                     },
                     modifier = Modifier.testTag("speaking_voice_popup_button")
-                ) {
-                    Icon(Icons.Rounded.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Use Voice Popup Instead")
-                }
+                )
             }
 
             if (spokenText.isNotBlank()) {
@@ -404,19 +392,13 @@ fun SpeakingPracticeScreen(
                             )
                             Text("$animatedAccuracy%", style = TabularMetricStyle, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
                         }
-                        OutlinedButton(
+                        YatraSecondaryButton(
+                            text = "Get AI Pronunciation Feedback",
+                            loading = aiLoading,
+                            leadingIcon = Icons.Rounded.AutoAwesome,
                             onClick = { aiTutorViewModel.getSpeakingFeedback(prompt.english, spokenText) },
-                            enabled = !aiLoading,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth().height(48.dp)
-                        ) {
-                            if (aiLoading) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                            else {
-                                Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
-                                Spacer(Modifier.width(6.dp))
-                                Text("Get AI Pronunciation Feedback", fontWeight = FontWeight.SemiBold)
-                            }
-                        }
+                            modifier = Modifier.fillMaxWidth()
+                        )
                         if (aiFeedback != null) {
                             Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)) {
                                 GujaratiText(aiFeedback!!, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(12.dp))
@@ -426,17 +408,18 @@ fun SpeakingPracticeScreen(
                 }
             }
 
-            OutlinedButton(
+            YatraSecondaryButton(
+                text = "Next Sentence • આગળનું વાક્ય",
                 onClick = {
                     idx++
                     spokenText = ""
                     statusMsg = null
                     hasAwardedForCurrent = false
                 },
-                modifier = Modifier.fillMaxWidth().height(50.dp)
-            ) {
-                Text("Next Sentence • આગળનું વાક્ય")
-            }
+                height = YatraLayout.buttonHeightPrimary,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
+    }
     }
 }

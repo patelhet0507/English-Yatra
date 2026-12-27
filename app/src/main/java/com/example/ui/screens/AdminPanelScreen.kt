@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,16 +28,13 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Publish
 import androidx.compose.material.icons.rounded.RocketLaunch
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,13 +57,19 @@ import com.example.data.model.ContentReport
 import com.example.data.model.CurriculumOverride
 import com.example.data.model.LeaderboardEntry
 import com.example.ui.components.GujaratiText
+import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraGhostButton
+import com.example.ui.components.YatraPrimaryButton
+import com.example.ui.components.YatraSecondaryButton
 import com.example.ui.components.YatraTopBar
 import com.example.ui.theme.FredokaDisplay
 import com.example.ui.theme.SuccessContainer
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.TabularMetricStyle
+import com.example.ui.theme.YatraLayout
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AdminPanelScreen(
     isAdmin: Boolean,
@@ -92,11 +97,8 @@ fun AdminPanelScreen(
     BackHandler { onBack() }
 
     if (!isAdmin || !isCurrentUserAdmin()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-        ) {
+        YatraAtmosphericBackground {
+            Column(modifier = Modifier.fillMaxSize()) {
             YatraTopBar(
                 title = "Admin Studio",
                 onBack = onBack,
@@ -144,6 +146,7 @@ fun AdminPanelScreen(
                 }
             }
         }
+        }
         return
     }
 
@@ -172,27 +175,24 @@ fun AdminPanelScreen(
 
     val openReports = remember(reports) { reports.filter { it.status == "open" } }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        YatraTopBar(
-            title = "Admin Studio",
-            subtitleGu = "પાઠ, અપડેટ્સ અને રિપોર્ટ્સ મેનેજ કરો",
-            onBack = onBack,
-            backTestTag = "admin_back_button",
-            leadingIcon = Icons.Rounded.AdminPanelSettings
-        )
+    YatraAtmosphericBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            YatraTopBar(
+                title = "Admin Studio",
+                subtitleGu = "પાઠ, અપડેટ્સ અને રિપોર્ટ્સ મેનેજ કરો",
+                onBack = onBack,
+                backTestTag = "admin_back_button",
+                leadingIcon = Icons.Rounded.AdminPanelSettings
+            )
 
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 720.dp),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = YatraLayout.maxContentWidth),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
                 item {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         AdminStatTile("Learners", "${maxOf(leaderboardCount, leaderboard.size)}", Modifier.weight(1f))
@@ -292,9 +292,10 @@ fun AdminPanelScreen(
                                 color = if (isPreviewLink) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             if (updUrl.isNotBlank()) {
-                                TextButton(onClick = { updUrl = "" }) {
-                                    Text("Clear URL (In-app sync only)")
-                                }
+                                YatraGhostButton(
+                                    text = "Clear URL (In-app sync only)",
+                                    onClick = { updUrl = "" }
+                                )
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -307,7 +308,8 @@ fun AdminPanelScreen(
                                 }
                                 Switch(checked = updForce, onCheckedChange = { updForce = it })
                             }
-                            Button(
+                            YatraPrimaryButton(
+                                text = "Publish App Update Live",
                                 onClick = {
                                     val code = updVersionCode.toLongOrNull() ?: (AppUpdateManager.installedVersionCode + 1L)
                                     val nextRev = (updateConfig?.contentRevision ?: 0L) + 1L
@@ -326,16 +328,12 @@ fun AdminPanelScreen(
                                     updNotesGu = ""
                                 },
                                 enabled = updVersionName.isNotBlank() && updTitle.isNotBlank(),
-                                shape = RoundedCornerShape(16.dp),
+                                leadingIcon = Icons.Rounded.RocketLaunch,
+                                height = YatraLayout.buttonHeightCompact,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
                                     .testTag("admin_publish_app_update_button")
-                            ) {
-                                Icon(Icons.Rounded.RocketLaunch, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Publish App Update Live", fontWeight = FontWeight.Bold)
-                            }
+                            )
                         }
                     }
                 }
@@ -349,7 +347,10 @@ fun AdminPanelScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
                                 listOf("announcement", "lesson", "vocab").forEach { option ->
                                     FilterChip(
                                         selected = kind == option,
@@ -376,7 +377,10 @@ fun AdminPanelScreen(
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
                                 (0..5).forEach { lvl ->
                                     FilterChip(
                                         selected = levelIdx == lvl,
@@ -401,7 +405,8 @@ fun AdminPanelScreen(
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            Button(
+                            YatraPrimaryButton(
+                                text = "Publish to All Learners",
                                 onClick = {
                                     onPublishOverride(kind, title.trim(), titleGu.trim(), levelIdx, body.trim(), bodyGu.trim())
                                     title = ""
@@ -410,16 +415,12 @@ fun AdminPanelScreen(
                                     bodyGu = ""
                                 },
                                 enabled = title.isNotBlank() && body.isNotBlank(),
-                                shape = RoundedCornerShape(16.dp),
+                                leadingIcon = Icons.Rounded.Publish,
+                                height = YatraLayout.buttonHeightCompact,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
                                     .testTag("admin_publish_button")
-                            ) {
-                                Icon(Icons.Rounded.Publish, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Publish to All Learners", fontWeight = FontWeight.Bold)
-                            }
+                            )
                         }
                     }
                 }
@@ -493,19 +494,17 @@ fun AdminPanelScreen(
                                 if (resolved) {
                                     Icon(Icons.Rounded.CheckCircle, contentDescription = "Resolved", tint = SuccessGreen, modifier = Modifier.size(22.dp))
                                 } else {
-                                    OutlinedButton(
-                                        onClick = { onResolveReport(rep.id) },
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.height(48.dp)
-                                    ) {
-                                        Text("Resolve")
-                                    }
+                                    YatraSecondaryButton(
+                                        text = "Resolve",
+                                        onClick = { onResolveReport(rep.id) }
+                                    )
                                 }
                             }
                         }
                     }
                 }
             }
+        }
         }
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -42,11 +43,8 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,6 +60,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +69,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.R
 import com.example.core.rememberTtsManager
 import com.example.data.curriculum.AssessmentsAndBadgesData
@@ -76,8 +78,13 @@ import com.example.data.model.AssessmentDef
 import com.example.data.model.AssessmentRecord
 import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.GujaratiText
+import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraMotion
+import com.example.ui.components.YatraPillBadge
+import com.example.ui.components.YatraPrimaryButton
+import com.example.ui.components.YatraSecondaryButton
+import com.example.ui.components.YatraSuccessButton
 import com.example.ui.components.YatraTopBar
 import com.example.ui.components.rememberPrefersReducedMotion
 import com.example.ui.components.rememberShakeOffset
@@ -88,6 +95,8 @@ import com.example.ui.theme.SuccessContainer
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.TabularMetricStyle
 import com.example.ui.theme.XpGold
+import com.example.ui.theme.YatraColors
+import com.example.ui.theme.YatraLayout
 import kotlin.math.roundToInt
 
 @Composable
@@ -116,138 +125,81 @@ fun AssessmentsScreen(
         }
     }
 
-    AnimatedContent(
-        targetState = activeAssessment,
-        transitionSpec = {
-            if (reducedMotion) {
-                fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-            } else {
-                fadeIn(tween(YatraMotion.DurationStandard)) togetherWith fadeOut(tween(YatraMotion.DurationFast))
-            }
-        },
-        label = "assessments_mode",
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) { current ->
-        if (current != null) {
-            AssessmentQuizRunner(
-                assessment = current,
-                onFinish = { score, passed, correct, total, weakAreas ->
-                    onRecordAssessment(current.type, current.levelIndex, score, passed, correct, total, weakAreas)
-                },
-                onExit = { activeAssessment = null }
-            )
-        } else {
-            Column(modifier = Modifier.fillMaxSize()) {
-                YatraTopBar(
-                    title = "Tests & Placement",
-                    subtitleGu = "કસોટીઓ અને સ્તર પરીક્ષાઓ",
-                    onBack = onBack,
-                    backTestTag = "assessments_back_button",
-                    leadingIcon = Icons.Rounded.Assignment
+    YatraAtmosphericBackground {
+        AnimatedContent(
+            targetState = activeAssessment,
+            transitionSpec = {
+                if (reducedMotion) {
+                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                } else {
+                    fadeIn(tween(YatraMotion.DurationStandard)) togetherWith fadeOut(tween(YatraMotion.DurationFast))
+                }
+            },
+            label = "assessments_mode",
+            modifier = Modifier.fillMaxSize()
+        ) { current ->
+            if (current != null) {
+                AssessmentQuizRunner(
+                    assessment = current,
+                    onFinish = { score, passed, correct, total, weakAreas ->
+                        onRecordAssessment(current.type, current.levelIndex, score, passed, correct, total, weakAreas)
+                    },
+                    onExit = { activeAssessment = null }
                 )
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    YatraTopBar(
+                        title = "Tests & Placement",
+                        subtitleGu = "કસોટીઓ અને સ્તર પરીક્ષાઓ",
+                        onBack = onBack,
+                        backTestTag = "assessments_back_button",
+                        leadingIcon = Icons.Rounded.Assignment
+                    )
 
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 720.dp),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(AssessmentsAndBadgesData.assessments, key = { it.id }) { def ->
-                            val bestRecord = records
-                                .filter { it.assessmentType == def.type && it.levelIndex.toInt() == def.levelIndex }
-                                .maxByOrNull { it.score }
-
-                            YatraCard(
-                                onClick = { activeAssessment = def },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("assessment_card_${def.id}")
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                        val useTwoCol = maxWidth >= 680.dp
+                        val allDefs = AssessmentsAndBadgesData.assessments
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = if (useTwoCol) YatraLayout.maxWideWidth else YatraLayout.maxContentWidth),
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (useTwoCol) {
+                                val pairs = allDefs.chunked(2)
+                                items(pairs, key = { row -> row.joinToString("_") { it.id } }) { rowDefs ->
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            Surface(
-                                                shape = RoundedCornerShape(12.dp),
-                                                color = if (bestRecord?.passed == true) SuccessContainer else MaterialTheme.colorScheme.primaryContainer,
-                                                modifier = Modifier.size(44.dp)
-                                            ) {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    Icon(
-                                                        imageVector = if (bestRecord?.passed == true) Icons.Rounded.CheckCircle else Icons.Rounded.Assignment,
-                                                        contentDescription = null,
-                                                        tint = if (bestRecord?.passed == true) SuccessGreen else MaterialTheme.colorScheme.primary
-                                                    )
-                                                }
-                                            }
-                                            Spacer(Modifier.width(12.dp))
-                                            Column {
-                                                Text(
-                                                    def.title,
-                                                    fontFamily = FredokaDisplay,
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                                GujaratiText(
-                                                    def.titleGu,
-                                                    fontSize = 13.sp,
-                                                    color = MaterialTheme.colorScheme.primary
+                                        rowDefs.forEach { def ->
+                                            val bestRecord = records
+                                                .filter { it.assessmentType == def.type && it.levelIndex.toInt() == def.levelIndex }
+                                                .maxByOrNull { it.score }
+                                            Box(modifier = Modifier.weight(1f)) {
+                                                AssessmentOverviewCard(
+                                                    def = def,
+                                                    bestRecord = bestRecord,
+                                                    onStart = { activeAssessment = def }
                                                 )
                                             }
                                         }
-                                        if (bestRecord != null) {
-                                            Surface(
-                                                shape = RoundedCornerShape(50),
-                                                color = if (bestRecord.passed) SuccessContainer else MaterialTheme.colorScheme.secondaryContainer
-                                            ) {
-                                                Text(
-                                                    text = "Best: ${bestRecord.score}%",
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = if (bestRecord.passed) SuccessGreen else MaterialTheme.colorScheme.onSecondaryContainer,
-                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    GujaratiText(def.descriptionGu, fontSize = 13.sp)
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(
-                                            text = "${def.questions.size} Qs • Pass ${def.passingScore}%",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Button(
-                                            onClick = { activeAssessment = def },
-                                            shape = RoundedCornerShape(14.dp),
-                                            modifier = Modifier
-                                                .height(48.dp)
-                                                .testTag("start_assessment_${def.id}")
-                                        ) {
-                                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                                            Spacer(Modifier.width(4.dp))
-                                            Text(if (bestRecord == null) "Start" else "Retake", fontWeight = FontWeight.Bold)
-                                        }
+                                        if (rowDefs.size == 1) Spacer(Modifier.weight(1f))
                                     }
                                 }
+                            } else {
+                                items(allDefs, key = { it.id }) { def ->
+                                    val bestRecord = records
+                                        .filter { it.assessmentType == def.type && it.levelIndex.toInt() == def.levelIndex }
+                                        .maxByOrNull { it.score }
+                                    AssessmentOverviewCard(
+                                        def = def,
+                                        bestRecord = bestRecord,
+                                        onStart = { activeAssessment = def }
+                                    )
+                                }
                             }
-                        }
 
                         if (records.isNotEmpty()) {
                             item {
@@ -311,6 +263,90 @@ fun AssessmentsScreen(
         }
     }
 }
+}
+
+@Composable
+private fun AssessmentOverviewCard(
+    def: AssessmentDef,
+    bestRecord: AssessmentRecord?,
+    onStart: () -> Unit
+) {
+    YatraCard(
+        onClick = onStart,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("assessment_card_${def.id}")
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (bestRecord?.passed == true) SuccessContainer else MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (bestRecord?.passed == true) Icons.Rounded.CheckCircle else Icons.Rounded.Assignment,
+                                contentDescription = null,
+                                tint = if (bestRecord?.passed == true) SuccessGreen else MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            def.title,
+                            fontFamily = FredokaDisplay,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        GujaratiText(
+                            def.titleGu,
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                if (bestRecord != null) {
+                    YatraPillBadge(
+                        text = "Best: ${bestRecord.score}%",
+                        containerColor = if (bestRecord.passed) SuccessContainer else MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = if (bestRecord.passed) SuccessGreen else MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+            }
+
+            GujaratiText(def.descriptionGu, fontSize = 13.sp)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "${def.questions.size} Qs • Pass ${def.passingScore}%",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                YatraPrimaryButton(
+                    text = if (bestRecord == null) "Start" else "Retake",
+                    onClick = onStart,
+                    leadingIcon = Icons.Rounded.PlayArrow,
+                    height = YatraLayout.buttonHeightCompact,
+                    modifier = Modifier.testTag("start_assessment_${def.id}")
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun AssessmentQuizRunner(
@@ -344,9 +380,7 @@ private fun AssessmentQuizRunner(
         )
 
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+            modifier = Modifier.fillMaxSize()
         ) {
             YatraTopBar(
                 title = "Assessment Result",
@@ -360,18 +394,31 @@ private fun AssessmentQuizRunner(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_trophy_celebration),
-                    contentDescription = "Assessment celebration banner",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(160.dp)
-                        .graphicsLayer {
-                            scaleX = trophyScale
-                            scaleY = trophyScale
-                        }
-                        .clip(RoundedCornerShape(28.dp))
-                )
+                val trophyModifier = Modifier
+                    .size(160.dp)
+                    .graphicsLayer {
+                        scaleX = trophyScale
+                        scaleY = trophyScale
+                    }
+                    .clip(RoundedCornerShape(28.dp))
+                if (LocalInspectionMode.current) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_trophy_celebration),
+                        contentDescription = "Assessment celebration banner",
+                        contentScale = ContentScale.Crop,
+                        modifier = trophyModifier
+                    )
+                } else {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(R.drawable.img_trophy_celebration)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = "Assessment celebration banner",
+                        contentScale = ContentScale.Crop,
+                        modifier = trophyModifier
+                    )
+                }
                 Text(
                     text = if (passed) "Passed! શાબાશ!" else "Good Try! ફરી પ્રયાસ કરો",
                     fontFamily = FredokaDisplay,
@@ -382,7 +429,7 @@ private fun AssessmentQuizRunner(
                 )
                 YatraCard(
                     containerColor = if (passed) SuccessContainer else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
-                    borderColor = if (passed) SuccessGreen.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+                    borderColor = if (passed) SuccessGreen.copy(alpha = 0.5f) else YatraColors.hairlineBorder,
                     contentPadding = PaddingValues(20.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -433,7 +480,8 @@ private fun AssessmentQuizRunner(
                         .widthIn(max = 480.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OutlinedButton(
+                    YatraSecondaryButton(
+                        text = "Retry",
                         onClick = {
                             qIndex = 0
                             selectedOption = null
@@ -443,25 +491,17 @@ private fun AssessmentQuizRunner(
                             finished = false
                             savedOnce = false
                         },
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp)
-                    ) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Retry")
-                    }
-                    Button(
+                        leadingIcon = Icons.Rounded.Refresh,
+                        modifier = Modifier.weight(1f)
+                    )
+                    YatraPrimaryButton(
+                        text = "Done",
                         onClick = onExit,
-                        shape = RoundedCornerShape(16.dp),
+                        height = YatraLayout.buttonHeightCompact,
                         modifier = Modifier
                             .weight(1f)
-                            .height(50.dp)
                             .testTag("assessment_done_button")
-                    ) {
-                        Text("Done", fontWeight = FontWeight.Bold)
-                    }
+                    )
                 }
             }
         }
@@ -472,9 +512,7 @@ private fun AssessmentQuizRunner(
     val isCorrect = selectedOption == currentQ.correctAnswer
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+        modifier = Modifier.fillMaxSize()
     ) {
         YatraTopBar(
             title = assessment.title,
@@ -531,15 +569,11 @@ private fun AssessmentQuizRunner(
                 }
 
                 if (!q.audioText.isNullOrBlank()) {
-                    OutlinedButton(
+                    YatraSecondaryButton(
+                        text = "Listen",
                         onClick = { tts.speak(q.audioText) },
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.height(48.dp)
-                    ) {
-                        Icon(Icons.Rounded.VolumeUp, contentDescription = "Play audio prompt")
-                        Spacer(Modifier.width(8.dp))
-                        Text("Listen")
-                    }
+                        leadingIcon = Icons.Rounded.VolumeUp
+                    )
                 }
 
                 Spacer(Modifier.height(4.dp))
@@ -623,9 +657,9 @@ private fun AssessmentQuizRunner(
                     .padding(16.dp),
                 contentAlignment = Alignment.Center
             ) {
-                val ctaInteraction = remember { MutableInteractionSource() }
                 if (!checked) {
-                    Button(
+                    YatraPrimaryButton(
+                        text = "Check Answer",
                         onClick = {
                             checked = true
                             if (selectedOption == currentQ.correctAnswer) {
@@ -636,50 +670,45 @@ private fun AssessmentQuizRunner(
                             }
                         },
                         enabled = selectedOption != null,
-                        interactionSource = ctaInteraction,
-                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .widthIn(max = 640.dp)
-                            .height(52.dp)
-                            .tactilePressScale(ctaInteraction, enabled = selectedOption != null)
                             .testTag("assessment_check_button")
-                    ) {
-                        Text("Check Answer", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    }
+                    )
                 } else {
-                    Button(
-                        onClick = {
-                            if (qIndex < total - 1) {
-                                qIndex++
-                                selectedOption = null
-                                checked = false
-                            } else {
-                                val score = ((correctCount * 100) / total).coerceIn(0, 100)
-                                val passed = score >= assessment.passingScore
-                                if (!savedOnce) {
-                                    savedOnce = true
-                                    onFinish(score, passed, correctCount, total, missedSkills.distinct())
-                                }
-                                finished = true
+                    val nextLabel = if (qIndex < total - 1) "Next Question" else "See Results"
+                    val onNext: () -> Unit = {
+                        if (qIndex < total - 1) {
+                            qIndex++
+                            selectedOption = null
+                            checked = false
+                        } else {
+                            val score = ((correctCount * 100) / total).coerceIn(0, 100)
+                            val passed = score >= assessment.passingScore
+                            if (!savedOnce) {
+                                savedOnce = true
+                                onFinish(score, passed, correctCount, total, missedSkills.distinct())
                             }
-                        },
-                        interactionSource = ctaInteraction,
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isCorrect) SuccessGreen else MaterialTheme.colorScheme.primary
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 640.dp)
-                            .height(52.dp)
-                            .tactilePressScale(ctaInteraction)
-                            .testTag("assessment_next_button")
-                    ) {
-                        Text(
-                            if (qIndex < total - 1) "Next Question" else "See Results",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
+                            finished = true
+                        }
+                    }
+                    if (isCorrect) {
+                        YatraSuccessButton(
+                            text = nextLabel,
+                            onClick = onNext,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = 640.dp)
+                                .testTag("assessment_next_button")
+                        )
+                    } else {
+                        YatraPrimaryButton(
+                            text = nextLabel,
+                            onClick = onNext,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = 640.dp)
+                                .testTag("assessment_next_button")
                         )
                     }
                 }
