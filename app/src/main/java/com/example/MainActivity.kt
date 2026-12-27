@@ -1,0 +1,755 @@
+package com.example
+
+import android.Manifest
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.core.ApkDownloadState
+import com.example.core.AppUpdateManager
+import com.example.core.GitHubReleaseUpdater
+import com.example.core.ReminderManager
+import com.example.core.configureAppCheck
+import com.example.core.isCurrentUserAdmin
+import com.example.core.signOut
+import com.example.data.curriculum.CurriculumCatalog
+import com.example.data.model.Lesson
+import com.example.data.repository.YatraRepository
+import com.example.ui.components.AppUpdateDialog
+import com.example.ui.components.ErrorStateView
+import com.example.ui.components.LoadingStateView
+import com.example.ui.screens.AchievementsScreen
+import com.example.ui.screens.AdminPanelScreen
+import com.example.ui.screens.AiTutorScreen
+import com.example.ui.screens.AnalyticsScreen
+import com.example.ui.screens.AssessmentsScreen
+import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.CertificatesScreen
+import com.example.ui.screens.HomeDashboardScreen
+import com.example.ui.screens.LeaderboardScreen
+import com.example.ui.screens.LearningPathScreen
+import com.example.ui.screens.LessonScreen
+import com.example.ui.screens.MistakesClinicScreen
+import com.example.ui.screens.MoreHubScreen
+import com.example.ui.screens.OfflinePacksScreen
+import com.example.ui.screens.OnboardingScreen
+import com.example.ui.screens.PricingScreen
+import com.example.ui.screens.RewardShopScreen
+import com.example.ui.screens.RoleplayStudioScreen
+import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.SmartToolsScreen
+import com.example.ui.screens.SpeakingPracticeScreen
+import com.example.ui.screens.StoriesScreen
+import com.example.ui.screens.StudyCirclesScreen
+import com.example.ui.screens.VocabularyScreen
+import com.example.ui.theme.EnglishYatraTheme
+import com.example.ui.theme.FredokaDisplay
+import com.example.ui.viewmodel.AiTutorViewModel
+import com.example.ui.viewmodel.DataUiState
+import com.example.ui.viewmodel.SmartToolsViewModel
+import com.example.ui.viewmodel.YatraViewModel
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
+
+private data class NavTab(
+    val id: String,
+    val label: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
+)
+
+private val MAIN_TABS = listOf(
+    NavTab("home", "Home", Icons.Rounded.Home, Icons.Outlined.Home),
+    NavTab("learn", "Learn", Icons.Rounded.MenuBook, Icons.Outlined.MenuBook),
+    NavTab("vocab", "Vocab", Icons.Rounded.Translate, Icons.Outlined.Translate),
+    NavTab("tutor", "AI Tutor", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
+    NavTab("more", "More", Icons.Rounded.MoreHoriz, Icons.Outlined.MoreHoriz)
+)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Must run BEFORE any Firebase service (Auth, Firestore, AI Logic) is accessed.
+        configureAppCheck(this, intent)
+        ReminderManager.ensureChannels(this)
+        enableEdgeToEdge()
+
+        setContent {
+            val auth = remember { Firebase.auth }
+            var currentUser by remember { mutableStateOf(auth.currentUser) }
+
+            DisposableEffect(auth) {
+                val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+                    currentUser = firebaseAuth.currentUser
+                }
+                auth.addAuthStateListener(listener)
+                onDispose { auth.removeAuthStateListener(listener) }
+            }
+
+            val user = currentUser
+            if (user == null) {
+                EnglishYatraTheme(darkTheme = isSystemInDarkTheme()) {
+                    AuthScreen(onAuthSuccess = { currentUser = auth.currentUser })
+                }
+            } else {
+                key(user.uid) {
+                    AuthenticatedYatraApp(
+                        uid = user.uid,
+                        fallbackDisplayName = user.displayName.orEmpty()
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuthenticatedYatraApp(
+    uid: String,
+    fallbackDisplayName: String
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+
+    val yatraViewModel: YatraViewModel = viewModel(
+        key = uid,
+        factory = viewModelFactory {
+            initializer { YatraViewModel(uid, YatraRepository(context.applicationContext)) }
+        }
+    )
+    val aiTutorViewModel: AiTutorViewModel = viewModel(
+        key = "ai_$uid",
+        factory = viewModelFactory {
+            initializer { AiTutorViewModel() }
+        }
+    )
+    val smartToolsViewModel: SmartToolsViewModel = viewModel(
+        key = "smart_$uid",
+        factory = viewModelFactory {
+            initializer { SmartToolsViewModel() }
+        }
+    )
+
+    val profileState by yatraViewModel.profileState.collectAsStateWithLifecycle()
+    val lessonProgressState by yatraViewModel.lessonProgressState.collectAsStateWithLifecycle()
+    val savedWordsState by yatraViewModel.savedWordsState.collectAsStateWithLifecycle()
+    val xpTransactionsState by yatraViewModel.xpTransactionsState.collectAsStateWithLifecycle()
+    val achievementsState by yatraViewModel.achievementsState.collectAsStateWithLifecycle()
+    val assessmentsState by yatraViewModel.assessmentsState.collectAsStateWithLifecycle()
+    val leaderboardState by yatraViewModel.leaderboardState.collectAsStateWithLifecycle()
+    val overridesState by yatraViewModel.overridesState.collectAsStateWithLifecycle()
+    val reportsState by yatraViewModel.reportsState.collectAsStateWithLifecycle()
+    val activeCircleState by yatraViewModel.activeCircleState.collectAsStateWithLifecycle()
+    val circleMembersState by yatraViewModel.circleMembersState.collectAsStateWithLifecycle()
+    val effectiveUpdateConfig by yatraViewModel.effectiveUpdateConfig.collectAsStateWithLifecycle()
+    val apkDownloadState by yatraViewModel.apkDownloadState.collectAsStateWithLifecycle()
+    val isCheckingUpdate by yatraViewModel.isCheckingUpdate.collectAsStateWithLifecycle()
+    val allLevels by yatraViewModel.allLevels.collectAsStateWithLifecycle()
+    val allLessonsMerged by yatraViewModel.allLessonsMerged.collectAsStateWithLifecycle()
+    val isGeneratingLevel by yatraViewModel.isGeneratingLevel.collectAsStateWithLifecycle()
+    val dailyChallenges by yatraViewModel.dailyChallenges.collectAsStateWithLifecycle()
+    val toastMessage by yatraViewModel.toastMessage.collectAsStateWithLifecycle()
+    val celebrationBadge by yatraViewModel.celebrationBadge.collectAsStateWithLifecycle()
+
+    val profile = (profileState as? DataUiState.Success)?.data
+    val lessonProgress = (lessonProgressState as? DataUiState.Success)?.data ?: emptyList()
+    val savedWords = (savedWordsState as? DataUiState.Success)?.data ?: emptyList()
+    val xpTransactions = (xpTransactionsState as? DataUiState.Success)?.data ?: emptyList()
+    val achievements = (achievementsState as? DataUiState.Success)?.data ?: emptyList()
+    val assessments = (assessmentsState as? DataUiState.Success)?.data ?: emptyList()
+    val leaderboard = (leaderboardState as? DataUiState.Success)?.data ?: emptyList()
+    val overrides = (overridesState as? DataUiState.Success)?.data ?: emptyList()
+    val reports = (reportsState as? DataUiState.Success)?.data ?: emptyList()
+    val activeCircle = (activeCircleState as? DataUiState.Success)?.data
+    val circleMembers = (circleMembersState as? DataUiState.Success)?.data ?: emptyList()
+    val appUpdateConfig = effectiveUpdateConfig
+
+    var showUpdateDialog by remember { mutableStateOf(false) }
+    var autoPromptedKey by remember { mutableStateOf("") }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, apkDownloadState) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                if (apkDownloadState is ApkDownloadState.NeedsInstallPermission &&
+                    GitHubReleaseUpdater.canInstallPackages(context)
+                ) {
+                    yatraViewModel.launchPendingInstall(context)
+                } else {
+                    val staleMs = System.currentTimeMillis() - AppUpdateManager.getLastCheckedMs(context)
+                    if (staleMs > 15L * 60L * 1000L) {
+                        yatraViewModel.checkForUpdates(manual = false) {
+                            AppUpdateManager.recordCheckedNow(context)
+                        }
+                    }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(
+        appUpdateConfig?.id,
+        appUpdateConfig?.latestVersionCode,
+        appUpdateConfig?.latestVersionName,
+        appUpdateConfig?.contentRevision,
+        appUpdateConfig?.forceUpdate
+    ) {
+        val cfg = appUpdateConfig ?: return@LaunchedEffect
+        val keyStr = "${cfg.id}:${cfg.latestVersionCode}:${cfg.latestVersionName}:${cfg.contentRevision}"
+        if (keyStr != autoPromptedKey && AppUpdateManager.shouldShowUpdatePrompt(context, cfg)) {
+            autoPromptedKey = keyStr
+            showUpdateDialog = true
+        }
+    }
+
+    var activeTab by remember { mutableStateOf("home") }
+    var activeRoute by remember { mutableStateOf<String?>(null) }
+    var activeLesson by remember { mutableStateOf<Lesson?>(null) }
+    var assessmentLevelFilter by remember { mutableStateOf<Int?>(null) }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(toastMessage) {
+        val msg = toastMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(msg)
+        yatraViewModel.clearToast()
+    }
+
+    var askedNotifOnce by remember(uid) { mutableStateOf(false) }
+    val startupNotifPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            val current = profile
+            if (current != null) {
+                ReminderManager.scheduleDailyReminder(
+                    context,
+                    current.reminderHour.toInt().coerceIn(0, 23),
+                    current.reminderMinute.toInt().coerceIn(0, 59)
+                )
+                yatraViewModel.updateReminderSettings(
+                    true,
+                    current.reminderHour.toInt().coerceIn(0, 23),
+                    current.reminderMinute.toInt().coerceIn(0, 59)
+                )
+            }
+        }
+    }
+
+    LaunchedEffect(profile?.onboardingCompleted) {
+        val current = profile ?: return@LaunchedEffect
+        if (current.onboardingCompleted && !askedNotifOnce &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !ReminderManager.hasNotificationPermission(context)
+        ) {
+            askedNotifOnce = true
+            startupNotifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    LaunchedEffect(
+        profile?.reminderEnabled,
+        profile?.reminderHour,
+        profile?.reminderMinute,
+        profile?.lastActiveDate,
+        profile?.streakDays,
+        profile?.streakFreezes,
+        profile?.dailyXpToday,
+        profile?.dailyXpDate,
+        profile?.displayName,
+        profile?.preferredLanguage
+    ) {
+        val current = profile ?: return@LaunchedEffect
+        ReminderManager.syncProfileState(context, current)
+        if (ReminderManager.isStreakSafeToday(context)) {
+            ReminderManager.clearActiveStreakNotifications(context)
+        }
+    }
+
+    val darkTheme = profile?.darkTheme ?: isSystemInDarkTheme()
+    val baseDensity = LocalDensity.current
+    val scaleFactor = when (profile?.fontScale) {
+        "large" -> 1.12f
+        "xl" -> 1.24f
+        else -> 1.0f
+    }
+    val scaledDensity = remember(baseDensity, scaleFactor) {
+        Density(density = baseDensity.density, fontScale = baseDensity.fontScale * scaleFactor)
+    }
+
+    CompositionLocalProvider(LocalDensity provides scaledDensity) {
+        EnglishYatraTheme(darkTheme = darkTheme) {
+        Scaffold(
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            contentWindowInsets = WindowInsets.safeDrawing
+        ) { outerPadding ->
+            Box(modifier = Modifier.fillMaxSize().padding(outerPadding)) {
+                when (val ps = profileState) {
+                    is DataUiState.Loading -> LoadingStateView("Preparing your English Yatra...")
+                    is DataUiState.Error -> ErrorStateView(message = ps.message)
+                    is DataUiState.Success -> {
+                        val userProfile = ps.data
+                        if (userProfile == null) {
+                            LoadingStateView("Creating your learner profile...")
+                        } else if (!userProfile.onboardingCompleted) {
+                            OnboardingScreen(
+                                initialName = userProfile.displayName.ifBlank { fallbackDisplayName },
+                                onComplete = { displayName, preferredLang, ageGroup, proficiency, goal, dailyMins, takePlacement ->
+                                    yatraViewModel.completeOnboarding(
+                                        displayName = displayName,
+                                        preferredLanguage = preferredLang,
+                                        ageGroup = ageGroup,
+                                        proficiencyLevel = proficiency,
+                                        learningGoal = goal,
+                                        dailyTargetMinutes = dailyMins,
+                                        onDone = {
+                                            if (takePlacement) {
+                                                assessmentLevelFilter = null
+                                                activeRoute = "assessments"
+                                            }
+                                        }
+                                    )
+                                }
+                            )
+                        } else if (activeLesson != null) {
+                            val lesson = activeLesson!!
+                            LessonScreen(
+                                lesson = lesson,
+                                hearts = userProfile.hearts,
+                                onClose = { activeLesson = null },
+                                onMistake = { yatraViewModel.consumeHeart() },
+                                onReport = { reason ->
+                                    yatraViewModel.reportContent("lesson", lesson.id, reason)
+                                },
+                                onComplete = { correctCount, totalCount ->
+                                    yatraViewModel.finishLesson(lesson, correctCount, totalCount) {
+                                        activeLesson = null
+                                    }
+                                }
+                            )
+                        } else if (activeRoute != null) {
+                            when (activeRoute) {
+                                "speaking" -> SpeakingPracticeScreen(
+                                    aiTutorViewModel = aiTutorViewModel,
+                                    onAwardXp = { yatraViewModel.awardSpeakingXp() },
+                                    onBack = { activeRoute = null }
+                                )
+                                "assessments" -> AssessmentsScreen(
+                                    records = assessments,
+                                    initialLevelFilter = assessmentLevelFilter,
+                                    onRecordAssessment = { type, lvl, score, passed, correct, total, weak ->
+                                        yatraViewModel.recordAssessment(type, lvl, score, passed, correct, total, weak)
+                                    },
+                                    onBack = {
+                                        assessmentLevelFilter = null
+                                        activeRoute = null
+                                    }
+                                )
+                                "leaderboard" -> LeaderboardScreen(
+                                    entries = leaderboard,
+                                    currentUserId = uid,
+                                    onBack = { activeRoute = null }
+                                )
+                                "achievements" -> AchievementsScreen(
+                                    profile = userProfile,
+                                    unlocked = achievements,
+                                    perfectLessonsCount = lessonProgress.count { it.perfect },
+                                    onBack = { activeRoute = null }
+                                )
+                                "analytics" -> AnalyticsScreen(
+                                    profile = userProfile,
+                                    transactions = xpTransactions,
+                                    onBack = { activeRoute = null }
+                                )
+                                "pricing" -> PricingScreen(
+                                    currentTier = userProfile.subscriptionTier,
+                                    onBack = { activeRoute = null }
+                                )
+                                "settings" -> SettingsScreen(
+                                    profile = userProfile,
+                                    onSaveSettings = { name, lang, target, dark, sound, hints, emoji ->
+                                        yatraViewModel.updateSettings(name, lang, target, dark, sound, hints, emoji)
+                                    },
+                                    onUpdateFontScale = { yatraViewModel.updateFontScale(it) },
+                                    onUpdateReminder = { enabled, hr, min -> yatraViewModel.updateReminderSettings(enabled, hr, min) },
+                                    updateConfig = appUpdateConfig,
+                                    isCheckingUpdate = isCheckingUpdate,
+                                    onCheckForUpdates = {
+                                        yatraViewModel.checkForUpdates(manual = true) { cfg ->
+                                            AppUpdateManager.recordCheckedNow(context)
+                                            if (cfg != null && (AppUpdateManager.isBuildUpdateAvailable(cfg) ||
+                                                    AppUpdateManager.isContentUpdateAvailable(context, cfg))
+                                            ) {
+                                                yatraViewModel.resetApkDownloadState()
+                                                showUpdateDialog = true
+                                            }
+                                        }
+                                    },
+                                    onOpenUpdateDialog = { showUpdateDialog = true },
+                                    onSubmitReport = { type, id, reason ->
+                                        yatraViewModel.reportContent(type, id, reason)
+                                    },
+                                    onSignOut = {
+                                        signOut(credentialManager, scope)
+                                    },
+                                    onBack = { activeRoute = null }
+                                )
+                                "shop" -> RewardShopScreen(
+                                    profile = userProfile,
+                                    onPurchase = { yatraViewModel.purchaseShopItem(it) },
+                                    onEquipFrame = { yatraViewModel.equipFrame(it) },
+                                    onBack = { activeRoute = null }
+                                )
+                                "roleplay" -> RoleplayStudioScreen(
+                                    smartViewModel = smartToolsViewModel,
+                                    onAwardXp = { yatraViewModel.awardRoleplayXp(it) },
+                                    onBack = { activeRoute = null }
+                                )
+                                "stories" -> StoriesScreen(
+                                    onAwardStoryXp = { yatraViewModel.awardStoryXp(it) },
+                                    onBack = { activeRoute = null }
+                                )
+                                "clinic" -> MistakesClinicScreen(
+                                    onAwardXp = { yatraViewModel.awardClinicXp() },
+                                    onBack = { activeRoute = null }
+                                )
+                                "photo_translator" -> SmartToolsScreen(
+                                    smartViewModel = smartToolsViewModel,
+                                    initialTab = 0,
+                                    onBack = { activeRoute = null }
+                                )
+                                "message_writer" -> SmartToolsScreen(
+                                    smartViewModel = smartToolsViewModel,
+                                    initialTab = 1,
+                                    onBack = { activeRoute = null }
+                                )
+                                "certificates" -> CertificatesScreen(
+                                    profile = userProfile,
+                                    onBack = { activeRoute = null }
+                                )
+                                "circles" -> StudyCirclesScreen(
+                                    profile = userProfile,
+                                    currentUserId = uid,
+                                    activeCircle = activeCircle,
+                                    members = circleMembers,
+                                    onCreateCircle = { yatraViewModel.createCircle(it) },
+                                    onJoinCircle = { yatraViewModel.joinCircle(it) },
+                                    onLeaveCircle = { yatraViewModel.leaveCircle() },
+                                    onCheerMember = { yatraViewModel.cheerMember(it) },
+                                    onBack = { activeRoute = null }
+                                )
+                                "offline_packs" -> OfflinePacksScreen(
+                                    onBack = { activeRoute = null }
+                                )
+                                "admin" -> {
+                                    if (isCurrentUserAdmin()) {
+                                        AdminPanelScreen(
+                                            isAdmin = true,
+                                            leaderboardCount = leaderboard.size,
+                                            overrides = overrides,
+                                            reports = reports,
+                                            leaderboard = leaderboard,
+                                            updateConfig = appUpdateConfig,
+                                            onPublishAppUpdate = { code, name, title, titleGu, notesEn, notesGu, url, force, rev ->
+                                                yatraViewModel.publishAppUpdate(code, name, title, titleGu, notesEn, notesGu, url, force, rev)
+                                            },
+                                            onPublishOverride = { kind, title, titleGu, lvl, body, bodyGu ->
+                                                yatraViewModel.addOverride(kind, title, titleGu, lvl, body, bodyGu)
+                                            },
+                                            onDeleteOverride = { id -> yatraViewModel.deleteOverride(id) },
+                                            onResolveReport = { id -> yatraViewModel.resolveReport(id) },
+                                            onBack = { activeRoute = null }
+                                        )
+                                    } else {
+                                        LaunchedEffect(Unit) { activeRoute = null }
+                                    }
+                                }
+                                else -> {
+                                    activeRoute = null
+                                }
+                            }
+                        } else {
+                            // Main 5-Tab Adaptive Shell (NavigationRail on Expanded, NavigationBar on Compact)
+                            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                                val useRail = maxWidth >= 600.dp
+
+                                val openRoute: (String) -> Unit = { route ->
+                                    if (route == "admin" && !isCurrentUserAdmin()) {
+                                        activeRoute = null
+                                    } else if (route.startsWith("assessments/")) {
+                                        assessmentLevelFilter = route.removePrefix("assessments/").toIntOrNull()
+                                        activeRoute = "assessments"
+                                    } else if (route.startsWith("lesson/")) {
+                                        val lessonId = route.removePrefix("lesson/")
+                                        activeLesson = allLessonsMerged.firstOrNull { it.id == lessonId }
+                                            ?: CurriculumCatalog.allLessons.firstOrNull { it.id == lessonId }
+                                    } else {
+                                        assessmentLevelFilter = null
+                                        activeRoute = route
+                                    }
+                                }
+
+                                val openTab: (String) -> Unit = { tabId ->
+                                    if (MAIN_TABS.any { it.id == tabId }) {
+                                        activeTab = tabId
+                                    } else {
+                                        openRoute(tabId)
+                                    }
+                                }
+
+                                val tabContent: @Composable () -> Unit = {
+                                    when (activeTab) {
+                                        "home" -> HomeDashboardScreen(
+                                            profile = userProfile,
+                                            lessonProgress = lessonProgress,
+                                            xpTransactions = xpTransactions,
+                                            achievements = achievements,
+                                            dailyChallenges = dailyChallenges,
+                                            isAdmin = yatraViewModel.isAdmin,
+                                            updateConfig = appUpdateConfig,
+                                            levels = allLevels,
+                                            allLessons = allLessonsMerged,
+                                            onOpenUpdate = { showUpdateDialog = true },
+                                            onContinueLesson = { activeLesson = it },
+                                            onOpenTab = openTab,
+                                            onOpenRoute = openRoute,
+                                            onRefillHearts = { yatraViewModel.refillHearts() }
+                                        )
+                                        "learn" -> LearningPathScreen(
+                                            profile = userProfile,
+                                            lessonProgress = lessonProgress,
+                                            overrides = overrides,
+                                            levels = allLevels,
+                                            allLessons = allLessonsMerged,
+                                            isGeneratingLevel = isGeneratingLevel,
+                                            onGenerateNextLevel = { yatraViewModel.generateNextAdvancingLevel() },
+                                            onStartLesson = { activeLesson = it },
+                                            onOpenAssessment = { levelIdx ->
+                                                assessmentLevelFilter = levelIdx
+                                                activeRoute = "assessments"
+                                            }
+                                        )
+                                        "vocab" -> VocabularyScreen(
+                                            savedWords = savedWords,
+                                            onToggleFavourite = { yatraViewModel.toggleFavourite(it) },
+                                            onReviewWord = { word, quality -> yatraViewModel.reviewWord(word, quality) }
+                                        )
+                                        "tutor" -> AiTutorScreen(viewModel = aiTutorViewModel)
+                                        "more" -> MoreHubScreen(
+                                            profile = userProfile,
+                                            unlockedBadgesCount = achievements.size,
+                                            isAdmin = yatraViewModel.isAdmin,
+                                            onOpenRoute = openRoute
+                                        )
+                                    }
+                                }
+
+                                if (useRail) {
+                                    Row(modifier = Modifier.fillMaxSize()) {
+                                        NavigationRail(
+                                            containerColor = MaterialTheme.colorScheme.surface,
+                                            modifier = Modifier.windowInsetsPadding(WindowInsets(0))
+                                        ) {
+                                            MAIN_TABS.forEach { tab ->
+                                                val selected = activeTab == tab.id
+                                                NavigationRailItem(
+                                                    selected = selected,
+                                                    onClick = { activeTab = tab.id },
+                                                    icon = {
+                                                        Icon(
+                                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                            contentDescription = tab.label
+                                                        )
+                                                    },
+                                                    label = {
+                                                        Text(
+                                                            tab.label,
+                                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                                        )
+                                                    },
+                                                    colors = NavigationRailItemDefaults.colors(
+                                                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                                                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                                                    ),
+                                                    modifier = Modifier.testTag("nav_tab_${tab.id}")
+                                                )
+                                            }
+                                        }
+                                        VerticalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
+                                        Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+                                            tabContent()
+                                        }
+                                    }
+                                } else {
+                                    Scaffold(
+                                        contentWindowInsets = WindowInsets(0),
+                                        bottomBar = {
+                                            androidx.compose.foundation.layout.Column {
+                                                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
+                                                NavigationBar(
+                                                    containerColor = MaterialTheme.colorScheme.surface,
+                                                    tonalElevation = 0.dp
+                                                ) {
+                                                    MAIN_TABS.forEach { tab ->
+                                                        val selected = activeTab == tab.id
+                                                        NavigationBarItem(
+                                                            selected = selected,
+                                                            onClick = { activeTab = tab.id },
+                                                            icon = {
+                                                                Icon(
+                                                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                                    contentDescription = tab.label
+                                                                )
+                                                            },
+                                                            label = {
+                                                                Text(
+                                                                    tab.label,
+                                                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                                                )
+                                                            },
+                                                            colors = NavigationBarItemDefaults.colors(
+                                                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                                                indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                                                            ),
+                                                            modifier = Modifier.testTag("nav_tab_${tab.id}")
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ) { innerPadding ->
+                                        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                                            tabContent()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (celebrationBadge != null) {
+            AlertDialog(
+                onDismissRequest = { yatraViewModel.clearCelebration() },
+                title = {
+                    Text("Achievement Unlocked! 🎉", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold)
+                },
+                text = {
+                    Text(celebrationBadge!!)
+                },
+                confirmButton = {
+                    Button(onClick = { yatraViewModel.clearCelebration() }) {
+                        Text("Awesome!")
+                    }
+                }
+            )
+        }
+
+        if (showUpdateDialog && appUpdateConfig != null) {
+            val isBuild = AppUpdateManager.isBuildUpdateAvailable(appUpdateConfig)
+            AppUpdateDialog(
+                config = appUpdateConfig,
+                isBuildUpdate = isBuild,
+                downloadState = apkDownloadState,
+                onUpdateNow = {
+                    if (isBuild && GitHubReleaseUpdater.isDirectApkUrl(appUpdateConfig.downloadUrl)) {
+                        yatraViewModel.startApkDownloadAndInstall(context, appUpdateConfig)
+                    } else {
+                        AppUpdateManager.markContentRevisionSynced(context, appUpdateConfig.contentRevision)
+                        if (isBuild && AppUpdateManager.hasPublicDownloadUrl(appUpdateConfig.downloadUrl)) {
+                            AppUpdateManager.openReleaseUrl(context, appUpdateConfig.downloadUrl)
+                        }
+                        showUpdateDialog = false
+                    }
+                },
+                onGrantInstallPermission = {
+                    yatraViewModel.openInstallPermissionSettings(context)
+                },
+                onInstallApk = {
+                    yatraViewModel.launchPendingInstall(context)
+                },
+                onOpenReleasesPage = {
+                    AppUpdateManager.openReleaseUrl(context, GitHubReleaseUpdater.RELEASES_PAGE_URL)
+                },
+                onLater = {
+                    yatraViewModel.resetApkDownloadState()
+                    AppUpdateManager.dismissVersion(context, appUpdateConfig.latestVersionCode)
+                    showUpdateDialog = false
+                }
+            )
+        }
+        }
+    }
+}

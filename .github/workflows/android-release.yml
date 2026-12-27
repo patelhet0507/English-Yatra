@@ -1,0 +1,122 @@
+name: Auto Build & Publish Android Release
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle caching
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compute version
+        id: version
+        run: |
+          # Strictly increasing build number (> 1 so every GitHub build updates over the base v1.0 build).
+          VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))
+          VERSION_NAME="1.0.${VERSION_CODE}"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "tag_name=v${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "Building English Yatra v${VERSION_NAME} (code ${VERSION_CODE})"
+
+      - name: Prepare optional google-services.json override
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            echo "Wrote app/google-services.json from GitHub Secret."
+          fi
+
+      - name: Check signing configuration
+        id: signing
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+            echo "Using release upload keystore from GitHub Secrets."
+          elif [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+            echo "mode=debug" >> "$GITHUB_OUTPUT"
+            echo "Using repository debug.keystore.base64 (matches AI Studio installs)."
+          else
+            echo "::error::No signing keystore found. Add RELEASE_KEYSTORE_BASE64/STORE_PASSWORD/KEY_PASSWORD secrets or keep debug.keystore.base64 in repo."
+            exit 1
+          fi
+
+      - name: Ensure gradlew is executable
+        run: chmod +x gradlew
+
+      - name: Build signed release APK
+        if: steps.signing.outputs.mode == 'release'
+        env:
+          APP_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          APP_VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Build signed debug-keyed APK
+        if: steps.signing.outputs.mode == 'debug'
+        env:
+          APP_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          APP_VERSION_NAME: ${{ steps.version.outputs.version_name }}
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Package versioned APK artifact
+        id: apk
+        run: |
+          VERSION_NAME="${{ steps.version.outputs.version_name }}"
+          VERSION_CODE="${{ steps.version.outputs.version_code }}"
+          if [ "${{ steps.signing.outputs.mode }}" = "release" ]; then
+            SRC_APK="app/build/outputs/apk/release/app-release.apk"
+          else
+            SRC_APK="app/build/outputs/apk/debug/app-debug.apk"
+          fi
+          DEST_APK="english-yatra-v${VERSION_NAME}-code${VERSION_CODE}.apk"
+          cp "$SRC_APK" "$DEST_APK"
+          echo "apk_file=${DEST_APK}" >> "$GITHUB_OUTPUT"
+          ls -lh "$DEST_APK"
+
+      - name: Publish GitHub Release with APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag_name }}
+          name: English Yatra v${{ steps.version.outputs.version_name }}
+          body: |
+            <!-- versionCode: ${{ steps.version.outputs.version_code }} -->
+            Automatic build pushed from `main` (Build #${{ steps.version.outputs.version_code }}).
+
+            Install or update directly from inside the English Yatra app!
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          make_latest: "true"
+          files: ${{ steps.apk.outputs.apk_file }}

@@ -1,0 +1,465 @@
+package com.example.ui.screens
+
+import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.GroupAdd
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.core.CertificateShareHelper
+import com.example.core.DateUtils
+import com.example.core.OfflinePackItem
+import com.example.core.OfflinePackManager
+import com.example.core.OfflinePackMeta
+import com.example.core.rememberTtsManager
+import com.example.data.model.StudyCircle
+import com.example.data.model.StudyCircleMember
+import com.example.data.model.UserProfile
+import com.example.ui.components.GujaratiText
+import com.example.ui.components.SpeakerIconButton
+import com.example.ui.theme.FredokaDisplay
+import com.example.ui.theme.SaffronSecondary
+import com.example.ui.theme.SuccessContainer
+import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.XpGold
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CertificatesScreen(
+    profile: UserProfile,
+    onBack: () -> Unit
+) {
+    BackHandler { onBack() }
+    val context = LocalContext.current
+    val today = remember { DateUtils.todayKey() }
+    var cardMode by remember { mutableIntStateOf(0) } // 0: Level Certificate, 1: Streak Card
+
+    val previewBitmap = remember(profile.displayName, profile.currentLevel, profile.streakDays, profile.xp, cardMode) {
+        if (cardMode == 0) {
+            CertificateShareHelper.generateCertificateBitmap(
+                learnerName = profile.displayName,
+                title = "Certificate of Achievement",
+                subtitleGu = "અંગ્રેજી યાત્રામાં લેવલ ${profile.currentLevel} સુધીની સફળ પ્રગતિ",
+                badgeLabel = "LEVEL ${profile.currentLevel} • ${profile.xp} XP",
+                dateLabel = today
+            )
+        } else {
+            CertificateShareHelper.generateCertificateBitmap(
+                learnerName = profile.displayName,
+                title = "Daily Streak Champion",
+                subtitleGu = "સતત ${profile.streakDays} દિવસ અંગ્રેજી શીખવાનો અદભૂત સંકલ્પ!",
+                badgeLabel = "${profile.streakDays} DAY STREAK 🔥",
+                dateLabel = today
+            )
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        TopAppBar(
+            title = {
+                Column {
+                    Text("Certificates & Cards", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold)
+                    GujaratiText("તમારી સિદ્ધિઓ મિત્રો સાથે શેર કરો", fontSize = 12.sp)
+                }
+            },
+            navigationIcon = {
+                IconButton(onClick = onBack, modifier = Modifier.testTag("certificates_back_button")) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                }
+            }
+        )
+
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 680.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    if (cardMode == 0) {
+                        Button(onClick = { cardMode = 0 }, modifier = Modifier.weight(1f)) { Text("Level Certificate") }
+                        OutlinedButton(onClick = { cardMode = 1 }, modifier = Modifier.weight(1f)) { Text("Streak Card") }
+                    } else {
+                        OutlinedButton(onClick = { cardMode = 0 }, modifier = Modifier.weight(1f)) { Text("Level Certificate") }
+                        Button(onClick = { cardMode = 1 }, modifier = Modifier.weight(1f)) { Text("Streak Card") }
+                    }
+                }
+
+                Image(
+                    bitmap = previewBitmap.asImageBitmap(),
+                    contentDescription = "Shareable achievement certificate preview",
+                    contentScale = ContentScale.FillWidth,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                )
+
+                Button(
+                    onClick = {
+                        CertificateShareHelper.shareBitmap(
+                            context = context,
+                            bitmap = previewBitmap,
+                            fileName = if (cardMode == 0) "yatra_level_${profile.currentLevel}" else "yatra_streak_${profile.streakDays}",
+                            shareText = "I am learning English on English Yatra – અંગ્રેજી યાત્રા! Level ${profile.currentLevel} • ${profile.xp} XP • ${profile.streakDays}-day streak."
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth().height(52.dp).testTag("share_certificate_button")
+                ) {
+                    Icon(Icons.Rounded.Share, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Share Certificate Image")
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StudyCirclesScreen(
+    profile: UserProfile,
+    currentUserId: String,
+    activeCircle: StudyCircle?,
+    members: List<StudyCircleMember>,
+    onCreateCircle: (String) -> Unit,
+    onJoinCircle: (String) -> Unit,
+    onLeaveCircle: () -> Unit,
+    onCheerMember: (StudyCircleMember) -> Unit,
+    onBack: () -> Unit
+) {
+    BackHandler { onBack() }
+    val context = LocalContext.current
+    var newCircleName by remember { mutableStateOf("") }
+    var joinCode by remember { mutableStateOf("") }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        TopAppBar(
+            title = {
+                Column {
+                    Text("Study Circles", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold)
+                    GujaratiText("મિત્રો સાથે મળીને અંગ્રેજી શીખો", fontSize = 12.sp)
+                }
+            },
+            navigationIcon = {
+                IconButton(onClick = onBack, modifier = Modifier.testTag("circles_back_button")) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                }
+            }
+        )
+
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().widthIn(max = 680.dp),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (activeCircle == null) {
+                    item {
+                        Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Rounded.Groups, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Create a Study Circle", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                }
+                                OutlinedTextField(
+                                    value = newCircleName,
+                                    onValueChange = { newCircleName = it },
+                                    label = { Text("Circle Name (e.g. Surat Batch 2026)") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth().testTag("circle_name_input")
+                                )
+                                Button(
+                                    onClick = { onCreateCircle(newCircleName) },
+                                    enabled = newCircleName.trim().length >= 2,
+                                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                                ) {
+                                    Text("Create & Get Invite Code")
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Rounded.GroupAdd, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Join with Invite Code", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                }
+                                OutlinedTextField(
+                                    value = joinCode,
+                                    onValueChange = { joinCode = it.uppercase() },
+                                    label = { Text("6-Character Code") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth().testTag("circle_code_input")
+                                )
+                                OutlinedButton(
+                                    onClick = { onJoinCircle(joinCode) },
+                                    enabled = joinCode.trim().length >= 4,
+                                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                                ) {
+                                    Text("Join Circle")
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(activeCircle.name, fontFamily = FredokaDisplay, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                Text("Invite Code: ${activeCircle.code}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(onClick = {
+                                        val share = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, "Join my English Yatra study circle '${activeCircle.name}'! Use invite code: ${activeCircle.code}")
+                                        }
+                                        context.startActivity(Intent.createChooser(share, "Share invite code"))
+                                    }) {
+                                        Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Share Code")
+                                    }
+                                    OutlinedButton(onClick = onLeaveCircle) {
+                                        Text("Leave")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        Text("Members (${members.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    }
+                    items(members, key = { it.userId }) { member ->
+                        val isMe = member.userId == currentUserId
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 1.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(member.avatarEmoji.ifBlank { "🦚" }, fontSize = 22.sp)
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(member.displayName + if (isMe) " (You)" else "", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(Icons.Rounded.Star, contentDescription = null, tint = XpGold, modifier = Modifier.size(14.dp))
+                                            Text("${member.weeklyXp} XP", style = MaterialTheme.typography.labelSmall)
+                                        }
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = SaffronSecondary, modifier = Modifier.size(14.dp))
+                                            Text("${member.streakDays}d", style = MaterialTheme.typography.labelSmall)
+                                        }
+                                        Text("🎉 ${member.cheers}", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                                if (!isMe) {
+                                    IconButton(onClick = { onCheerMember(member) }) {
+                                        Icon(Icons.Rounded.Celebration, contentDescription = "Send cheer", tint = MaterialTheme.colorScheme.primary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun OfflinePacksScreen(
+    onBack: () -> Unit
+) {
+    var viewingPack by remember { mutableStateOf<OfflinePackMeta?>(null) }
+
+    BackHandler {
+        if (viewingPack != null) viewingPack = null else onBack()
+    }
+
+    val context = LocalContext.current
+    val tts = rememberTtsManager()
+    var refreshKey by remember { mutableIntStateOf(0) }
+
+    val openMeta = viewingPack
+    if (openMeta != null) {
+        val items: List<OfflinePackItem> = remember(openMeta.id) { OfflinePackManager.loadPackItems(context, openMeta.id) }
+        Column(modifier = Modifier.fillMaxSize()) {
+            TopAppBar(
+                title = { Text(openMeta.title, fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = { viewingPack = null }) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to packs")
+                    }
+                }
+            )
+            LazyColumn(
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(items) { item ->
+                    Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                        Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(item.word, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                GujaratiText(item.gujarati, fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
+                                Text(item.exampleEn, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            SpeakerIconButton(onClick = { tts.speak(item.word) })
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        TopAppBar(
+            title = {
+                Column {
+                    Text("Offline Study Packs", fontFamily = FredokaDisplay, fontWeight = FontWeight.Bold)
+                    GujaratiText("ઇન્ટરનેટ વગર અભ્યાસ માટે ડાઉનલોડ કરો", fontSize = 12.sp)
+                }
+            },
+            navigationIcon = {
+                IconButton(onClick = onBack, modifier = Modifier.testTag("offline_back_button")) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                }
+            }
+        )
+
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().widthIn(max = 680.dp),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(OfflinePackManager.availablePacks, key = { "${it.id}_$refreshKey" }) { pack ->
+                    val downloaded = OfflinePackManager.isDownloaded(context, pack.id)
+                    val sizeKb = OfflinePackManager.getPackSizeKb(context, pack.id)
+
+                    Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(pack.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    GujaratiText(pack.titleGu, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+                                }
+                                if (downloaded) {
+                                    Surface(shape = RoundedCornerShape(50), color = SuccessContainer) {
+                                        Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text("${sizeKb}KB", style = MaterialTheme.typography.labelSmall, color = SuccessGreen, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                            }
+                            Text(pack.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (downloaded) {
+                                    Button(onClick = { viewingPack = pack }, modifier = Modifier.weight(1f)) {
+                                        Text("Open Offline")
+                                    }
+                                    IconButton(onClick = {
+                                        OfflinePackManager.deletePack(context, pack.id)
+                                        refreshKey++
+                                    }) {
+                                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete pack", tint = MaterialTheme.colorScheme.error)
+                                    }
+                                } else {
+                                    Button(
+                                        onClick = {
+                                            OfflinePackManager.downloadPack(context, pack.id)
+                                            refreshKey++
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("Download (${pack.itemCount} items)")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

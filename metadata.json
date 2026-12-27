@@ -1,0 +1,6 @@
+{
+  "name": "English Yatra",
+  "description": "Gamified Gujarati-to-English learning platform with structured lessons, vocabulary builder, AI tutor, speaking practice, assessments, and progress tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,211 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private learner profile, preferences, and gamification progress for English Yatra.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Learner full display name." },
+        "email": { "type": "string", "description": "Learner email (private, owner/admin only)." },
+        "photoUrl": { "type": "string", "description": "Optional profile photo URL." },
+        "avatarEmoji": { "type": "string", "description": "Optional avatar emoji badge." },
+        "preferredLanguage": { "type": "string", "enum": ["gu", "en"], "description": "Preferred instructional language." },
+        "ageGroup": { "type": "string", "description": "Optional learner age group." },
+        "proficiencyLevel": { "type": "integer", "description": "Initial self-reported or placed proficiency 0..5." },
+        "learningGoal": { "type": "string", "description": "Primary English learning goal." },
+        "dailyTargetMinutes": { "type": "integer", "description": "Daily goal in minutes: 5, 10, 15, or 20." },
+        "onboardingCompleted": { "type": "boolean", "description": "Whether onboarding is complete." },
+        "placementTestCompleted": { "type": "boolean", "description": "Whether placement test is complete." },
+        "xp": { "type": "integer", "description": "Total XP earned." },
+        "currentLevel": { "type": "integer", "description": "Highest unlocked level 0..5." },
+        "streakDays": { "type": "integer", "description": "Current consecutive learning days." },
+        "longestStreak": { "type": "integer", "description": "All-time best streak." },
+        "streakFreezes": { "type": "integer", "description": "Available streak freeze items." },
+        "hearts": { "type": "integer", "description": "Remaining hearts 0..5." },
+        "lastActiveDate": { "type": "string", "description": "Last learning date key YYYY-MM-DD." },
+        "lessonsCompleted": { "type": "integer", "description": "Count of completed lessons." },
+        "wordsLearned": { "type": "integer", "description": "Count of reviewed vocabulary words." },
+        "dailyXpToday": { "type": "integer", "description": "XP earned today." },
+        "dailyXpDate": { "type": "string", "description": "Date key YYYY-MM-DD for dailyXpToday." },
+        "darkTheme": { "type": "boolean", "description": "Dark theme preference." },
+        "soundEffects": { "type": "boolean", "description": "Audio feedback preference." },
+        "gujaratiHints": { "type": "boolean", "description": "Show Gujarati pronunciation hints." },
+        "subscriptionTier": { "type": "string", "enum": ["free", "pro"], "description": "Plan tier." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId", "displayName", "email", "preferredLanguage", "proficiencyLevel",
+        "learningGoal", "dailyTargetMinutes", "onboardingCompleted", "placementTestCompleted",
+        "xp", "currentLevel", "streakDays", "longestStreak", "streakFreezes", "hearts",
+        "lessonsCompleted", "wordsLearned", "dailyXpToday", "dailyXpDate",
+        "darkTheme", "soundEffects", "gujaratiHints", "subscriptionTier", "createdAt", "updatedAt"
+      ]
+    },
+    "LessonProgress": {
+      "title": "LessonProgress",
+      "description": "Completion state and best score for a single lesson.",
+      "type": "object",
+      "properties": {
+        "lessonId": { "type": "string" },
+        "levelIndex": { "type": "integer" },
+        "score": { "type": "integer" },
+        "xpAwarded": { "type": "integer" },
+        "attempts": { "type": "integer" },
+        "perfect": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["lessonId", "levelIndex", "score", "xpAwarded", "attempts", "perfect", "completed", "completedAt", "updatedAt"]
+    },
+    "SavedWord": {
+      "title": "SavedWord",
+      "description": "Learner saved/reviewed vocabulary entry with spaced repetition state.",
+      "type": "object",
+      "properties": {
+        "wordId": { "type": "string" },
+        "word": { "type": "string" },
+        "gujarati": { "type": "string" },
+        "pronunciation": { "type": "string" },
+        "favourite": { "type": "boolean" },
+        "masteryLevel": { "type": "integer" },
+        "reviewCount": { "type": "integer" },
+        "nextReviewAtMs": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["wordId", "word", "gujarati", "pronunciation", "favourite", "masteryLevel", "reviewCount", "nextReviewAtMs", "updatedAt"]
+    },
+    "XpTransaction": {
+      "title": "XpTransaction",
+      "description": "Immutable XP transaction log for progress analytics.",
+      "type": "object",
+      "properties": {
+        "amount": { "type": "integer" },
+        "source": { "type": "string" },
+        "description": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["amount", "source", "description", "dateKey", "createdAt"]
+    },
+    "UnlockedAchievement": {
+      "title": "UnlockedAchievement",
+      "description": "Unlocked gamification achievement badge.",
+      "type": "object",
+      "properties": {
+        "achievementId": { "type": "string" },
+        "title": { "type": "string" },
+        "gujaratiTitle": { "type": "string" },
+        "xpBonus": { "type": "integer" },
+        "unlockedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["achievementId", "title", "gujaratiTitle", "xpBonus", "unlockedAt"]
+    },
+    "AssessmentRecord": {
+      "title": "AssessmentRecord",
+      "description": "Completed placement test or exam result.",
+      "type": "object",
+      "properties": {
+        "assessmentType": { "type": "string" },
+        "levelIndex": { "type": "integer" },
+        "score": { "type": "integer" },
+        "passed": { "type": "boolean" },
+        "correctCount": { "type": "integer" },
+        "totalCount": { "type": "integer" },
+        "weakAreas": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["assessmentType", "levelIndex", "score", "passed", "correctCount", "totalCount", "weakAreas", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public-safe leaderboard row without PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarEmoji": { "type": "string" },
+        "xp": { "type": "integer" },
+        "weeklyXp": { "type": "integer" },
+        "monthlyXp": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "currentLevel": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "avatarEmoji", "xp", "weeklyXp", "monthlyXp", "streakDays", "currentLevel", "updatedAt"]
+    },
+    "CurriculumOverride": {
+      "title": "CurriculumOverride",
+      "description": "Admin-managed custom lesson, vocabulary, or announcement item.",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["lesson", "vocab", "announcement"] },
+        "title": { "type": "string" },
+        "gujaratiTitle": { "type": "string" },
+        "levelIndex": { "type": "integer" },
+        "body": { "type": "string" },
+        "gujaratiBody": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kind", "title", "gujaratiTitle", "levelIndex", "body", "gujaratiBody", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ContentReport": {
+      "title": "ContentReport",
+      "description": "Learner-reported content issue for admin moderation.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "contentType": { "type": "string" },
+        "contentId": { "type": "string" },
+        "reason": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "contentType", "contentId", "reason", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and gamification state."
+    },
+    "/users/{userId}/lessonProgress/{lessonId}": {
+      "schema": { "$ref": "#/entities/LessonProgress" },
+      "description": "User completed lesson records."
+    },
+    "/users/{userId}/savedWords/{wordId}": {
+      "schema": { "$ref": "#/entities/SavedWord" },
+      "description": "User vocabulary favourites and spaced repetition state."
+    },
+    "/users/{userId}/xpTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/XpTransaction" },
+      "description": "Immutable XP transaction history."
+    },
+    "/users/{userId}/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/UnlockedAchievement" },
+      "description": "Unlocked achievements."
+    },
+    "/users/{userId}/assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/AssessmentRecord" },
+      "description": "Completed assessment and placement test results."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public-safe leaderboard entries without PII."
+    },
+    "/curriculumOverrides/{overrideId}": {
+      "schema": { "$ref": "#/entities/CurriculumOverride" },
+      "description": "Admin-managed curriculum additions."
+    },
+    "/contentReports/{reportId}": {
+      "schema": { "$ref": "#/entities/ContentReport" },
+      "description": "User-submitted content reports reviewed by admins."
+    }
+  }
+}
