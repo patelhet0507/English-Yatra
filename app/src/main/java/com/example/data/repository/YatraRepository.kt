@@ -7,6 +7,7 @@ import com.example.core.OperationType
 import com.example.core.handleFirestoreError
 import com.example.data.curriculum.ShopItemDef
 import com.example.data.curriculum.ShopItemKind
+import com.example.data.model.AdminNotificationCampaign
 import com.example.data.model.AppUpdateConfig
 import com.example.data.model.AssessmentRecord
 import com.example.data.model.ContentReport
@@ -168,6 +169,18 @@ class YatraRepository(private val db: FirebaseFirestore) {
         emitAll(
             query.snapshots()
                 .map { it.toObjects(ContentReport::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
+                .logFirestoreErrors(uid, OperationType.LIST, path)
+        )
+    }
+
+    fun observeAdminNotificationCampaigns(uid: String): Flow<List<AdminNotificationCampaign>> = flow {
+        val path = "adminNotificationCampaigns"
+        emitAll(
+            db.collection("adminNotificationCampaigns")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .limit(50)
+                .snapshots()
+                .map { it.toObjects(AdminNotificationCampaign::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
                 .logFirestoreErrors(uid, OperationType.LIST, path)
         )
     }
@@ -710,6 +723,56 @@ class YatraRepository(private val db: FirebaseFirestore) {
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun createAdminNotificationCampaign(
+        title: String,
+        message: String,
+        imageUrl: String?,
+        category: String,
+        targetAudience: String,
+        targetUserId: String?,
+        targetRoute: String,
+        status: String
+    ): Result<Unit> {
+        val path = "adminNotificationCampaigns"
+        return try {
+            val uid = requireUserId()
+            val ref = db.collection("adminNotificationCampaigns").document()
+            ref.set(
+                mapOf(
+                    "title" to title.trim().take(120),
+                    "message" to message.trim().take(600),
+                    "imageUrl" to imageUrl?.trim()?.take(500),
+                    "category" to category,
+                    "targetAudience" to targetAudience,
+                    "targetUserId" to targetUserId?.trim()?.take(128),
+                    "targetRoute" to targetRoute,
+                    "status" to status,
+                    "senderEmail" to "patelhet.0507@gmail.com",
+                    "sentCount" to 0L,
+                    "failedCount" to 0L,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ).filterValues { it != null }
+            ).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteAdminNotificationCampaign(campaignId: String): Result<Unit> {
+        val path = "adminNotificationCampaigns/$campaignId"
+        return try {
+            requireUserId()
+            db.collection("adminNotificationCampaigns").document(campaignId).delete().await()
+            Result.success(Unit)
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.DELETE, path)
             Result.failure(e)

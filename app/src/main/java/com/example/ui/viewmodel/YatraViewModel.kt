@@ -19,6 +19,7 @@ import com.example.data.curriculum.AssessmentsAndBadgesData
 import com.example.data.curriculum.CurriculumCatalog
 import com.example.data.curriculum.ShopItemDef
 import com.example.data.model.AchievementMetric
+import com.example.data.model.AdminNotificationCampaign
 import com.example.data.model.AppUpdateConfig
 import com.example.data.model.AssessmentRecord
 import com.example.data.model.ContentReport
@@ -42,6 +43,12 @@ import com.example.data.repository.YatraRepository
 import com.example.data.repository.parseLessons
 import com.example.data.repository.toCourseLevel
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.Firebase
+import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.thinkingConfig
+import com.google.firebase.ai.type.ThinkingLevel
+import com.google.firebase.ai.type.Schema
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
@@ -127,6 +134,9 @@ class YatraViewModel(
 
     val notificationHistoryState: StateFlow<DataUiState<List<NotificationHistoryEntry>>> =
         repository.observeNotificationHistory(uid).toSafeStateFlow("Failed to load notification history.")
+
+    val adminNotificationCampaignsState: StateFlow<DataUiState<List<AdminNotificationCampaign>>> =
+        repository.observeAdminNotificationCampaigns(uid).toSafeStateFlow("Failed to load campaigns.")
 
     private val _localNotifHistory = MutableStateFlow<List<LocalNotifHistoryItem>>(emptyList())
     val localNotifHistory: StateFlow<List<LocalNotifHistoryItem>> = _localNotifHistory.asStateFlow()
@@ -873,6 +883,83 @@ class YatraViewModel(
                 _toastMessage.value = "Update v$latestVersionName published live to all devices!"
             }.onFailure { err ->
                 _toastMessage.value = err.message ?: "Failed to publish update."
+            }
+        }
+    }
+
+    fun publishAdminNotificationCampaign(
+        title: String,
+        message: String,
+        imageUrl: String?,
+        category: String,
+        targetAudience: String,
+        targetUserId: String?,
+        targetRoute: String,
+        status: String
+    ) {
+        if (!isAdmin) {
+            _toastMessage.value = "Access denied: Admin Studio is only for patelhet.0507@gmail.com."
+            return
+        }
+        viewModelScope.launch {
+            repository.createAdminNotificationCampaign(
+                title = title,
+                message = message,
+                imageUrl = imageUrl,
+                category = category,
+                targetAudience = targetAudience,
+                targetUserId = targetUserId,
+                targetRoute = targetRoute,
+                status = status
+            ).onSuccess {
+                _toastMessage.value = if (status == "sent") "Push campaign published & sent live!" else "Campaign saved as scheduled/draft."
+            }.onFailure { err ->
+                _toastMessage.value = err.message ?: "Could not publish campaign."
+            }
+        }
+    }
+
+    fun deleteAdminNotificationCampaign(campaignId: String) {
+        if (!isAdmin) return
+        viewModelScope.launch {
+            repository.deleteAdminNotificationCampaign(campaignId)
+                .onSuccess { _toastMessage.value = "Campaign removed." }
+                .onFailure { _toastMessage.value = it.message ?: "Could not delete campaign." }
+        }
+    }
+
+    fun generateAdminNotificationAi(
+        topicOrGoal: String,
+        tone: String,
+        category: String,
+        onResult: (String, String) -> Unit
+    ) {
+        if (!isAdmin) return
+        viewModelScope.launch {
+            _toastMessage.value = "AI Assistant generating notification..."
+            try {
+                val model = com.google.firebase.Firebase.ai.generativeModel(
+                    modelName = "gemini-3.5-flash-lite",
+                    generationConfig = com.google.firebase.ai.type.generationConfig {
+                        responseMimeType = "application/json"
+                        responseSchema = com.google.firebase.ai.type.Schema.obj(
+                            properties = mapOf(
+                                "title" to com.google.firebase.ai.type.Schema.string(description = "Catchy push notification title under 50 chars."),
+                                "message" to com.google.firebase.ai.type.Schema.string(description = "Engaging notification message under 150 chars.")
+                            )
+                        )
+                        thinkingConfig = com.google.firebase.ai.type.thinkingConfig { thinkingLevel = com.google.firebase.ai.type.ThinkingLevel.MINIMAL }
+                    }
+                )
+                val prompt = "Write an Android push notification for English Yatra about: '$topicOrGoal'. Tone: $tone. Category: $category. Keep title under 50 chars and message under 150 chars."
+                val res = model.generateContent(prompt)
+                val json = org.json.JSONObject(res.text.orEmpty())
+                val t = json.optString("title", "English Yatra Update").trim()
+                val m = json.optString("message", topicOrGoal).trim()
+                onResult(t, m)
+                _toastMessage.value = "AI notification generated successfully!"
+            } catch (e: Exception) {
+                _toastMessage.value = e.localizedMessage ?: "AI generation failed."
             }
         }
     }

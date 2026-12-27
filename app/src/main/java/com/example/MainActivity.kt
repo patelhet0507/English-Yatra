@@ -298,6 +298,8 @@ private fun AuthenticatedYatraApp(
     val aiNotifQueue by yatraViewModel.aiNotifQueue.collectAsStateWithLifecycle()
     val isRefreshingAiQueue by yatraViewModel.isRefreshingAiQueue.collectAsStateWithLifecycle()
     val aiQueueNotice by yatraViewModel.aiQueueNotice.collectAsStateWithLifecycle()
+    val adminCampaignsState by yatraViewModel.adminNotificationCampaignsState.collectAsStateWithLifecycle()
+    val adminCampaigns = (adminCampaignsState as? DataUiState.Success)?.data ?: emptyList()
 
     val changelogReleases = remember(context) { ChangelogManager.loadReleases(context) }
     val latestChangelogVersion = remember(changelogReleases) {
@@ -836,9 +838,17 @@ private fun AuthenticatedYatraApp(
                                             overrides = overrides,
                                             reports = reports,
                                             leaderboard = leaderboard,
+                                            campaigns = adminCampaigns,
                                             updateConfig = appUpdateConfig,
                                             onPublishAppUpdate = { code, name, title, titleGu, notesEn, notesGu, url, force, rev ->
                                                 yatraViewModel.publishAppUpdate(code, name, title, titleGu, notesEn, notesGu, url, force, rev)
+                                            },
+                                            onPublishCampaign = { title, message, imageUrl, category, targetAudience, targetUserId, targetRoute, status ->
+                                                yatraViewModel.publishAdminNotificationCampaign(title, message, imageUrl, category, targetAudience, targetUserId, targetRoute, status)
+                                            },
+                                            onDeleteCampaign = { id -> yatraViewModel.deleteAdminNotificationCampaign(id) },
+                                            onGenerateAiCampaign = { topic, tone, category, cb ->
+                                                yatraViewModel.generateAdminNotificationAi(topic, tone, category, cb)
                                             },
                                             onPublishOverride = { kind, title, titleGu, lvl, body, bodyGu ->
                                                 yatraViewModel.addOverride(kind, title, titleGu, lvl, body, bodyGu)

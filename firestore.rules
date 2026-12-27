@@ -531,5 +531,20 @@ service cloud.firestore {
         ]);
       allow delete: if configId == 'latest' && isAdmin();
     }
+
+    // Admin-managed push notification campaigns (signed-in read, admin write)
+    match /adminNotificationCampaigns/{campaignId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isAdmin() &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 120 &&
+        incoming().message is string && incoming().message.size() >= 1 && incoming().message.size() <= 600 &&
+        incoming().category in ['daily_reminder', 'vocab_grammar', 'speaking_listening', 'streak_milestone', 'weekly_summary', 'lesson_suggestion', 'release', 'announcement', 'feature'] &&
+        incoming().targetAudience in ['all', 'level_0', 'level_1', 'level_2', 'level_3', 'level_4', 'active_7d', 'inactive_30d', 'custom'] &&
+        incoming().status in ['sent', 'scheduled', 'pending', 'failed', 'draft'] &&
+        incoming().senderEmail == 'patelhet.0507@gmail.com' &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt);
+      allow delete: if isAdmin();
+    }
   }
 }

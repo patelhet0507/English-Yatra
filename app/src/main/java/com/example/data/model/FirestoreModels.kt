@@ -260,5 +260,25 @@ data class NotificationHistoryEntry(
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
+@Keep
+@IgnoreExtraProperties
+data class AdminNotificationCampaign(
+    @DocumentId val id: String = "",
+    val title: String = "",
+    val message: String = "",
+    val imageUrl: String? = null,
+    val category: String = "announcement",
+    val targetAudience: String = "all",
+    val targetUserId: String? = null,
+    val targetRoute: String = "changelog",
+    val status: String = "sent",
+    val senderEmail: String = "",
+    val sentCount: Long = 0L,
+    val failedCount: Long = 0L,
+    @ServerTimestamp val scheduledFor: Timestamp? = null,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
 
 

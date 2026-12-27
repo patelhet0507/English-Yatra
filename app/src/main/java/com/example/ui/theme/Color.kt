@@ -45,35 +45,35 @@ val OutlineLight = Color(0xFFE4DCCF)         // Whisper-soft linen border
 val OnSurfaceLight = Color(0xFF222522)       // Warm charcoal primary text
 val OnSurfaceVariantLight = Color(0xFF676B64) // Muted stone secondary text
 
-// Dark Neutrals — Warm Espresso-Forest Charcoal (never harsh pure black)
-val MidnightBackground = Color(0xFF131614)
-val MidnightMuted = Color(0xFF181C19)
-val MidnightSurface = Color(0xFF1D221E)
-val MidnightElevated = Color(0xFF232924)
-val MidnightSurfaceVariant = Color(0xFF282F2A)
-val OutlineDark = Color(0xFF313933)
-val OnSurfaceDark = Color(0xFFEDE8DF)
-val OnSurfaceVariantDark = Color(0xFFA3ABA2)
+// Sophisticated Dark Neutrals (Linear / Apple / Headspace Editorial Art Direction)
+val MidnightBackground = Color(0xFF141713)    // Deep charcoal & warm near-black
+val MidnightMuted = Color(0xFF1B201B)         // Layered graphite secondary background
+val MidnightSurface = Color(0xFF1B201B)
+val MidnightElevated = Color(0xFF242B24)      // Elevated surfaces
+val MidnightSurfaceVariant = Color(0xFF2C352C)
+val OutlineDark = Color(0xFF343C34)           // Refined dividers
+val OnSurfaceDark = Color(0xFFF0F0E8)         // Warm off-white primary text
+val OnSurfaceVariantDark = Color(0xFFADB5A8)  // Muted sage-stone secondary text
 
-val TealDarkPrimary = Color(0xFF8FB8A4)
-val TealDarkContainer = Color(0xFF1F332B)
-val OnTealDarkContainer = Color(0xFFD8EBE1)
+val TealDarkPrimary = Color(0xFFA4C49A)       // Muted sage / refined emerald primary accent
+val TealDarkContainer = Color(0xFF1E3028)
+val OnTealDarkContainer = Color(0xFFD4E8CE)
 
-val SaffronDarkSecondary = Color(0xFFDF8F6E)
-val SaffronDarkContainer = Color(0xFF3B241B)
-val OnSaffronDarkContainer = Color(0xFFF7DBCF)
+val SaffronDarkSecondary = Color(0xFFD5B77A)  // Soft champagne / warm amber for achievements
+val SaffronDarkContainer = Color(0xFF383120)
+val OnSaffronDarkContainer = Color(0xFFF2EAD2)
 
-val IndigoDarkTertiary = Color(0xFF8AB5BE)
+val IndigoDarkTertiary = Color(0xFF90B5BE)
 val IndigoDarkContainer = Color(0xFF1E3034)
 val OnIndigoDarkContainer = Color(0xFFD4E7EB)
 
 // Semantic Dark & Supporting Accents
-val SoftSageMist = Color(0xFF8DA598)
-val SoftLavender = Color(0xFF7B738C)         // Restrained gentle lavender accent
-val SoftClay = Color(0xFFB5725C)
-val WarningAmber = Color(0xFFB07D3A)
+val SoftSageMist = Color(0xFFA4C49A)
+val SoftLavender = Color(0xFF8C829E)         // Muted lavender for secondary accents
+val SoftClay = Color(0xFFC7826D)
+val WarningAmber = Color(0xFFD5B77A)
 val WarningContainerLight = Color(0xFFF5EBDC)
-val WarningContainerDark = Color(0xFF352816)
+val WarningContainerDark = Color(0xFF383120)
 val SuccessContainerDark = Color(0xFF1B3126)
-val SuccessGreenDark = Color(0xFF7FB898)
-val HeartCoralDark = Color(0xFFDE7E81)
+val SuccessGreenDark = Color(0xFF86BA9A)
+val HeartCoralDark = Color(0xFFD48285)
