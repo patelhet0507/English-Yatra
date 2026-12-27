@@ -262,7 +262,7 @@ fun RoleplayStudioScreen(
                         ),
                         color = if (msg.isUser) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                         border = if (msg.isUser) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)),
-                        shadowElevation = 1.dp,
+                        shadowElevation = 0.dp,
                         modifier = Modifier.widthIn(max = 310.dp)
                     ) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

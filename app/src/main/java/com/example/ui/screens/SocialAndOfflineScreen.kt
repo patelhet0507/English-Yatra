@@ -365,7 +365,7 @@ fun StudyCirclesScreen(
                         YatraCard(
                             shape = RoundedCornerShape(18.dp),
                             contentPadding = PaddingValues(12.dp),
-                            shadowElevation = 1.dp,
+                            shadowElevation = 0.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -460,7 +460,7 @@ fun OfflinePacksScreen(
                             YatraCard(
                                 shape = RoundedCornerShape(18.dp),
                                 contentPadding = PaddingValues(14.dp),
-                                shadowElevation = 1.dp,
+                                shadowElevation = 0.dp,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {

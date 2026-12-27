@@ -1,23 +1,17 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,10 +25,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Campaign
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Star
@@ -54,11 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -75,13 +65,16 @@ import com.example.ui.components.GujaratiText
 import com.example.ui.components.YatraAccentButton
 import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraPrimaryButton
-import com.example.ui.components.rememberPrefersReducedMotion
 import com.example.ui.components.tactilePressScale
-import com.example.ui.theme.FredokaDisplay
+import com.example.ui.theme.EditorialSerif
 import com.example.ui.theme.SaffronSecondary
 import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.TealPrimaryDark
 import com.example.ui.theme.XpGold
+import com.example.ui.theme.YatraColors
 import com.example.ui.theme.YatraLayout
+import com.example.ui.theme.YatraRadius
+import com.example.ui.theme.YatraStroke
 
 @Composable
 fun LearningPathScreen(
@@ -120,323 +113,365 @@ fun LearningPathScreen(
         overrides.filter { it.active && it.levelIndex.toInt() == levelInfo.index }
     }
 
-    val lineColor = MaterialTheme.colorScheme.outline
-    val reducedMotion = rememberPrefersReducedMotion()
-    val pulseTransition = rememberInfiniteTransition(label = "next_node_pulse")
-    val nextHaloScale by pulseTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = if (reducedMotion) 1f else 1.12f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1100, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "next_node_scale"
-    )
-
     YatraAtmosphericBackground {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = YatraLayout.maxContentWidth),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-            item {
-                Column {
-                    Text(
-                        "Learning Path",
-                        fontFamily = FredokaDisplay,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    GujaratiText(
-                        "યાત્રા નકશો — લેવલ 0 થી $maxLevelIndex+ સુધી આગળ વધો",
-                        fontSize = 13.sp
-                    )
-                }
-            }
-
-            // Sleek Level Selector Pills
-            item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    itemsIndexed(levels, key = { _, lvl -> lvl.index }) { _, lvl ->
-                        val selected = levelInfo.index == lvl.index
-                        FilterChip(
-                            selected = selected,
-                            onClick = { selectedLevel = lvl.index },
-                            shape = RoundedCornerShape(50),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = Color(lvl.colorHex),
-                                selectedLabelColor = Color.White
-                            ),
-                            label = {
-                                Text(
-                                    "${lvl.code} • ${lvl.titleGu}",
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        )
-                    }
-                    if (maxLevelIndex < 100) {
-                        item(key = "generate_next_level_chip") {
-                            FilterChip(
-                                selected = false,
-                                onClick = { if (!isGeneratingLevel) onGenerateNextLevel() },
-                                enabled = !isGeneratingLevel,
-                                shape = RoundedCornerShape(50),
-                                leadingIcon = {
-                                    if (isGeneratingLevel) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(16.dp),
-                                            strokeWidth = 2.dp
-                                        )
-                                    } else {
-                                        Icon(
-                                            Icons.Rounded.AutoAwesome,
-                                            contentDescription = "Generate next level",
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                },
-                                label = {
-                                    Text(
-                                        if (isGeneratingLevel) "Creating..." else "+ Level ${maxLevelIndex + 1}",
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                },
-                                modifier = Modifier.testTag("generate_next_level_chip")
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Gradient Level Hero Banner with Completion Bar
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(
-                            Brush.linearGradient(
-                                listOf(levelColor, levelColor.copy(alpha = 0.78f))
-                            )
-                        )
-                ) {
-                    Canvas(modifier = Modifier.matchParentSize()) {
-                        drawCircle(
-                            color = Color.White.copy(alpha = 0.12f),
-                            radius = size.height * 0.72f,
-                            center = Offset(size.width * 0.94f, size.height * 0.12f)
-                        )
-                    }
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = Color.White.copy(alpha = 0.22f)
-                            ) {
-                                Text(
-                                    text = "LEVEL ${levelInfo.index}  •  ${levelInfo.code}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = Color.White.copy(alpha = 0.24f)
-                            ) {
-                                Text(
-                                    text = "$completedCount / ${lessons.size} done",
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(10.dp))
+                // Editorial Masthead
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = levelInfo.title,
-                            fontFamily = FredokaDisplay,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            text = "SYLLABUS",
+                            style = MaterialTheme.typography.labelSmall,
+                            letterSpacing = 1.4.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Learning Path",
+                            fontFamily = EditorialSerif,
+                            fontSize = 30.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                         GujaratiText(
-                            levelInfo.subtitleGu,
-                            color = Color.White.copy(alpha = 0.92f),
+                            "યાત્રા નકશો — લેવલ 0 થી $maxLevelIndex+ સુધી",
                             fontSize = 13.sp
                         )
-                        Spacer(Modifier.height(12.dp))
-                        AnimatedProgressBar(
-                            progress = completionRatio,
-                            color = Color.White,
-                            trackColor = Color.White.copy(alpha = 0.28f),
-                            modifier = Modifier.fillMaxWidth(),
-                            height = 8.dp
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "Gujarati Support: ${levelInfo.gujaratiSupportPercent}%",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.88f)
-                        )
                     }
                 }
-            }
 
-            // Admin announcements
-            if (activeOverrides.isNotEmpty()) {
+                // Level Selector Tabs
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        activeOverrides.forEach { ov ->
-                            Surface(
-                                shape = RoundedCornerShape(18.dp),
-                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Rounded.Campaign, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                                    Spacer(Modifier.width(10.dp))
-                                    Column {
-                                        Text("${ov.title} (${ov.gujaratiTitle})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                        GujaratiText(ov.gujaratiBody, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                                    }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        itemsIndexed(levels, key = { _, lvl -> lvl.index }) { _, lvl ->
+                            val selected = levelInfo.index == lvl.index
+                            FilterChip(
+                                selected = selected,
+                                onClick = { selectedLevel = lvl.index },
+                                shape = RoundedCornerShape(YatraRadius.chip),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = selected,
+                                    borderColor = YatraColors.hairlineBorder,
+                                    selectedBorderColor = TealPrimaryDark
+                                ),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = TealPrimaryDark,
+                                    selectedLabelColor = Color.White,
+                                    containerColor = MaterialTheme.colorScheme.surface
+                                ),
+                                label = {
+                                    Text(
+                                        "${lvl.code} · ${lvl.titleGu}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                    )
                                 }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Crisp Connected Lesson Roadmap
-            itemsIndexed(lessons, key = { _, l -> l.id }) { idx, lesson ->
-                val prog = progressMap[lesson.id]
-                val isCompleted = prog?.completed == true
-                val prevDone = idx == 0 || progressMap[lessons[idx - 1].id]?.completed == true
-                val isUnlocked = isCompleted || prevDone || idx == 0
-                val isCurrentNext = isUnlocked && !isCompleted
-
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    if (idx < lessons.lastIndex) {
-                        Canvas(
-                            modifier = Modifier
-                                .width(60.dp)
-                                .height(104.dp)
-                                .padding(start = 24.dp)
-                        ) {
-                            drawLine(
-                                color = if (isCompleted) SuccessGreen else lineColor,
-                                start = Offset(18.dp.toPx(), 42.dp.toPx()),
-                                end = Offset(18.dp.toPx(), 108.dp.toPx()),
-                                strokeWidth = 3.5.dp.toPx(),
-                                pathEffect = if (isCompleted) null else PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
                             )
                         }
-                    }
-
-                    val nodeInteraction = remember { MutableInteractionSource() }
-                    Surface(
-                        onClick = { onStartLesson(lesson) },
-                        enabled = isUnlocked,
-                        interactionSource = nodeInteraction,
-                        shape = RoundedCornerShape(22.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        shadowElevation = if (isCurrentNext) 4.dp else 1.dp,
-                        border = BorderStroke(
-                            width = if (isCurrentNext) 2.dp else 1.dp,
-                            color = when {
-                                isCurrentNext -> levelColor
-                                isCompleted -> SuccessGreen.copy(alpha = 0.55f)
-                                else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
+                        if (maxLevelIndex < 100) {
+                            item(key = "generate_next_level_chip") {
+                                FilterChip(
+                                    selected = false,
+                                    onClick = { if (!isGeneratingLevel) onGenerateNextLevel() },
+                                    enabled = !isGeneratingLevel,
+                                    shape = RoundedCornerShape(YatraRadius.chip),
+                                    border = FilterChipDefaults.filterChipBorder(
+                                        enabled = !isGeneratingLevel,
+                                        selected = false,
+                                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                                    ),
+                                    leadingIcon = {
+                                        if (isGeneratingLevel) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(15.dp),
+                                                strokeWidth = 2.dp
+                                            )
+                                        } else {
+                                            Icon(
+                                                Icons.Outlined.AutoAwesome,
+                                                contentDescription = "Generate next level",
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    },
+                                    label = {
+                                        Text(
+                                            if (isGeneratingLevel) "Creating..." else "+ Level ${maxLevelIndex + 1}",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    },
+                                    modifier = Modifier.testTag("generate_next_level_chip")
+                                )
                             }
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .tactilePressScale(nodeInteraction, pressedScale = 0.975f, enabled = isUnlocked)
+                        }
+                    }
+                }
+
+                // Flat Editorial Level Header Sheet (Zero Blobs, Zero Gradients)
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(YatraRadius.card),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                        shadowElevation = 0.dp,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Min)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(54.dp)
-                                    .graphicsLayer {
-                                        if (isCurrentNext && !reducedMotion) {
-                                            scaleX = nextHaloScale
-                                            scaleY = nextHaloScale
-                                        }
-                                    }
-                                    .clip(CircleShape)
-                                    .background(
-                                        when {
-                                            isCompleted -> SuccessGreen
-                                            isUnlocked -> levelColor
-                                            else -> MaterialTheme.colorScheme.surfaceVariant
-                                        }
-                                    )
-                                    .border(
-                                        width = if (isCurrentNext) 4.dp else 0.dp,
-                                        color = if (isCurrentNext) levelColor.copy(alpha = 0.28f) else Color.Transparent,
-                                        shape = CircleShape
-                                    ),
-                                contentAlignment = Alignment.Center
+                                    .width(4.dp)
+                                    .fillMaxHeight()
+                                    .background(levelColor)
+                            )
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(
-                                    imageVector = when {
-                                        isCompleted -> Icons.Rounded.Check
-                                        isUnlocked -> Icons.Rounded.PlayArrow
-                                        else -> Icons.Rounded.Lock
-                                    },
-                                    contentDescription = lesson.title,
-                                    tint = if (isUnlocked || isCompleted) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
-                            Spacer(Modifier.width(14.dp))
-                            Column(modifier = Modifier.weight(1f)) {
                                 Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        lesson.chapterTitleGu,
+                                        text = "LEVEL ${levelInfo.index}  ·  ${levelInfo.code}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = levelColor,
-                                        fontWeight = FontWeight.Bold
+                                        letterSpacing = 1.0.sp,
+                                        fontWeight = FontWeight.SemiBold
                                     )
-                                    if (isCurrentNext) {
-                                        Surface(
-                                            shape = RoundedCornerShape(50),
-                                            color = levelColor.copy(alpha = 0.14f)
-                                        ) {
+                                    Text(
+                                        text = "$completedCount / ${lessons.size} done",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                                Text(
+                                    text = levelInfo.title,
+                                    fontFamily = EditorialSerif,
+                                    fontSize = 23.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                GujaratiText(levelInfo.subtitleGu, fontSize = 13.sp)
+                                Spacer(Modifier.height(6.dp))
+                                AnimatedProgressBar(
+                                    progress = completionRatio,
+                                    color = levelColor,
+                                    trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    height = 4.dp
+                                )
+                                Text(
+                                    text = "Gujarati scaffolding: ${levelInfo.gujaratiSupportPercent}%",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Admin Announcements
+                if (activeOverrides.isNotEmpty()) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            activeOverrides.forEach { ov ->
+                                Surface(
+                                    shape = RoundedCornerShape(YatraRadius.card),
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    border = BorderStroke(YatraStroke.hairline, SaffronSecondary.copy(alpha = 0.35f)),
+                                    shadowElevation = 0.dp,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(14.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.Campaign,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Spacer(Modifier.width(12.dp))
+                                        Column {
                                             Text(
-                                                "NEXT",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = levelColor,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 9.sp,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                "${ov.title} (${ov.gujaratiTitle})",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            GujaratiText(
+                                                ov.gujaratiBody,
+                                                fontSize = 12.sp,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer
                                             )
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+
+                // Quiet Waypoint Timeline Rows
+                itemsIndexed(lessons, key = { _, l -> l.id }) { idx, lesson ->
+                    val prog = progressMap[lesson.id]
+                    val isCompleted = prog?.completed == true
+                    val prevDone = idx == 0 || progressMap[lessons[idx - 1].id]?.completed == true
+                    val isUnlocked = isCompleted || prevDone || idx == 0
+                    val isCurrentNext = isUnlocked && !isCompleted
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        // Waypoint Axis Column
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .width(34.dp)
+                                .fillMaxHeight()
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(1.5.dp)
+                                    .height(14.dp)
+                                    .background(
+                                        when {
+                                            idx == 0 -> Color.Transparent
+                                            prevDone -> SuccessGreen.copy(alpha = 0.55f)
+                                            else -> YatraColors.hairlineBorder
+                                        }
+                                    )
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        when {
+                                            isCompleted -> SuccessGreen
+                                            isCurrentNext -> TealPrimaryDark
+                                            else -> MaterialTheme.colorScheme.surface
+                                        }
+                                    )
+                                    .border(
+                                        width = if (isCompleted || isCurrentNext) 0.dp else 1.dp,
+                                        color = YatraColors.hairlineBorder,
+                                        shape = CircleShape
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                when {
+                                    isCompleted -> Icon(
+                                        Icons.Rounded.Check,
+                                        contentDescription = "Completed",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    isCurrentNext -> Icon(
+                                        Icons.Rounded.PlayArrow,
+                                        contentDescription = "Current lesson",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    else -> Icon(
+                                        Icons.Rounded.Lock,
+                                        contentDescription = "Locked",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .width(1.5.dp)
+                                    .weight(1f)
+                                    .background(
+                                        when {
+                                            idx == lessons.lastIndex -> Color.Transparent
+                                            isCompleted -> SuccessGreen.copy(alpha = 0.55f)
+                                            else -> YatraColors.hairlineBorder
+                                        }
+                                    )
+                            )
+                        }
+
+                        // Lesson Specimen Row
+                        val nodeInteraction = remember { MutableInteractionSource() }
+                        Surface(
+                            onClick = { onStartLesson(lesson) },
+                            enabled = isUnlocked,
+                            interactionSource = nodeInteraction,
+                            shape = RoundedCornerShape(YatraRadius.card),
+                            color = MaterialTheme.colorScheme.surface,
+                            shadowElevation = 0.dp,
+                            border = BorderStroke(
+                                width = if (isCurrentNext) YatraStroke.emphasis else YatraStroke.hairline,
+                                color = when {
+                                    isCurrentNext -> TealPrimaryDark
+                                    isCompleted -> SuccessGreen.copy(alpha = 0.45f)
+                                    else -> YatraColors.hairlineBorder
+                                }
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .tactilePressScale(nodeInteraction, pressedScale = 0.985f, enabled = isUnlocked)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        lesson.chapterTitleGu,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isCurrentNext) TealPrimaryDark else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    if (isCurrentNext) {
+                                        Text(
+                                            "UP NEXT",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = SaffronSecondary,
+                                            fontWeight = FontWeight.SemiBold,
+                                            letterSpacing = 0.8.sp,
+                                            fontSize = 10.sp
+                                        )
+                                    } else {
+                                        Text(
+                                            "${idx + 1}".padStart(2, '0'),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
                                 Text(
                                     lesson.title,
-                                    fontFamily = FredokaDisplay,
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = EditorialSerif,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = if (isUnlocked || isCompleted) MaterialTheme.colorScheme.onSurface
                                     else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -444,18 +479,23 @@ fun LearningPathScreen(
                                 Spacer(Modifier.height(4.dp))
                                 if (isCompleted) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Rounded.Star, contentDescription = null, tint = XpGold, modifier = Modifier.size(16.dp))
+                                        Icon(
+                                            Icons.Rounded.Star,
+                                            contentDescription = null,
+                                            tint = XpGold,
+                                            modifier = Modifier.size(15.dp)
+                                        )
                                         Spacer(Modifier.width(4.dp))
                                         Text(
-                                            "${prog.score}%  •  Completed",
+                                            "${prog.score}% · Completed",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = SuccessGreen,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.SemiBold
                                         )
                                     }
                                 } else {
                                     Text(
-                                        "+${lesson.xpReward} XP  •  ${lesson.questions.size} exercises",
+                                        "+${lesson.xpReward} XP · ${lesson.questions.size} exercises",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -464,115 +504,109 @@ fun LearningPathScreen(
                         }
                     }
                 }
-            }
 
-            // Bold Level Final Exam Card
-            item {
-                Spacer(Modifier.height(8.dp))
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    border = BorderStroke(1.5.dp, SaffronSecondary.copy(alpha = 0.45f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Surface(shape = CircleShape, color = SaffronSecondary, modifier = Modifier.size(48.dp)) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
-                            }
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            "Level $selectedLevel Final Exam",
-                            fontFamily = FredokaDisplay,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                        GujaratiText(
-                            "70% ગુણ મેળવીને આગળનું લેવલ અનલોક કરો!",
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            textAlign = TextAlign.Center,
-                            fontSize = 13.sp
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        YatraAccentButton(
-                            text = "Take Level Assessment",
-                            onClick = { onOpenAssessment(levelInfo.index) },
-                            height = YatraLayout.buttonHeightCompact
-                        )
-                    }
-                }
-            }
-
-            // Infinite Advancing AI Level Generator Card
-            if (maxLevelIndex < 100) {
+                // Level Final Exam Sheet
                 item {
-                    val nextLvl = maxLevelIndex + 1
+                    Spacer(Modifier.height(6.dp))
                     Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.58f),
-                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                        shape = RoundedCornerShape(YatraRadius.card),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        border = BorderStroke(YatraStroke.hairline, SaffronSecondary.copy(alpha = 0.4f)),
+                        shadowElevation = 0.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.padding(20.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    if (isGeneratingLevel) {
-                                        CircularProgressIndicator(
-                                            color = Color.White,
-                                            strokeWidth = 2.5.dp,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                    } else {
-                                        Icon(
-                                            Icons.Rounded.AutoAwesome,
-                                            contentDescription = "Create advancing level",
-                                            tint = Color.White,
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                    }
-                                }
-                            }
-                            Spacer(Modifier.height(10.dp))
+                            Icon(
+                                Icons.Outlined.EmojiEvents,
+                                contentDescription = null,
+                                tint = SaffronSecondary,
+                                modifier = Modifier.size(28.dp)
+                            )
                             Text(
-                                text = "Unlock Level $nextLvl",
-                                fontFamily = FredokaDisplay,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                "Level $selectedLevel Final Exam",
+                                fontFamily = EditorialSerif,
+                                fontSize = 21.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
                             GujaratiText(
-                                text = "તમારી પ્રગતિ મુજબ નવું અને વધુ અદ્યતન લેવલ આપમેળે બની જશે",
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.86f),
+                                "70% ગુણ મેળવીને આગળનું લેવલ અનલોક કરો",
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 textAlign = TextAlign.Center,
                                 fontSize = 13.sp
                             )
-                            Spacer(Modifier.height(12.dp))
-                            YatraPrimaryButton(
-                                text = "Create Level $nextLvl",
-                                loading = isGeneratingLevel,
-                                loadingText = "Creating Level $nextLvl...",
-                                onClick = onGenerateNextLevel,
-                                height = YatraLayout.buttonHeightCompact,
-                                modifier = Modifier.testTag("create_next_level_button")
+                            Spacer(Modifier.height(4.dp))
+                            YatraAccentButton(
+                                text = "Take Level Assessment",
+                                onClick = { onOpenAssessment(levelInfo.index) },
+                                height = YatraLayout.buttonHeightCompact
                             )
                         }
                     }
-                    Spacer(Modifier.height(16.dp))
+                }
+
+                // Generate Next Level Sheet
+                if (maxLevelIndex < 100) {
+                    item {
+                        val nextLvl = maxLevelIndex + 1
+                        Surface(
+                            shape = RoundedCornerShape(YatraRadius.card),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                            shadowElevation = 0.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(20.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                if (isGeneratingLevel) {
+                                    CircularProgressIndicator(
+                                        color = MaterialTheme.colorScheme.primary,
+                                        strokeWidth = 2.dp,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                } else {
+                                    Icon(
+                                        Icons.Outlined.AutoAwesome,
+                                        contentDescription = "Create advancing level",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
+                                Text(
+                                    text = "Unlock Level $nextLvl",
+                                    fontFamily = EditorialSerif,
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                GujaratiText(
+                                    text = "તમારી પ્રગતિ મુજબ નવું અને વધુ અદ્યતન લેવલ આપમેળે બનશે",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    fontSize = 13.sp
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                YatraPrimaryButton(
+                                    text = "Create Level $nextLvl",
+                                    loading = isGeneratingLevel,
+                                    loadingText = "Creating Level $nextLvl...",
+                                    onClick = onGenerateNextLevel,
+                                    height = YatraLayout.buttonHeightCompact,
+                                    modifier = Modifier.testTag("create_next_level_button")
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(16.dp))
+                    }
                 }
             }
-        }
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.example
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -9,7 +10,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.EmojiEvents
@@ -82,6 +81,7 @@ import com.example.core.AppUpdateManager
 import com.example.core.GitHubReleaseUpdater
 import com.example.core.ReminderManager
 import com.example.core.configureAppCheck
+import com.example.core.handleAppCheckNewIntent
 import com.example.core.isCurrentUserAdmin
 import com.example.core.signOut
 import com.example.data.curriculum.CurriculumCatalog
@@ -191,6 +191,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleAppCheckNewIntent(this, intent)
     }
 }
 
@@ -708,40 +714,34 @@ private fun AuthenticatedYatraApp(
                                         ) {
                                             MAIN_TABS.forEach { tab ->
                                                 val selected = activeTab == tab.id
-                                                val iconScale by animateFloatAsState(
-                                                    targetValue = if (selected && !reducedMotion) 1.12f else 1f,
-                                                    animationSpec = YatraMotion.SnappySpring,
-                                                    label = "rail_icon_scale"
-                                                )
                                                 NavigationRailItem(
                                                     selected = selected,
                                                     onClick = { activeTab = tab.id },
                                                     icon = {
                                                         Icon(
                                                             imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                            contentDescription = tab.label,
-                                                            modifier = Modifier.graphicsLayer {
-                                                                scaleX = iconScale
-                                                                scaleY = iconScale
-                                                            }
+                                                            contentDescription = tab.label
                                                         )
                                                     },
                                                     label = {
                                                         Text(
                                                             tab.label,
-                                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                            style = MaterialTheme.typography.labelSmall
                                                         )
                                                     },
                                                     colors = NavigationRailItemDefaults.colors(
                                                         selectedIconColor = MaterialTheme.colorScheme.primary,
                                                         selectedTextColor = MaterialTheme.colorScheme.primary,
-                                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
                                                     ),
                                                     modifier = Modifier.testTag("nav_tab_${tab.id}")
                                                 )
                                             }
                                         }
-                                        VerticalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
+                                        VerticalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f))
                                         Box(modifier = Modifier.weight(1f).fillMaxSize()) {
                                             tabContent()
                                         }
@@ -751,41 +751,35 @@ private fun AuthenticatedYatraApp(
                                         contentWindowInsets = WindowInsets(0),
                                         bottomBar = {
                                             Column {
-                                                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
+                                                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f))
                                                 NavigationBar(
-                                                    containerColor = MaterialTheme.colorScheme.surface,
+                                                    containerColor = MaterialTheme.colorScheme.background,
                                                     tonalElevation = 0.dp
                                                 ) {
                                                     MAIN_TABS.forEach { tab ->
                                                         val selected = activeTab == tab.id
-                                                        val iconScale by animateFloatAsState(
-                                                            targetValue = if (selected && !reducedMotion) 1.12f else 1f,
-                                                            animationSpec = YatraMotion.SnappySpring,
-                                                            label = "nav_icon_scale"
-                                                        )
                                                         NavigationBarItem(
                                                             selected = selected,
                                                             onClick = { activeTab = tab.id },
                                                             icon = {
                                                                 Icon(
                                                                     imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                                    contentDescription = tab.label,
-                                                                    modifier = Modifier.graphicsLayer {
-                                                                        scaleX = iconScale
-                                                                        scaleY = iconScale
-                                                                    }
+                                                                    contentDescription = tab.label
                                                                 )
                                                             },
                                                             label = {
                                                                 Text(
                                                                     tab.label,
-                                                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                                    style = MaterialTheme.typography.labelSmall
                                                                 )
                                                             },
                                                             colors = NavigationBarItemDefaults.colors(
                                                                 selectedIconColor = MaterialTheme.colorScheme.primary,
                                                                 selectedTextColor = MaterialTheme.colorScheme.primary,
-                                                                indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                                                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
                                                             ),
                                                             modifier = Modifier.testTag("nav_tab_${tab.id}")
                                                         )

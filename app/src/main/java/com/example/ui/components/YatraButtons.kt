@@ -82,14 +82,14 @@ fun YatraPrimaryButton(
             disabledContentColor = contentColor.copy(alpha = 0.72f)
         ),
         elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = YatraElevation.card,
+            defaultElevation = YatraElevation.flat,
             pressedElevation = YatraElevation.flat,
             disabledElevation = YatraElevation.flat
         ),
         contentPadding = contentPadding,
         modifier = modifier
             .heightIn(min = height.coerceAtLeast(YatraLayout.minTouchTarget))
-            .tactilePressScale(interactionSource, pressedScale = 0.97f, enabled = active)
+            .tactilePressScale(interactionSource, pressedScale = 0.985f, enabled = active)
     ) {
         YatraButtonContent(
             text = if (loading) loadingText else text,
@@ -98,7 +98,7 @@ fun YatraPrimaryButton(
             trailingIcon = trailingIcon,
             spinnerColor = contentColor,
             fontSize = fontSize,
-            useDisplayFont = true
+            useDisplayFont = false
         )
     }
 }
@@ -295,13 +295,13 @@ fun YatraCircularIconButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Surface(
-        shape = CircleShape,
+        shape = RoundedCornerShape(YatraRadius.chip),
         color = containerColor,
         border = BorderStroke(YatraStroke.hairline, borderColor),
-        shadowElevation = YatraElevation.subtle,
+        shadowElevation = YatraElevation.flat,
         modifier = modifier
             .size(size.coerceAtLeast(YatraLayout.minTouchTarget))
-            .tactilePressScale(interactionSource, pressedScale = 0.92f, enabled = enabled)
+            .tactilePressScale(interactionSource, pressedScale = 0.95f, enabled = enabled)
     ) {
         IconButton(
             onClick = onClick,
@@ -334,7 +334,7 @@ private fun YatraButtonContent(
     ) {
         if (loading) {
             CircularProgressIndicator(
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(17.dp),
                 color = spinnerColor,
                 strokeWidth = 2.dp
             )
@@ -345,7 +345,7 @@ private fun YatraButtonContent(
             Icon(
                 imageVector = leadingIcon,
                 contentDescription = null,
-                modifier = Modifier.size(19.dp)
+                modifier = Modifier.size(18.dp)
             )
             Spacer(Modifier.width(8.dp))
         }
@@ -353,7 +353,8 @@ private fun YatraButtonContent(
             Text(
                 text = text,
                 fontFamily = if (useDisplayFont) FredokaDisplay else MaterialTheme.typography.labelLarge.fontFamily,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.15.sp,
                 fontSize = fontSize,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -364,7 +365,7 @@ private fun YatraButtonContent(
             Icon(
                 imageVector = trailingIcon,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(17.dp)
             )
         }
     }
@@ -379,21 +380,22 @@ fun YatraPillBadge(
     borderColor: Color? = null
 ) {
     Surface(
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(4.dp),
         color = containerColor,
         border = borderColor?.let { BorderStroke(YatraStroke.hairline, it) },
         modifier = modifier
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
-                text = text,
+                text = text.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.6.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.85.sp,
+                fontSize = 10.sp,
                 color = contentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
             )
         }
     }

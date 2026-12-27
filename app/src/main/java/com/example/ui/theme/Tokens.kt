@@ -3,8 +3,8 @@ package com.example.ui.theme
 import androidx.compose.ui.unit.dp
 
 /**
- * Cohesive 4dp/8dp design system tokens for English Yatra.
- * Governs spacing, corner radii, hairline strokes, elevations, and adaptive container widths.
+ * Architectural editorial spacing, restrained corner radii, flat hairline elevations,
+ * and measured reading widths for English Yatra.
  */
 object YatraSpacing {
     val xxs = 4.dp
@@ -17,34 +17,34 @@ object YatraSpacing {
 }
 
 object YatraRadius {
-    val xs = 10.dp
-    val chip = 12.dp
-    val button = 16.dp
-    val card = 22.dp
-    val hero = 28.dp
-    val dialog = 28.dp
+    val xs = 6.dp
+    val chip = 8.dp
+    val button = 10.dp
+    val card = 12.dp
+    val hero = 14.dp
+    val dialog = 16.dp
 }
 
 object YatraStroke {
     val hairline = 1.dp
     val emphasis = 1.5.dp
-    val selected = 2.dp
+    val selected = 1.5.dp
 }
 
 object YatraElevation {
     val flat = 0.dp
-    val subtle = 1.dp
-    val card = 2.dp
-    val raised = 4.dp
-    val modal = 14.dp
+    val subtle = 0.dp
+    val card = 0.dp
+    val raised = 1.dp
+    val modal = 6.dp
 }
 
 object YatraLayout {
     val maxNarrowWidth = 560.dp
-    val maxContentWidth = 720.dp
-    val maxWideWidth = 1020.dp
+    val maxContentWidth = 680.dp
+    val maxWideWidth = 960.dp
     val minTouchTarget = 48.dp
     val buttonHeightCompact = 48.dp
-    val buttonHeightPrimary = 52.dp
-    val buttonHeightHero = 56.dp
+    val buttonHeightPrimary = 50.dp
+    val buttonHeightHero = 52.dp
 }

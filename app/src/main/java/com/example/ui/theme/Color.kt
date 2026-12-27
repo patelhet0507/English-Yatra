@@ -2,73 +2,73 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Soothing Pinterest-inspired Palette: Sage Eucalyptus, Warm Cream & Soft Terracotta
-val TealPrimary = Color(0xFF588157)          // Primary calming sage
-val TealPrimaryBright = Color(0xFF6B946B)    // Gentle sunlit sage
-val TealPrimaryDark = Color(0xFF3A5A40)      // Deep forest sage for contrast & hero depth
-val TealContainer = Color(0xFFE4EDE2)        // Soft misty sage tint
-val OnTealContainer = Color(0xFF223624)
+// Editorial / Swiss-inspired "English as a Journey" Palette:
+// Archival paper neutrals, deep botanical spruce ink, and restrained terracotta wayfinding.
+val TealPrimary = Color(0xFF1F4E46)          // Primary deep spruce ink
+val TealPrimaryBright = Color(0xFF2D665C)    // Active hover/press tone
+val TealPrimaryDark = Color(0xFF143530)      // Hero panel anchor
+val TealContainer = Color(0xFFE3ECE8)        // Quiet mineral sage wash
+val OnTealContainer = Color(0xFF122F2A)
 
-val SaffronSecondary = Color(0xFFD68C45)     // Warm soothing terracotta-apricot
-val SaffronSecondaryDark = Color(0xFFBC6C25) // Deep warm clay
-val SaffronContainer = Color(0xFFF6E8D9)     // Soft peach cream
-val OnSaffronContainer = Color(0xFF4A2B11)
+val SaffronSecondary = Color(0xFFB85A33)     // Restrained terracotta bookmark
+val SaffronSecondaryDark = Color(0xFF934423) // Deep kiln clay
+val SaffronContainer = Color(0xFFF3E4DC)     // Subtle clay tint
+val OnSaffronContainer = Color(0xFF421C0D)
 
-val IndigoTertiary = Color(0xFF6D7FA3)       // Serene dusty periwinkle slate
-val IndigoContainer = Color(0xFFE7ECF4)
-val OnIndigoContainer = Color(0xFF23304A)
+val IndigoTertiary = Color(0xFF3E4E68)       // Muted slate ink
+val IndigoContainer = Color(0xFFE6EAF0)
+val OnIndigoContainer = Color(0xFF1B2433)
 
-val HeartCoral = Color(0xFFC86B6B)           // Soft dusty rose clay
-val HeartContainer = Color(0xFFF7E4E3)
-val GemCyan = Color(0xFF5B969B)              // Calm misty lagoon
-val GemContainer = Color(0xFFE2EFF0)
-val XpGold = Color(0xFFD6A55C)               // Warm gentle honey sand
-val XpGoldContainer = Color(0xFFF8EFDC)
-val SuccessGreen = Color(0xFF5F916C)         // Botanical soft green
-val SuccessContainer = Color(0xFFE3EFE6)
+val HeartCoral = Color(0xFFA84246)           // Literary crimson error/heart tone
+val HeartContainer = Color(0xFFF5E3E4)
+val GemCyan = Color(0xFF2E6A73)              // Deep mineral teal
+val GemContainer = Color(0xFFE1ECEE)
+val XpGold = Color(0xFF9E7227)               // Aged brass accent
+val XpGoldContainer = Color(0xFFF4ECDA)
+val SuccessGreen = Color(0xFF2B6846)         // Botanical forest green
+val SuccessContainer = Color(0xFFE1EFE6)
 
-// Light Surfaces (Warm Cream Paper & Soft Oatmeal Linen)
-val CreamBackground = Color(0xFFFBF9F5)
-val SurfaceWhite = Color(0xFFFFFFFF)
-val SurfaceVariantLight = Color(0xFFF3EFEA)
-val OutlineLight = Color(0xFFE6DFD5)
-val OnSurfaceLight = Color(0xFF2B2D2F)
-val OnSurfaceVariantLight = Color(0xFF646965)
+// Light Surfaces (Warm Archival Paper & Crisp Sheet)
+val CreamBackground = Color(0xFFF6F3EC)
+val SurfaceWhite = Color(0xFFFCFBF7)
+val SurfaceVariantLight = Color(0xFFEDE8DD)
+val OutlineLight = Color(0xFFDDD6C7)
+val OnSurfaceLight = Color(0xFF171D1A)
+val OnSurfaceVariantLight = Color(0xFF5B615C)
 
-// Dark Surfaces (Calm Deep Moss Charcoal)
-val MidnightBackground = Color(0xFF141916)
-val MidnightSurface = Color(0xFF1D2420)
-val MidnightSurfaceVariant = Color(0xFF27302B)
-val OutlineDark = Color(0xFF35413A)
-val OnSurfaceDark = Color(0xFFEDEBE6)
-val OnSurfaceVariantDark = Color(0xFFA9B2AA)
+// Dark Surfaces (Quiet Ink Slate)
+val MidnightBackground = Color(0xFF111513)
+val MidnightSurface = Color(0xFF191F1C)
+val MidnightSurfaceVariant = Color(0xFF232B27)
+val OutlineDark = Color(0xFF2E3833)
+val OnSurfaceDark = Color(0xFFEDE8DF)
+val OnSurfaceVariantDark = Color(0xFFA1AAA3)
 
-val TealDarkPrimary = Color(0xFF8FB891)
-val TealDarkContainer = Color(0xFF243827)
-val OnTealDarkContainer = Color(0xFFD7EAD6)
+val TealDarkPrimary = Color(0xFF8FB5A8)
+val TealDarkContainer = Color(0xFF1E332D)
+val OnTealDarkContainer = Color(0xFFD6EAE2)
 
-val SaffronDarkSecondary = Color(0xFFE4A972)
-val SaffronDarkContainer = Color(0xFF432C18)
-val OnSaffronDarkContainer = Color(0xFFF8E0C8)
+val SaffronDarkSecondary = Color(0xFFDD8A63)
+val SaffronDarkContainer = Color(0xFF3B241A)
+val OnSaffronDarkContainer = Color(0xFFF6D9CB)
 
-val IndigoDarkTertiary = Color(0xFF9FB0D1)
-val IndigoDarkContainer = Color(0xFF263044)
-val OnIndigoDarkContainer = Color(0xFFDCE4F2)
+val IndigoDarkTertiary = Color(0xFF9EB0CC)
+val IndigoDarkContainer = Color(0xFF232D3D)
+val OnIndigoDarkContainer = Color(0xFFDCE4F0)
 
-// Extra serene accent helpers & layered surface tones
-val SoftSageMist = Color(0xFFA3B19B)
-val SoftLavender = Color(0xFF8D7FA6)
-val SoftClay = Color(0xFFC27B66)
-val CreamElevated = Color(0xFFFCFBF8)
-val CreamMuted = Color(0xFFF5F1EA)
-val MidnightElevated = Color(0xFF212924)
-val MidnightMuted = Color(0xFF1A201C)
+// Supporting muted editorial accents
+val SoftSageMist = Color(0xFF8DA198)
+val SoftLavender = Color(0xFF6E6580)
+val SoftClay = Color(0xFFA86552)
+val CreamElevated = Color(0xFFFCFBF7)
+val CreamMuted = Color(0xFFEFECE3)
+val MidnightElevated = Color(0xFF1C231F)
+val MidnightMuted = Color(0xFF151A17)
 
-// Semantic feedback & editorial hairline tokens
-val WarningAmber = Color(0xFFC9822B)
-val WarningContainerLight = Color(0xFFFAF0DC)
-val WarningContainerDark = Color(0xFF3E2D15)
-val SuccessContainerDark = Color(0xFF1C3523)
-val SuccessGreenDark = Color(0xFF82BA91)
-val HeartCoralDark = Color(0xFFFB7185)
-
+// Semantic feedback tokens
+val WarningAmber = Color(0xFF9E6A22)
+val WarningContainerLight = Color(0xFFF5EBDA)
+val WarningContainerDark = Color(0xFF362815)
+val SuccessContainerDark = Color(0xFF1A3123)
+val SuccessGreenDark = Color(0xFF7CB893)
+val HeartCoralDark = Color(0xFFE07A7E)

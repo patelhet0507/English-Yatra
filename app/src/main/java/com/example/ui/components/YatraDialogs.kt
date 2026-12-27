@@ -181,28 +181,20 @@ fun YatraModalDialog(
                             ),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // Top semantic emblem with soft ambient halo
+                        // Architectural hairline emblem (no glowing halo blobs)
                         Box(
                             modifier = Modifier
-                                .size(72.dp)
-                                .clip(CircleShape)
-                                .background(emblemBg.copy(alpha = 0.45f)),
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(YatraRadius.chip))
+                                .background(emblemBg),
                             contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(54.dp)
-                                    .clip(CircleShape)
-                                    .background(emblemBg),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = resolvedIcon,
-                                    contentDescription = null,
-                                    tint = accentColor,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
+                            Icon(
+                                imageVector = resolvedIcon,
+                                contentDescription = null,
+                                tint = accentColor,
+                                modifier = Modifier.size(24.dp)
+                            )
                         }
 
                         if (!badgeText.isNullOrBlank()) {
@@ -219,8 +211,8 @@ fun YatraModalDialog(
                         Text(
                             text = title,
                             fontFamily = FredokaDisplay,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 23.sp,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         )
@@ -230,7 +222,7 @@ fun YatraModalDialog(
                             GujaratiText(
                                 text = subtitleGu,
                                 fontSize = 13.sp,
-                                color = accentColor,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
                         }

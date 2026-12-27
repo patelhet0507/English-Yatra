@@ -442,7 +442,7 @@ fun AdminPanelScreen(
                         YatraCard(
                             shape = RoundedCornerShape(18.dp),
                             contentPadding = PaddingValues(14.dp),
-                            shadowElevation = 1.dp,
+                            shadowElevation = 0.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -483,7 +483,7 @@ fun AdminPanelScreen(
                             containerColor = if (resolved) SuccessContainer else MaterialTheme.colorScheme.surface,
                             borderColor = if (resolved) SuccessGreen.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.72f),
                             contentPadding = PaddingValues(14.dp),
-                            shadowElevation = 1.dp,
+                            shadowElevation = 0.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -219,7 +219,7 @@ fun AssessmentsScreen(
                                 YatraCard(
                                     shape = RoundedCornerShape(16.dp),
                                     contentPadding = PaddingValues(14.dp),
-                                    shadowElevation = 1.dp,
+                                    shadowElevation = 0.dp,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(

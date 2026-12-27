@@ -495,50 +495,57 @@ fun GamificationStatsStrip(
     onGemsClick: () -> Unit = {},
     onHeartsClick: () -> Unit = {}
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
+    // Editorial hairline ledger bar instead of 4 identical floating shadow cards
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shadowElevation = 0.dp,
+        modifier = modifier.fillMaxWidth()
     ) {
-        StatChip(
-            icon = Icons.Rounded.LocalFireDepartment,
-            iconTint = SaffronSecondary,
-            containerTint = SaffronSecondary.copy(alpha = 0.11f),
-            value = "$streakDays",
-            label = "Streak",
-            contentDescription = "Daily streak days",
-            modifier = Modifier.weight(1f),
-            onClick = onStreakClick
-        )
-        StatChip(
-            icon = Icons.Rounded.Star,
-            iconTint = XpGold,
-            containerTint = XpGold.copy(alpha = 0.12f),
-            value = formatCompactCount(xp),
-            label = "XP",
-            contentDescription = "Total XP",
-            modifier = Modifier.weight(1f)
-        )
-        StatChip(
-            icon = Icons.Rounded.Diamond,
-            iconTint = GemCyan,
-            containerTint = GemCyan.copy(alpha = 0.11f),
-            value = formatCompactCount(gems),
-            label = "Gems",
-            contentDescription = "Gems balance",
-            modifier = Modifier.weight(1f),
-            onClick = onGemsClick
-        )
-        StatChip(
-            icon = Icons.Rounded.Favorite,
-            iconTint = HeartCoral,
-            containerTint = HeartCoral.copy(alpha = 0.10f),
-            value = "$hearts/5",
-            label = "Hearts",
-            contentDescription = "Remaining hearts",
-            modifier = Modifier.weight(1f),
-            onClick = onHeartsClick
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            StatChip(
+                icon = Icons.Rounded.LocalFireDepartment,
+                iconTint = SaffronSecondary,
+                value = "$streakDays",
+                label = "STREAK",
+                contentDescription = "Daily streak days",
+                modifier = Modifier.weight(1f),
+                onClick = onStreakClick
+            )
+            Box(Modifier.width(1.dp).height(34.dp).background(MaterialTheme.colorScheme.outline))
+            StatChip(
+                icon = Icons.Rounded.Star,
+                iconTint = XpGold,
+                value = formatCompactCount(xp),
+                label = "XP",
+                contentDescription = "Total XP",
+                modifier = Modifier.weight(1f)
+            )
+            Box(Modifier.width(1.dp).height(34.dp).background(MaterialTheme.colorScheme.outline))
+            StatChip(
+                icon = Icons.Rounded.Diamond,
+                iconTint = GemCyan,
+                value = formatCompactCount(gems),
+                label = "GEMS",
+                contentDescription = "Gems balance",
+                modifier = Modifier.weight(1f),
+                onClick = onGemsClick
+            )
+            Box(Modifier.width(1.dp).height(34.dp).background(MaterialTheme.colorScheme.outline))
+            StatChip(
+                icon = Icons.Rounded.Favorite,
+                iconTint = HeartCoral,
+                value = "$hearts/5",
+                label = "HEARTS",
+                contentDescription = "Remaining hearts",
+                modifier = Modifier.weight(1f),
+                onClick = onHeartsClick
+            )
+        }
     }
 }
 
@@ -552,7 +559,6 @@ private fun formatCompactCount(value: Long): String = when {
 private fun StatChip(
     icon: ImageVector,
     iconTint: Color,
-    containerTint: Color,
     value: String,
     label: String,
     contentDescription: String,
@@ -560,40 +566,28 @@ private fun StatChip(
     onClick: (() -> Unit)? = null
 ) {
     val interaction = remember { MutableInteractionSource() }
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)),
-        shadowElevation = 1.dp,
+    Column(
         modifier = modifier
             .then(
                 if (onClick != null) {
-                    Modifier
-                        .tactilePressScale(interaction, pressedScale = 0.96f)
-                        .clickable(
-                            interactionSource = interaction,
-                            indication = LocalIndication.current,
-                            onClick = onClick
-                        )
+                    Modifier.clickable(
+                        interactionSource = interaction,
+                        indication = LocalIndication.current,
+                        onClick = onClick
+                    )
                 } else {
                     Modifier
                 }
             )
+            .padding(horizontal = 4.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 9.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(containerTint),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = contentDescription, tint = iconTint, modifier = Modifier.size(17.dp))
-            }
+            Icon(icon, contentDescription = contentDescription, tint = iconTint, modifier = Modifier.size(14.dp))
             Text(
                 text = value,
                 style = TabularMetricStyle,
@@ -601,14 +595,15 @@ private fun StatChip(
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
             )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 10.sp,
-                maxLines = 1
-            )
         }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 9.5.sp,
+            letterSpacing = 0.8.sp,
+            maxLines = 1
+        )
     }
 }
 
@@ -684,15 +679,16 @@ fun SectionHeader(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 fontFamily = FredokaDisplay,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
+                fontWeight = FontWeight.Medium,
+                fontSize = 21.sp,
+                letterSpacing = (-0.2).sp,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -703,35 +699,29 @@ fun SectionHeader(
         }
         if (actionLabel != null && onAction != null) {
             val actionInteraction = remember { MutableInteractionSource() }
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+            Row(
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
-                    .tactilePressScale(actionInteraction, pressedScale = 0.94f)
                     .clickable(
                         interactionSource = actionInteraction,
                         indication = LocalIndication.current,
                         onClick = onAction
                     )
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = actionLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Icon(
-                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp)
+                )
             }
         }
     }
@@ -768,19 +758,16 @@ fun SpeakerIconButton(
     contentDescription: String = "Listen pronunciation",
     tint: Color = MaterialTheme.colorScheme.primary
 ) {
-    Surface(
-        shape = CircleShape,
-        color = tint.copy(alpha = 0.12f),
+    IconButton(
+        onClick = onClick,
         modifier = Modifier.size(48.dp)
     ) {
-        IconButton(onClick = onClick) {
-            Icon(
-                imageVector = Icons.Rounded.VolumeUp,
-                contentDescription = contentDescription,
-                tint = tint,
-                modifier = Modifier.size(22.dp)
-            )
-        }
+        Icon(
+            imageVector = Icons.Rounded.VolumeUp,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(21.dp)
+        )
     }
 }
 
@@ -853,29 +840,35 @@ fun WeeklyXpChart(
     }
     val barGrowth by animateFloatAsState(
         targetValue = if (revealed) 1f else 0f,
-        animationSpec = if (reducedMotion) tween(0) else tween(650, easing = FastOutSlowInEasing),
+        animationSpec = if (reducedMotion) tween(0) else tween(520, easing = FastOutSlowInEasing),
         label = "weekly_bar_growth"
     )
 
     val maxVal = (dayData.maxOfOrNull { it.second } ?: 1L).coerceAtLeast(30L)
-    val barTop = MaterialTheme.colorScheme.primary
-    val barBottom = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+    val barColor = MaterialTheme.colorScheme.primary
     val emptyColor = MaterialTheme.colorScheme.surfaceVariant
-    val todayTop = SaffronSecondary
-    val todayBottom = XpGold
+    val ruleColor = MaterialTheme.colorScheme.outline
+    val todayColor = SaffronSecondary
 
     Column(modifier = modifier.fillMaxWidth()) {
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(130.dp)
+                .height(112.dp)
                 .padding(horizontal = 4.dp)
         ) {
             val count = dayData.size.coerceAtLeast(1)
             val slot = size.width / count
-            val barWidth = (slot * 0.50f).coerceAtMost(28.dp.toPx())
+            val barWidth = (slot * 0.42f).coerceAtMost(22.dp.toPx())
+            // Crisp baseline and mid-rule
             drawLine(
-                color = emptyColor,
+                color = ruleColor,
+                start = Offset(0f, size.height),
+                end = Offset(size.width, size.height),
+                strokeWidth = 1.dp.toPx()
+            )
+            drawLine(
+                color = ruleColor.copy(alpha = 0.5f),
                 start = Offset(0f, size.height * 0.5f),
                 end = Offset(size.width, size.height * 0.5f),
                 strokeWidth = 1.dp.toPx()
@@ -883,24 +876,20 @@ fun WeeklyXpChart(
             dayData.forEachIndexed { idx, (_, value) ->
                 val x = idx * slot + (slot - barWidth) / 2f
                 drawRoundRect(
-                    color = emptyColor.copy(alpha = 0.7f),
+                    color = emptyColor.copy(alpha = 0.45f),
                     topLeft = Offset(x, 0f),
                     size = Size(barWidth, size.height),
-                    cornerRadius = CornerRadius(18f, 18f)
+                    cornerRadius = CornerRadius(4f, 4f)
                 )
                 val ratio = (value.toFloat() / maxVal.toFloat()).coerceIn(0f, 1f) * barGrowth
-                val h = if (value > 0) (size.height * ratio).coerceAtLeast(16f * barGrowth) else 0f
+                val h = if (value > 0) (size.height * ratio).coerceAtLeast(10f * barGrowth) else 0f
                 if (h > 0f) {
                     val isToday = idx == dayData.lastIndex
                     drawRoundRect(
-                        brush = Brush.verticalGradient(
-                            colors = if (isToday) listOf(todayBottom, todayTop) else listOf(barTop, barBottom),
-                            startY = size.height - h,
-                            endY = size.height
-                        ),
+                        color = if (isToday) todayColor else barColor,
                         topLeft = Offset(x, size.height - h),
                         size = Size(barWidth, h),
-                        cornerRadius = CornerRadius(18f, 18f)
+                        cornerRadius = CornerRadius(4f, 4f)
                     )
                 }
             }
@@ -911,19 +900,21 @@ fun WeeklyXpChart(
                 val isToday = idx == dayData.lastIndex
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = label,
+                        text = label.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
+                        fontSize = 10.sp,
+                        letterSpacing = 0.6.sp,
                         fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium,
                         color = if (isToday) SaffronSecondary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = if (value > 0) "$value" else "–",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
+                        style = TabularMetricStyle,
+                        fontSize = 12.sp,
                         color = when {
                             isToday && value > 0 -> SaffronSecondary
-                            value > 0 -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                            value > 0 -> MaterialTheme.colorScheme.onSurface
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                         }
                     )
                 }

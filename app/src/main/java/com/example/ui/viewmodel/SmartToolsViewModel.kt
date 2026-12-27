@@ -3,6 +3,7 @@ package com.example.ui.viewmodel
 import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.formatAiUserError
 import com.example.data.repository.GeminiTutorRepository
 import com.example.data.repository.MessagePolishResult
 import com.google.firebase.ai.type.Content
@@ -63,7 +64,9 @@ class SmartToolsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _photoState.value = TextToolState.Error(e.message ?: "Could not analyze image.")
+                _photoState.value = TextToolState.Error(
+                    formatAiUserError(e, fallback = "Could not analyze image.")
+                )
             }
         }
     }
@@ -82,7 +85,9 @@ class SmartToolsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _polishState.value = PolishUiState.Error(e.message ?: "Could not polish message.")
+                _polishState.value = PolishUiState.Error(
+                    formatAiUserError(e, fallback = "Could not polish message.")
+                )
             }
         }
     }
@@ -122,7 +127,7 @@ class SmartToolsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _roleplayError.value = e.message ?: "Could not get AI response."
+                _roleplayError.value = formatAiUserError(e, fallback = "Could not get AI response.")
             } finally {
                 _roleplayLoading.value = false
             }

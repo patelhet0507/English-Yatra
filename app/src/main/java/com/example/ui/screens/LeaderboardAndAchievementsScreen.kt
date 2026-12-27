@@ -176,7 +176,7 @@ fun LeaderboardScreen(
                                     containerColor = cardContainer,
                                     borderColor = cardBorder,
                                     borderWidth = if (isMe || rank == 1) 1.5.dp else 1.dp,
-                                    shadowElevation = if (isMe || rank <= 3) 2.dp else 1.dp,
+                                    shadowElevation = 0.dp,
                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {

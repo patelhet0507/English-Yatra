@@ -44,9 +44,9 @@ private val LightExtendedColors = YatraExtendedColors(
     destructiveContainer = HeartContainer,
     elevatedSurface = CreamElevated,
     mutedSurface = CreamMuted,
-    hairlineBorder = OutlineLight.copy(alpha = 0.78f),
-    auraPrimary = TealPrimary.copy(alpha = 0.065f),
-    auraSecondary = SaffronSecondary.copy(alpha = 0.055f),
+    hairlineBorder = OutlineLight,
+    auraPrimary = Color.Transparent,
+    auraSecondary = Color.Transparent,
     isDark = false
 )
 
@@ -57,12 +57,12 @@ private val DarkExtendedColors = YatraExtendedColors(
     warning = SaffronDarkSecondary,
     warningContainer = WarningContainerDark,
     destructive = HeartCoralDark,
-    destructiveContainer = Color(0xFF4D1025),
+    destructiveContainer = Color(0xFF42191B),
     elevatedSurface = MidnightElevated,
     mutedSurface = MidnightMuted,
-    hairlineBorder = OutlineDark.copy(alpha = 0.85f),
-    auraPrimary = TealDarkPrimary.copy(alpha = 0.075f),
-    auraSecondary = SaffronDarkSecondary.copy(alpha = 0.055f),
+    hairlineBorder = OutlineDark,
+    auraPrimary = Color.Transparent,
+    auraSecondary = Color.Transparent,
     isDark = true
 )
 
@@ -74,21 +74,21 @@ val YatraColors: YatraExtendedColors
 
 private val LightColorScheme = lightColorScheme(
     primary = TealPrimary,
-    onPrimary = Color.White,
+    onPrimary = Color(0xFFFCFBF7),
     primaryContainer = TealContainer,
     onPrimaryContainer = OnTealContainer,
     secondary = SaffronSecondary,
-    onSecondary = Color.White,
+    onSecondary = Color(0xFFFCFBF7),
     secondaryContainer = SaffronContainer,
     onSecondaryContainer = OnSaffronContainer,
     tertiary = IndigoTertiary,
-    onTertiary = Color.White,
+    onTertiary = Color(0xFFFCFBF7),
     tertiaryContainer = IndigoContainer,
     onTertiaryContainer = OnIndigoContainer,
     error = HeartCoral,
-    onError = Color.White,
+    onError = Color(0xFFFCFBF7),
     errorContainer = HeartContainer,
-    onErrorContainer = Color(0xFF6B0B24),
+    onErrorContainer = Color(0xFF54181B),
     background = CreamBackground,
     onBackground = OnSurfaceLight,
     surface = SurfaceWhite,
@@ -96,26 +96,26 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = SurfaceVariantLight,
     onSurfaceVariant = OnSurfaceVariantLight,
     outline = OutlineLight,
-    outlineVariant = OutlineLight.copy(alpha = 0.7f)
+    outlineVariant = OutlineLight.copy(alpha = 0.85f)
 )
 
 private val DarkColorScheme = darkColorScheme(
     primary = TealDarkPrimary,
-    onPrimary = Color(0xFF00372D),
+    onPrimary = Color(0xFF0C241E),
     primaryContainer = TealDarkContainer,
     onPrimaryContainer = OnTealDarkContainer,
     secondary = SaffronDarkSecondary,
-    onSecondary = Color(0xFF452400),
+    onSecondary = Color(0xFF3A1A0C),
     secondaryContainer = SaffronDarkContainer,
     onSecondaryContainer = OnSaffronDarkContainer,
     tertiary = IndigoDarkTertiary,
-    onTertiary = Color(0xFF121863),
+    onTertiary = Color(0xFF141E2E),
     tertiaryContainer = IndigoDarkContainer,
     onTertiaryContainer = OnIndigoDarkContainer,
     error = HeartCoralDark,
-    onError = Color(0xFF5A0019),
-    errorContainer = Color(0xFF4D1025),
-    onErrorContainer = Color(0xFFFFD9E1),
+    onError = Color(0xFF421215),
+    errorContainer = Color(0xFF42191B),
+    onErrorContainer = Color(0xFFF6D2D3),
     background = MidnightBackground,
     onBackground = OnSurfaceDark,
     surface = MidnightSurface,
@@ -123,14 +123,14 @@ private val DarkColorScheme = darkColorScheme(
     surfaceVariant = MidnightSurfaceVariant,
     onSurfaceVariant = OnSurfaceVariantDark,
     outline = OutlineDark,
-    outlineVariant = OutlineDark.copy(alpha = 0.65f)
+    outlineVariant = OutlineDark.copy(alpha = 0.85f)
 )
 
 val AppShapes = Shapes(
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(26.dp),
-    extraLarge = RoundedCornerShape(32.dp)
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(14.dp),
+    extraLarge = RoundedCornerShape(16.dp)
 )
 
 @Composable

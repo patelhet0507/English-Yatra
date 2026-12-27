@@ -296,7 +296,7 @@ fun SpeakingPracticeScreen(
                 Surface(
                     shape = CircleShape,
                     color = if (isListening) HeartCoral else MaterialTheme.colorScheme.primary,
-                    shadowElevation = if (isListening) 10.dp else 6.dp,
+                    shadowElevation = 0.dp,
                     interactionSource = micInteraction,
                     onClick = {
                         if (isListening) {

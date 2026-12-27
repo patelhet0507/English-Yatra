@@ -215,7 +215,7 @@ fun AnalyticsScreen(
                         YatraCard(
                             shape = RoundedCornerShape(16.dp),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-                            shadowElevation = 1.dp,
+                            shadowElevation = 0.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(

@@ -82,20 +82,20 @@ import kotlinx.coroutines.delay
  * Uses GPU-friendly transform/opacity animations and honors system reduced-motion preferences.
  */
 object YatraMotion {
-    const val DurationFast = 180
-    const val DurationStandard = 280
-    const val DurationEmphasis = 420
+    const val DurationFast = 150
+    const val DurationStandard = 220
+    const val DurationEmphasis = 320
 
     val SnappySpring = spring<Float>(
-        dampingRatio = 0.74f,
-        stiffness = Spring.StiffnessMediumLow
+        dampingRatio = 0.90f,
+        stiffness = Spring.StiffnessMedium
     )
     val GentleSpring = spring<Float>(
-        dampingRatio = 0.86f,
-        stiffness = Spring.StiffnessLow
+        dampingRatio = 0.95f,
+        stiffness = Spring.StiffnessMediumLow
     )
     val BouncySpring = spring<Float>(
-        dampingRatio = 0.56f,
+        dampingRatio = 0.85f,
         stiffness = Spring.StiffnessMedium
     )
     val StandardEase = FastOutSlowInEasing
@@ -116,43 +116,19 @@ fun rememberPrefersReducedMotion(): Boolean {
 }
 
 /**
- * Whisper-soft ambient organic canvas adding editorial warmth and depth behind screens
- * without competing with foreground typography or cards.
+ * Clean archival paper canvas — zero glowing blobs or distracting background washes.
  */
 @Composable
 fun YatraAtmosphericBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val auraPrimary = YatraColors.auraPrimary
-    val auraSecondary = YatraColors.auraSecondary
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(auraPrimary, Color.Transparent),
-                    center = Offset(size.width * 0.92f, size.height * 0.08f),
-                    radius = size.maxDimension * 0.52f
-                ),
-                radius = size.maxDimension * 0.52f,
-                center = Offset(size.width * 0.92f, size.height * 0.08f)
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(auraSecondary, Color.Transparent),
-                    center = Offset(size.width * 0.08f, size.height * 0.82f),
-                    radius = size.maxDimension * 0.48f
-                ),
-                radius = size.maxDimension * 0.48f,
-                center = Offset(size.width * 0.08f, size.height * 0.82f)
-            )
-        }
-        content()
-    }
+            .background(MaterialTheme.colorScheme.background),
+        content = content
+    )
 }
 
 /**
@@ -225,7 +201,7 @@ fun StaggeredEntrance(
     var visible by remember { mutableStateOf(reducedMotion) }
     LaunchedEffect(reducedMotion) {
         if (!visible) {
-            delay((index.coerceAtMost(5) * 42L))
+            delay((index.coerceAtMost(3) * 24L))
             visible = true
         }
     }
@@ -235,11 +211,7 @@ fun StaggeredEntrance(
         AnimatedVisibility(
             visible = visible,
             modifier = modifier,
-            enter = fadeIn(animationSpec = tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase)) +
-                slideInVertically(
-                    animationSpec = tween(YatraMotion.DurationEmphasis, easing = YatraMotion.StandardEase),
-                    initialOffsetY = { (it * 0.14f).toInt().coerceAtMost(36) }
-                )
+            enter = fadeIn(animationSpec = tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase))
         ) {
             content()
         }
@@ -304,51 +276,40 @@ fun YatraTopBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.94f))
+            .background(MaterialTheme.colorScheme.background)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (onBack != null) {
-                val backInteraction = remember { MutableInteractionSource() }
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
-                    shadowElevation = YatraElevation.subtle,
-                    modifier = Modifier
+                IconButton(
+                    onClick = onBack,
+                    modifier = (if (backTestTag != null) Modifier.testTag(backTestTag) else Modifier)
                         .size(48.dp)
-                        .tactilePressScale(backInteraction, pressedScale = 0.92f)
                 ) {
-                    IconButton(
-                        onClick = onBack,
-                        interactionSource = backInteraction,
-                        modifier = if (backTestTag != null) Modifier.testTag(backTestTag) else Modifier
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
                 }
             } else if (leadingIcon != null) {
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = leadingIcon,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
@@ -357,8 +318,9 @@ fun YatraTopBar(
                 Text(
                     text = title,
                     fontFamily = FredokaDisplay,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 21.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 22.sp,
+                    letterSpacing = (-0.25).sp,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -375,11 +337,11 @@ fun YatraTopBar(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 content = trailingContent
             )
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
     }
 }
 
@@ -390,7 +352,7 @@ fun YatraTopBar(
 fun AnimatedProgressBar(
     progress: Float,
     modifier: Modifier = Modifier,
-    height: Dp = 8.dp,
+    height: Dp = 5.dp,
     color: Color = MaterialTheme.colorScheme.primary,
     trackColor: Color = MaterialTheme.colorScheme.surfaceVariant
 ) {
@@ -404,7 +366,7 @@ fun AnimatedProgressBar(
     Box(
         modifier = modifier
             .height(height)
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(2.dp))
             .background(trackColor)
     ) {
         if (animatedProgress > 0f) {
@@ -412,7 +374,7 @@ fun AnimatedProgressBar(
                 modifier = Modifier
                     .fillMaxWidth(animatedProgress)
                     .height(height)
-                    .clip(RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(2.dp))
                     .background(color)
             )
         }
@@ -431,53 +393,41 @@ fun YatraEmptyState(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null
 ) {
-    YatraCard(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(28.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 32.dp, horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(54.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
-                }
-            }
-            Text(
-                text = title,
-                fontFamily = FredokaDisplay,
-                fontWeight = FontWeight.Bold,
-                fontSize = 19.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center
+        HorizontalDivider(modifier = Modifier.width(36.dp), color = MaterialTheme.colorScheme.outline)
+        Spacer(Modifier.height(4.dp))
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(30.dp)
+        )
+        Text(
+            text = title,
+            fontFamily = FredokaDisplay,
+            fontWeight = FontWeight.Medium,
+            fontSize = 20.sp,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center
+        )
+        GujaratiText(
+            text = subtitleGu,
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (actionLabel != null && onAction != null) {
+            Spacer(Modifier.height(6.dp))
+            YatraSecondaryButton(
+                text = actionLabel,
+                onClick = onAction
             )
-            GujaratiText(
-                text = subtitleGu,
-                fontSize = 13.sp,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (actionLabel != null && onAction != null) {
-                Spacer(Modifier.height(4.dp))
-                YatraSecondaryButton(
-                    text = actionLabel,
-                    onClick = onAction
-                )
-            }
         }
     }
 }

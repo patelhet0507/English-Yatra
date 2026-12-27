@@ -14,6 +14,8 @@ import com.google.firebase.ai.type.ThinkingLevel
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import com.google.firebase.ai.type.thinkingConfig
+import com.example.core.isLikelyAppCheckError
+import com.example.core.refreshAppCheckToken
 import com.example.data.model.CourseLevel
 import com.example.data.model.GeneratedLevelRecord
 import com.example.data.model.Lesson
@@ -124,10 +126,11 @@ class GeminiTutorRepository {
     private val fallbackEvalModel by lazy { createEvaluatorModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL) }
 
     private fun isTransientFailure(e: Exception): Boolean {
+        if (isLikelyAppCheckError(e)) return false
         if (e is RequestTimeoutException || e is QuotaExceededException) return true
         if (e is ServerException) {
             val msg = e.message.orEmpty().lowercase()
-            if ("app check" in msg || NON_TRANSIENT_HTTP_REGEX.containsMatchIn(msg)) return false
+            if (NON_TRANSIENT_HTTP_REGEX.containsMatchIn(msg)) return false
             return TRANSIENT_HTTP_REGEX.containsMatchIn(msg) || TRANSIENT_PHRASES.any { it in msg }
         }
         return false
@@ -138,18 +141,43 @@ class GeminiTutorRepository {
         fallback: GenerativeModel,
         block: suspend (GenerativeModel) -> T
     ): T {
-        try {
-            return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
-        } catch (e: TimeoutCancellationException) {
-            currentCoroutineContext().ensureActive()
-            Log.w(TAG, "Primary model timed out; failing over to flash-lite", e)
+        return runWithSingleAppCheckRetry {
+            try {
+                return@runWithSingleAppCheckRetry withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
+            } catch (e: TimeoutCancellationException) {
+                currentCoroutineContext().ensureActive()
+                Log.w(TAG, "Primary model timed out; failing over to flash-lite", e)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (!isTransientFailure(e)) throw e
+                Log.w(TAG, "Primary model hit transient error; failing over to flash-lite", e)
+            }
+            withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
+        }
+    }
+
+    /**
+     * Attempts at most ONE legitimate App Check token force-refresh and retry when Firebase
+     * rejects a stale/expired token. Never disables or bypasses App Check enforcement.
+     */
+    private suspend fun <T> runWithSingleAppCheckRetry(
+        attemptBlock: suspend () -> T
+    ): T {
+        return try {
+            attemptBlock()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (!isTransientFailure(e)) throw e
-            Log.w(TAG, "Primary model hit transient error; failing over to flash-lite", e)
+            if (!isLikelyAppCheckError(e)) throw e
+            Log.w(TAG, "App Check attestation failed; attempting one forced token refresh.", e)
+            val refreshed = refreshAppCheckToken(forceRefresh = true)
+            if (!refreshed) {
+                throw e
+            }
+            currentCoroutineContext().ensureActive()
+            attemptBlock()
         }
-        return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
     }
 
     suspend fun sendChatStream(

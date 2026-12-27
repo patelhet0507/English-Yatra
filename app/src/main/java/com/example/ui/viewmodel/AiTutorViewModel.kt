@@ -3,6 +3,7 @@ package com.example.ui.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.formatAiUserError
 import com.example.data.repository.GeminiTutorRepository
 import com.example.data.repository.TranslationEvaluation
 import com.example.data.repository.TutorChatMessage
@@ -49,6 +50,9 @@ class AiTutorViewModel(
     private val _chatError = MutableStateFlow<String?>(null)
     val chatError: StateFlow<String?> = _chatError.asStateFlow()
 
+    private val _lastFailedMessage = MutableStateFlow<String?>(null)
+    val lastFailedMessage: StateFlow<String?> = _lastFailedMessage.asStateFlow()
+
     private val _evalState = MutableStateFlow<EvalUiState>(EvalUiState.Idle)
     val evalState: StateFlow<EvalUiState> = _evalState.asStateFlow()
 
@@ -68,10 +72,16 @@ class AiTutorViewModel(
         _chatError.value = null
     }
 
+    fun retryLastMessage() {
+        val pending = _lastFailedMessage.value ?: return
+        sendMessage(pending)
+    }
+
     fun sendMessage(text: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || _isSending.value) return
         _chatError.value = null
+        _lastFailedMessage.value = null
         _isSending.value = true
 
         val userMsg = TutorChatMessage(UUID.randomUUID().toString(), true, trimmed)
@@ -98,18 +108,21 @@ class AiTutorViewModel(
                     }
                 } else {
                     _messages.value = _messages.value.filterNot { it.id == botId }
+                    _lastFailedMessage.value = trimmed
                     _chatError.value = "Tutor returned an empty response. Please try again."
                 }
             } catch (e: TimeoutCancellationException) {
                 Log.e(TAG, "Tutor chat timed out", e)
                 _messages.value = _messages.value.filterNot { it.id == botId }
+                _lastFailedMessage.value = trimmed
                 _chatError.value = "Response timed out. Please check your connection and try again."
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Tutor chat failed", e)
                 _messages.value = _messages.value.filterNot { it.id == botId }
-                _chatError.value = e.localizedMessage ?: "AI Tutor could not respond right now."
+                _lastFailedMessage.value = trimmed
+                _chatError.value = formatAiUserError(e, fallback = "AI Tutor could not respond right now.")
             } finally {
                 _isSending.value = false
             }
@@ -131,7 +144,9 @@ class AiTutorViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Translation eval failed", e)
-                _evalState.value = EvalUiState.Error(e.localizedMessage ?: "Could not evaluate translation.")
+                _evalState.value = EvalUiState.Error(
+                    formatAiUserError(e, fallback = "Could not evaluate translation.")
+                )
             }
         }
     }
@@ -152,7 +167,7 @@ class AiTutorViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Speaking feedback failed", e)
-                _speakingFeedback.value = "AI feedback unavailable: ${e.localizedMessage ?: "error"}"
+                _speakingFeedback.value = formatAiUserError(e, fallback = "AI feedback unavailable right now.")
             } finally {
                 _speakingLoading.value = false
             }
