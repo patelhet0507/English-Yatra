@@ -32,7 +32,7 @@ tailrec fun Context?.findActivity(): Activity? = when (this) {
 }
 
 fun isCurrentUserAdmin(): Boolean {
-    val user = Firebase.auth.currentUser ?: return false
+    val user = runCatching { Firebase.auth.currentUser }.getOrNull() ?: return false
     return user.email?.trim().equals(ADMIN_EMAIL, ignoreCase = true) && user.isEmailVerified
 }
 

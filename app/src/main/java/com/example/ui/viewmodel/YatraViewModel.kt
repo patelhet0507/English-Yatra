@@ -14,7 +14,10 @@ import com.example.core.LocalNotifHistoryItem
 import com.example.core.PushNotificationManager
 import com.example.core.SmartNotifSettings
 import com.example.core.SmartNotificationScheduler
+import com.example.core.formatAiUserError
 import com.example.core.isCurrentUserAdmin
+import com.example.core.isLikelyAppCheckError
+import com.example.core.refreshAppCheckToken
 import com.example.data.curriculum.AssessmentsAndBadgesData
 import com.example.data.curriculum.CurriculumCatalog
 import com.example.data.curriculum.ShopItemDef
@@ -133,7 +136,11 @@ class YatraViewModel(
         repository.observeGeneratedLevels(uid).toSafeStateFlow("Failed to load generated levels.")
 
     val notificationHistoryState: StateFlow<DataUiState<List<NotificationHistoryEntry>>> =
-        repository.observeNotificationHistory(uid).toSafeStateFlow("Failed to load notification history.")
+        if (isAdmin) {
+            repository.observeNotificationHistory(uid).toSafeStateFlow("Failed to load notification history.")
+        } else {
+            MutableStateFlow(DataUiState.Success(emptyList()))
+        }
 
     val adminNotificationCampaignsState: StateFlow<DataUiState<List<AdminNotificationCampaign>>> =
         repository.observeAdminNotificationCampaigns(uid).toSafeStateFlow("Failed to load campaigns.")
@@ -544,11 +551,13 @@ class YatraViewModel(
     }
 
     fun reloadLocalNotificationState(context: Context) {
+        if (!isAdmin) return
         _localNotifHistory.value = SmartNotificationScheduler.getHistory(context)
         _aiNotifQueue.value = SmartNotificationScheduler.getCachedQueue(context)
     }
 
     fun refreshAiNotificationQueue(context: Context, forceRefresh: Boolean = false) {
+        if (!isAdmin) return
         val profile = currentProfile() ?: return
         if (_isRefreshingAiQueue.value) return
         val settings = SmartNotifSettings.fromProfile(profile)
@@ -602,6 +611,7 @@ class YatraViewModel(
         context: Context,
         preferredCategory: CoachNotificationCategory? = null
     ) {
+        if (!isAdmin) return
         val profile = currentProfile() ?: return
         viewModelScope.launch {
             if (_aiNotifQueue.value.isEmpty() && SmartNotificationScheduler.getCachedQueue(context).isEmpty()) {
@@ -644,6 +654,7 @@ class YatraViewModel(
     }
 
     fun triggerMilestoneNotificationIfEligible(context: Context, streakDays: Long, lessonsCompleted: Long) {
+        if (!isAdmin) return
         val profile = currentProfile() ?: return
         val settings = SmartNotifSettings.fromProfile(profile)
         val milestone = AiNotificationEngine.buildMilestoneCelebrationIfEligible(
@@ -656,17 +667,20 @@ class YatraViewModel(
     }
 
     fun markNotificationOpened(context: Context, notificationId: String) {
+        if (!isAdmin) return
         SmartNotificationScheduler.markHistoryOpened(context, notificationId)
         _localNotifHistory.value = SmartNotificationScheduler.getHistory(context)
     }
 
     fun markAllNotificationsRead(context: Context) {
+        if (!isAdmin) return
         SmartNotificationScheduler.markAllHistoryRead(context)
         _localNotifHistory.value = SmartNotificationScheduler.getHistory(context)
         _toastMessage.value = "All notifications marked as read."
     }
 
     fun clearNotificationHistory(context: Context) {
+        if (!isAdmin) return
         SmartNotificationScheduler.clearHistory(context)
         _localNotifHistory.value = emptyList()
         viewModelScope.launch {
@@ -912,10 +926,23 @@ class YatraViewModel(
                 targetRoute = targetRoute,
                 status = status
             ).onSuccess {
-                _toastMessage.value = if (status == "sent") "Push campaign published & sent live!" else "Campaign saved as scheduled/draft."
+                _toastMessage.value = if (status == "sent") {
+                    "Broadcast published! All matching learners will receive it live."
+                } else {
+                    "Campaign saved as scheduled/draft."
+                }
             }.onFailure { err ->
                 _toastMessage.value = err.message ?: "Could not publish campaign."
             }
+        }
+    }
+
+    fun publishAdminCampaignNow(campaignId: String) {
+        if (!isAdmin) return
+        viewModelScope.launch {
+            repository.publishAdminNotificationCampaignNow(campaignId)
+                .onSuccess { _toastMessage.value = "Campaign sent live to targeted learners!" }
+                .onFailure { _toastMessage.value = it.message ?: "Could not send campaign." }
         }
     }
 
@@ -952,14 +979,23 @@ class YatraViewModel(
                     }
                 )
                 val prompt = "Write an Android push notification for English Yatra about: '$topicOrGoal'. Tone: $tone. Category: $category. Keep title under 50 chars and message under 150 chars."
-                val res = model.generateContent(prompt)
+                val res = try {
+                    model.generateContent(prompt)
+                } catch (e: Exception) {
+                    if (!isLikelyAppCheckError(e)) throw e
+                    val refreshed = refreshAppCheckToken(forceRefresh = true)
+                    if (!refreshed) throw e
+                    model.generateContent(prompt)
+                }
                 val json = org.json.JSONObject(res.text.orEmpty())
                 val t = json.optString("title", "English Yatra Update").trim()
                 val m = json.optString("message", topicOrGoal).trim()
                 onResult(t, m)
-                _toastMessage.value = "AI notification generated successfully!"
+                _toastMessage.value = "AI notification generated! Tap Send Immediately to broadcast."
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _toastMessage.value = e.localizedMessage ?: "AI generation failed."
+                _toastMessage.value = formatAiUserError(e, fallback = "AI generation failed.")
             }
         }
     }

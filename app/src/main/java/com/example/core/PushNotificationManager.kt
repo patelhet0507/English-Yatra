@@ -11,6 +11,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.MainActivity
 import com.example.R
+import com.example.data.model.AdminNotificationCampaign
 import com.example.data.model.UserProfile
 import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
@@ -511,7 +512,8 @@ object PushNotificationManager {
         data: Map<String, String>,
         messageId: String? = null,
         bypassPreferenceCheck: Boolean = false,
-        bypassDedupeCheck: Boolean = false
+        bypassDedupeCheck: Boolean = false,
+        recordHistory: Boolean = isCurrentUserAdmin()
     ): Boolean {
         ensureChannels(context)
         if (!ReminderManager.areNotificationsFullyEnabled(context)) {
@@ -519,10 +521,31 @@ object PushNotificationManager {
             return false
         }
 
+        val rawType = data[PushExtras.TYPE]?.trim()?.lowercase(Locale.ROOT)
         val destination = resolveDestination(data)
             ?: PushDestination(routeOrTab = "changelog", category = PushCategory.RELEASE)
         val category = destination.category
-        if (!bypassPreferenceCheck && !getPreferences(context).isEnabledFor(category)) {
+        val isCoachType = rawType in setOf(
+            "daily_reminder", "vocab_grammar", "speaking_listening",
+            "streak_milestone", "weekly_summary", "lesson_suggestion"
+        )
+        val coachCategory = if (isCoachType) {
+            CoachNotificationCategory.fromWire(rawType)
+        } else {
+            when (category) {
+                PushCategory.RELEASE, PushCategory.UPDATE -> CoachNotificationCategory.RELEASE
+                PushCategory.ANNOUNCEMENT -> CoachNotificationCategory.ANNOUNCEMENT
+                PushCategory.FEATURE -> CoachNotificationCategory.FEATURE
+            }
+        }
+        val effectiveRoute = if (isCoachType && data[PushExtras.TARGET].isNullOrBlank()) {
+            coachCategory.defaultRoute
+        } else {
+            destination.routeOrTab
+        }
+        val effectiveChannelId = if (isCoachType) coachCategory.channelId else category.channelId
+
+        if (!bypassPreferenceCheck && !isCoachType && !getPreferences(context).isEnabledFor(category)) {
             Log.d(FCM_TAG, "Skipping push notification: user disabled ${category.wireKey}.")
             return false
         }
@@ -540,8 +563,8 @@ object PushNotificationManager {
         val openIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(PushExtras.FROM_NOTIFICATION, "true")
-            putExtra(PushExtras.TYPE, category.wireKey)
-            putExtra(PushExtras.TARGET, destination.routeOrTab)
+            putExtra(PushExtras.TYPE, coachCategory.wireKey)
+            putExtra(PushExtras.TARGET, effectiveRoute)
             destination.version?.let { putExtra(PushExtras.VERSION, it) }
             putExtra(PushExtras.NOTIFICATION_ID, dedupeKey)
         }
@@ -552,17 +575,18 @@ object PushNotificationManager {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val priority = when (category) {
-            PushCategory.RELEASE, PushCategory.UPDATE -> NotificationCompat.PRIORITY_HIGH
+        val priority = when {
+            category == PushCategory.RELEASE || category == PushCategory.UPDATE -> NotificationCompat.PRIORITY_HIGH
+            coachCategory == CoachNotificationCategory.STREAK_MILESTONE -> NotificationCompat.PRIORITY_HIGH
             else -> NotificationCompat.PRIORITY_DEFAULT
         }
-        val actionLabel = when (destination.routeOrTab) {
+        val actionLabel = when (effectiveRoute) {
             "changelog" -> "What's New"
             "learn" -> "Open Learn"
             else -> "Open App"
         }
 
-        val notification = NotificationCompat.Builder(context, category.channelId)
+        val notification = NotificationCompat.Builder(context, effectiveChannelId)
             .setSmallIcon(R.drawable.ic_stat_yatra)
             .setColor(0xFF1E3F35.toInt())
             .setContentTitle(cleanTitle)
@@ -579,31 +603,28 @@ object PushNotificationManager {
 
         return try {
             NotificationManagerCompat.from(context).notify(dedupeKey, notifId, notification)
-            val nowMs = System.currentTimeMillis()
-            val coachCategory = when (category) {
-                PushCategory.RELEASE, PushCategory.UPDATE -> CoachNotificationCategory.RELEASE
-                PushCategory.ANNOUNCEMENT -> CoachNotificationCategory.ANNOUNCEMENT
-                PushCategory.FEATURE -> CoachNotificationCategory.FEATURE
-            }
-            SmartNotificationScheduler.recordHistoryItem(
-                context,
-                LocalNotifHistoryItem(
-                    notificationId = SmartNotificationScheduler.sanitizeFirestoreDocId(dedupeKey),
-                    category = coachCategory.wireKey,
-                    title = cleanTitle,
-                    body = cleanBody,
-                    rationale = destination.version?.let { "Official release alert for v$it" } ?: "Delivered via Firebase Cloud Messaging.",
-                    targetRoute = destination.routeOrTab,
-                    status = "delivered",
-                    source = "fcm_push",
-                    aiModel = "",
-                    dedupeKey = dedupeKey,
-                    scheduledForMs = nowMs,
-                    deliveredAtMs = nowMs,
-                    openedAtMs = 0L,
-                    createdAtMs = nowMs
+            if (recordHistory) {
+                val nowMs = System.currentTimeMillis()
+                SmartNotificationScheduler.recordHistoryItem(
+                    context,
+                    LocalNotifHistoryItem(
+                        notificationId = SmartNotificationScheduler.sanitizeFirestoreDocId(dedupeKey),
+                        category = coachCategory.wireKey,
+                        title = cleanTitle,
+                        body = cleanBody,
+                        rationale = destination.version?.let { "Official release alert for v$it" } ?: "Delivered via Firebase Cloud Messaging.",
+                        targetRoute = effectiveRoute,
+                        status = "delivered",
+                        source = "fcm_push",
+                        aiModel = "",
+                        dedupeKey = dedupeKey,
+                        scheduledForMs = nowMs,
+                        deliveredAtMs = nowMs,
+                        openedAtMs = 0L,
+                        createdAtMs = nowMs
+                    )
                 )
-            )
+            }
             true
         } catch (e: SecurityException) {
             Log.w(FCM_TAG, "Notification permission denied while posting FCM alert", e)
@@ -612,6 +633,81 @@ object PushNotificationManager {
             Log.e(FCM_TAG, "Failed to post FCM notification", e)
             false
         }
+    }
+
+    fun matchesCampaignAudience(
+        campaign: AdminNotificationCampaign,
+        profile: UserProfile,
+        uid: String,
+        nowMs: Long = System.currentTimeMillis()
+    ): Boolean {
+        return when (campaign.targetAudience.trim().lowercase(Locale.ROOT)) {
+            "", "all" -> true
+            "level_0_1" -> profile.currentLevel in 0L..1L
+            "level_2_3" -> profile.currentLevel in 2L..3L
+            "level_4_plus" -> profile.currentLevel >= 4L
+            "level_0" -> profile.currentLevel == 0L
+            "level_1" -> profile.currentLevel == 1L
+            "level_2" -> profile.currentLevel == 2L
+            "level_3" -> profile.currentLevel == 3L
+            "level_4" -> profile.currentLevel == 4L
+            "active_7d" -> DateUtils.isWithinDays(profile.lastActiveDate, 7, nowMs)
+            "inactive_30d" -> profile.lastActiveDate.isBlank() || !DateUtils.isWithinDays(profile.lastActiveDate, 30, nowMs)
+            "custom_uid", "custom" -> !campaign.targetUserId.isNullOrBlank() && campaign.targetUserId.trim() == uid
+            else -> false
+        }
+    }
+
+    /**
+     * Evaluates live admin broadcast campaigns observed from Firestore and delivers unseen
+     * matching notifications to this user's Android device without duplicating past deliveries.
+     */
+    fun deliverAdminCampaignNotifications(
+        context: Context,
+        campaigns: List<AdminNotificationCampaign>,
+        profile: UserProfile,
+        uid: String,
+        isAdmin: Boolean = false,
+        nowMs: Long = System.currentTimeMillis()
+    ): List<AdminNotificationCampaign> {
+        val windowMs = 14L * 24L * 60L * 60L * 1000L
+        val eligible = campaigns
+            .filter { camp ->
+                camp.id.isNotBlank() &&
+                    camp.status == "sent" &&
+                    matchesCampaignAudience(camp, profile, uid, nowMs) &&
+                    ((camp.createdAt?.toDate()?.time ?: nowMs) >= nowMs - windowMs)
+            }
+            .sortedBy { it.createdAt?.toDate()?.time ?: nowMs }
+            .take(5)
+
+        val delivered = mutableListOf<AdminNotificationCampaign>()
+        val notificationsEnabled = ReminderManager.areNotificationsFullyEnabled(context)
+        eligible.forEach { camp ->
+            val keyId = "campaign_${camp.id}"
+            if (notificationsEnabled) {
+                val posted = showNotification(
+                    context = context,
+                    title = camp.title,
+                    body = camp.message,
+                    data = mapOf(
+                        PushExtras.TYPE to camp.category,
+                        PushExtras.TARGET to camp.targetRoute.ifBlank { "home" },
+                        PushExtras.NOTIFICATION_ID to keyId
+                    ),
+                    bypassPreferenceCheck = false,
+                    bypassDedupeCheck = false,
+                    recordHistory = isAdmin
+                )
+                if (posted) delivered.add(camp)
+            } else {
+                // If system notification permission is off, still dedupe and surface in-app alert once
+                if (markNotificationDisplayedIfNew(context, "id:$keyId", nowMs)) {
+                    delivered.add(camp)
+                }
+            }
+        }
+        return delivered
     }
 
     /**

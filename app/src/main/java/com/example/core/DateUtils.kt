@@ -34,4 +34,12 @@ object DateUtils {
     fun currentMonthPrefix(): String = todayKey().take(7)
 
     fun dayOfYear(): Int = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+
+    fun isWithinDays(dateKey: String, days: Int, nowMs: Long = System.currentTimeMillis()): Boolean {
+        val clean = dateKey.trim()
+        if (clean.length != 10) return false
+        val parsed = runCatching { keyFormat.parse(clean)?.time }.getOrNull() ?: return false
+        val windowMs = days.coerceAtLeast(0).toLong() * 24L * 60L * 60L * 1000L
+        return parsed >= (nowMs - windowMs)
+    }
 }

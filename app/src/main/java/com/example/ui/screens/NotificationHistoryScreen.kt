@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.FilterChip
@@ -55,14 +56,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.core.ADMIN_EMAIL
 import com.example.core.CoachNotificationCategory
 import com.example.core.GeneratedCoachNotification
 import com.example.core.LocalNotifHistoryItem
 import com.example.core.SmartNotifSettings
 import com.example.core.SmartNotificationScheduler
+import com.example.core.isCurrentUserAdmin
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraCard
@@ -102,6 +106,7 @@ fun NotificationHistoryScreen(
     aiNotice: String?,
     onRefreshAiQueue: () -> Unit,
     onPreviewCoachAlert: () -> Unit,
+    onSendCoachToAll: (GeneratedCoachNotification) -> Unit = {},
     onOpenItem: (LocalNotifHistoryItem) -> Unit,
     onOpenQueueRoute: (String) -> Unit,
     onMarkAllRead: () -> Unit,
@@ -109,8 +114,63 @@ fun NotificationHistoryScreen(
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
+    if (!isCurrentUserAdmin()) {
+        YatraAtmosphericBackground {
+            Column(modifier = Modifier.fillMaxSize()) {
+                YatraTopBar(
+                    title = "Coach Inbox & History",
+                    onBack = onBack,
+                    backTestTag = "notif_history_locked_back_button"
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    YatraCard(
+                        shape = RoundedCornerShape(24.dp),
+                        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+                        borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.45f),
+                        contentPadding = PaddingValues(24.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 420.dp)
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                Icons.Rounded.Lock,
+                                contentDescription = "Locked",
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(40.dp)
+                            )
+                            Text(
+                                "Admin Only",
+                                fontFamily = EditorialSerif,
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                            Text(
+                                "Notification History & AI Coach broadcasts are restricted to the owner account ($ADMIN_EMAIL).",
+                                style = MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
     var selectedFilter by remember { mutableStateOf("all") }
     var showClearConfirm by remember { mutableStateOf(false) }
+    var pendingSendAllCoachItem by remember { mutableStateOf<GeneratedCoachNotification?>(null) }
 
     val filteredHistory = remember(history, selectedFilter) {
         if (selectedFilter == "all") history
@@ -237,7 +297,8 @@ fun NotificationHistoryScreen(
                         items(upcomingQueue, key = { "q_${it.id}" }) { item ->
                             QueuedCoachCard(
                                 item = item,
-                                onClick = { onOpenQueueRoute(item.targetRoute) }
+                                onClick = { onOpenQueueRoute(item.targetRoute) },
+                                onSendToAll = { pendingSendAllCoachItem = item }
                             )
                         }
                     }
@@ -329,6 +390,35 @@ fun NotificationHistoryScreen(
             )
         }
     }
+
+    pendingSendAllCoachItem?.let { coachItem ->
+        YatraModalDialog(
+            onDismissRequest = { pendingSendAllCoachItem = null },
+            title = "Send AI Coach Note to All Users?",
+            subtitleGu = "બધા જ યુઝર્સને આ AI કોચ નોટિફિકેશન મોકલવાની પુષ્ટિ કરો.",
+            variant = YatraModalVariant.CONFIRMATION,
+            icon = Icons.Rounded.Send,
+            confirmText = "Send to All",
+            onConfirm = {
+                onSendCoachToAll(coachItem)
+                pendingSendAllCoachItem = null
+            },
+            dismissText = "Cancel"
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = coachItem.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = coachItem.body,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -342,7 +432,8 @@ private fun MetricItem(value: String, label: String) {
 @Composable
 private fun QueuedCoachCard(
     item: GeneratedCoachNotification,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onSendToAll: () -> Unit
 ) {
     val isAi = item.source == "ai_coach"
     Surface(
@@ -401,6 +492,16 @@ private fun QueuedCoachCard(
                     color = MaterialTheme.colorScheme.secondary
                 )
             }
+            YatraSecondaryButton(
+                text = "Send to All Users",
+                onClick = onSendToAll,
+                leadingIcon = Icons.Rounded.Send,
+                height = YatraLayout.buttonHeightCompact,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+                    .testTag("notif_send_all_${item.category.wireKey}")
+            )
         }
     }
 }

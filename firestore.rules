@@ -353,11 +353,11 @@ service cloud.firestore {
         allow delete: if isValidId(userId) && isValidId(tokenId) && isOwner(userId);
       }
 
-      // Personalized AI & FCM notification history and delivery status (owner-only)
+      // Personalized AI & FCM notification history and delivery status (admin-only)
       match /notificationHistory/{notifId} {
-        allow get: if isValidId(userId) && isValidId(notifId) && isOwner(userId);
-        allow list: if isValidId(userId) && isOwner(userId);
-        allow create: if isValidId(userId) && isValidId(notifId) && isOwner(userId) &&
+        allow get: if isValidId(userId) && isValidId(notifId) && isAdmin() && isOwner(userId);
+        allow list: if isValidId(userId) && isAdmin() && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(notifId) && isAdmin() && isOwner(userId) &&
           incoming().notificationId is string && incoming().notificationId == notifId &&
           incoming().category in [
             'daily_reminder', 'vocab_grammar', 'speaking_listening',
@@ -387,7 +387,7 @@ service cloud.firestore {
             'status', 'source', 'aiModel', 'dedupeKey',
             'scheduledForMs', 'deliveredAtMs', 'openedAtMs', 'createdAt', 'updatedAt'
           ]);
-        allow update: if isValidId(userId) && isValidId(notifId) && isOwner(userId) &&
+        allow update: if isValidId(userId) && isValidId(notifId) && isAdmin() && isOwner(userId) &&
           incoming().notificationId == existing().notificationId &&
           incoming().createdAt == existing().createdAt &&
           incoming().status in ['scheduled', 'delivered', 'opened', 'suppressed', 'failed'] &&
@@ -397,7 +397,7 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly([
             'status', 'deliveredAtMs', 'openedAtMs', 'updatedAt'
           ]);
-        allow delete: if isValidId(userId) && isValidId(notifId) && isOwner(userId);
+        allow delete: if isValidId(userId) && isValidId(notifId) && isAdmin() && isOwner(userId);
       }
     }
 
@@ -532,19 +532,37 @@ service cloud.firestore {
       allow delete: if configId == 'latest' && isAdmin();
     }
 
-    // Admin-managed push notification campaigns (signed-in read, admin write)
+    // Admin-managed push notification campaigns (signed-in read for live delivery, admin write)
     match /adminNotificationCampaigns/{campaignId} {
       allow get, list: if isSignedIn();
-      allow create, update: if isAdmin() &&
+      allow create, update: if isValidId(campaignId) && isAdmin() &&
         incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 120 &&
         incoming().message is string && incoming().message.size() >= 1 && incoming().message.size() <= 600 &&
-        incoming().category in ['daily_reminder', 'vocab_grammar', 'speaking_listening', 'streak_milestone', 'weekly_summary', 'lesson_suggestion', 'release', 'announcement', 'feature'] &&
-        incoming().targetAudience in ['all', 'level_0', 'level_1', 'level_2', 'level_3', 'level_4', 'active_7d', 'inactive_30d', 'custom'] &&
+        (!('imageUrl' in incoming()) || incoming().imageUrl == null || (incoming().imageUrl is string && incoming().imageUrl.size() <= 500)) &&
+        incoming().category in [
+          'daily_reminder', 'vocab_grammar', 'speaking_listening',
+          'streak_milestone', 'weekly_summary', 'lesson_suggestion',
+          'release', 'announcement', 'feature'
+        ] &&
+        incoming().targetAudience in [
+          'all', 'level_0_1', 'level_2_3', 'level_4_plus',
+          'level_0', 'level_1', 'level_2', 'level_3', 'level_4',
+          'active_7d', 'inactive_30d', 'custom_uid', 'custom'
+        ] &&
+        (!('targetUserId' in incoming()) || incoming().targetUserId == null || (incoming().targetUserId is string && incoming().targetUserId.size() <= 128)) &&
+        incoming().targetRoute is string && incoming().targetRoute.size() >= 1 && incoming().targetRoute.size() <= 80 &&
         incoming().status in ['sent', 'scheduled', 'pending', 'failed', 'draft'] &&
         incoming().senderEmail == 'patelhet.0507@gmail.com' &&
+        incoming().sentCount is int && incoming().sentCount >= 0 &&
+        incoming().failedCount is int && incoming().failedCount >= 0 &&
         isValidTimestamp(incoming().createdAt) &&
-        isValidTimestamp(incoming().updatedAt);
-      allow delete: if isAdmin();
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().keys().hasOnly([
+          'title', 'message', 'imageUrl', 'category', 'targetAudience',
+          'targetUserId', 'targetRoute', 'status', 'senderEmail',
+          'sentCount', 'failedCount', 'scheduledFor', 'createdAt', 'updatedAt'
+        ]);
+      allow delete: if isValidId(campaignId) && isAdmin();
     }
   }
 }

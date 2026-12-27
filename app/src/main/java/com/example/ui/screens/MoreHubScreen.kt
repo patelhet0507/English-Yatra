@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.core.isCurrentUserAdmin
 import com.example.data.model.UserProfile
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.StaggeredEntrance
@@ -121,17 +122,17 @@ fun MoreHubScreen(
                         accent = hasUnseenChangelog
                     )
                 )
-                add(
-                    HubRowData(
-                        title = if (unreadNotificationsCount > 0) "Coach Inbox ($unreadNotificationsCount new)" else "Notification History & AI Coach",
-                        subtitleGu = "AI કોચ નોટ્સ અને નોટિફિકેશન ઇતિહાસ",
-                        icon = Icons.Outlined.NotificationsNone,
-                        route = "notification_history",
-                        accent = unreadNotificationsCount > 0
-                    )
-                )
                 add(HubRowData("Settings & Streak Alerts", "થીમ, ફોન્ટ સાઈઝ, રિમાઇન્ડર અને લૉગઆઉટ", Icons.Outlined.Settings, "settings"))
-                if (isAdmin) {
+                if (isAdmin && isCurrentUserAdmin()) {
+                    add(
+                        HubRowData(
+                            title = if (unreadNotificationsCount > 0) "Notification History & AI Coach ($unreadNotificationsCount new)" else "Notification History & AI Coach",
+                            subtitleGu = "AI કોચ નોટ્સ, નોટિફિકેશન ઇતિહાસ અને બ્રૉડકાસ્ટ",
+                            icon = Icons.Outlined.NotificationsNone,
+                            route = "notification_history",
+                            accent = unreadNotificationsCount > 0
+                        )
+                    )
                     add(HubRowData("Admin Console", "પાઠ, શબ્દો, આંકડા અને રિપોર્ટ્સ", Icons.Outlined.AdminPanelSettings, "admin", accent = true))
                 }
             }

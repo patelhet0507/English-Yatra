@@ -504,6 +504,7 @@ object SmartNotificationScheduler {
     }
 
     private fun syncHistoryItemToFirestore(context: Context, item: LocalNotifHistoryItem) {
+        if (!isCurrentUserAdmin()) return
         val uid = runCatching { Firebase.auth.currentUser?.uid }.getOrNull() ?: return
         val safeId = sanitizeFirestoreDocId(item.notificationId)
         val appContext = context.applicationContext
@@ -539,6 +540,7 @@ object SmartNotificationScheduler {
         deliveredAtMs: Long,
         openedAtMs: Long
     ) {
+        if (!isCurrentUserAdmin()) return
         val uid = runCatching { Firebase.auth.currentUser?.uid }.getOrNull() ?: return
         val safeId = sanitizeFirestoreDocId(notificationId)
         val appContext = context.applicationContext
@@ -777,6 +779,10 @@ class SmartNotificationReceiver : BroadcastReceiver() {
     private val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onReceive(context: Context, intent: Intent?) {
+        if (!isCurrentUserAdmin()) {
+            SmartNotificationScheduler.cancelSmartCoachAlerts(context)
+            return
+        }
         val action = intent?.action ?: ACTION_SMART_COACH_ALERT
         if (action == Intent.ACTION_BOOT_COMPLETED) {
             SmartNotificationScheduler.scheduleNextSmartCoachAlert(context)

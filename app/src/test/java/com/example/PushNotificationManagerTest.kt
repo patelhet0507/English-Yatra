@@ -210,4 +210,146 @@ class PushNotificationManagerTest {
         assertEquals(PushChannels.RELEASES, posted.channelId)
         assertEquals("changelog", shadowOf(posted.contentIntent).savedIntent.getStringExtra(PushExtras.TARGET))
     }
+
+    @Test
+    fun matchesCampaignAudience_filtersAllSegmentsAccurately() {
+        val nowMs = 1_780_000_000_000L
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        val recentDate = fmt.format(java.util.Date(nowMs - 2L * 24L * 60L * 60L * 1000L))
+        val oldDate = fmt.format(java.util.Date(nowMs - 45L * 24L * 60L * 60L * 1000L))
+
+        val beginner = com.example.data.model.UserProfile(currentLevel = 1L, lastActiveDate = recentDate)
+        val intermediate = com.example.data.model.UserProfile(currentLevel = 2L, lastActiveDate = oldDate)
+        val advanced = com.example.data.model.UserProfile(currentLevel = 4L, lastActiveDate = "")
+
+        assertTrue(
+            PushNotificationManager.matchesCampaignAudience(
+                com.example.data.model.AdminNotificationCampaign(targetAudience = "all"),
+                beginner,
+                "u1",
+                nowMs
+            )
+        )
+        assertTrue(
+            PushNotificationManager.matchesCampaignAudience(
+                com.example.data.model.AdminNotificationCampaign(targetAudience = "level_0_1"),
+                beginner,
+                "u1",
+                nowMs
+            )
+        )
+        assertFalse(
+            PushNotificationManager.matchesCampaignAudience(
+                com.example.data.model.AdminNotificationCampaign(targetAudience = "level_0_1"),
+                intermediate,
+                "u2",
+                nowMs
+            )
+        )
+        assertTrue(
+            PushNotificationManager.matchesCampaignAudience(
+                com.example.data.model.AdminNotificationCampaign(targetAudience = "level_2_3"),
+                intermediate,
+                "u2",
+                nowMs
+            )
+        )
+        assertTrue(
+            PushNotificationManager.matchesCampaignAudience(
+                com.example.data.model.AdminNotificationCampaign(targetAudience = "level_4_plus"),
+                advanced,
+                "u3",
+                nowMs
+            )
+        )
+        assertTrue(
+            PushNotificationManager.matchesCampaignAudience(
+                com.example.data.model.AdminNotificationCampaign(targetAudience = "active_7d"),
+                beginner,
+                "u1",
+                nowMs
+            )
+        )
+        assertFalse(
+            PushNotificationManager.matchesCampaignAudience(
+                com.example.data.model.AdminNotificationCampaign(targetAudience = "active_7d"),
+                intermediate,
+                "u2",
+                nowMs
+            )
+        )
+        assertTrue(
+            PushNotificationManager.matchesCampaignAudience(
+                com.example.data.model.AdminNotificationCampaign(targetAudience = "inactive_30d"),
+                intermediate,
+                "u2",
+                nowMs
+            )
+        )
+        assertTrue(
+            PushNotificationManager.matchesCampaignAudience(
+                com.example.data.model.AdminNotificationCampaign(targetAudience = "custom_uid", targetUserId = "u2"),
+                intermediate,
+                "u2",
+                nowMs
+            )
+        )
+        assertFalse(
+            PushNotificationManager.matchesCampaignAudience(
+                com.example.data.model.AdminNotificationCampaign(targetAudience = "custom_uid", targetUserId = "u2"),
+                beginner,
+                "u1",
+                nowMs
+            )
+        )
+    }
+
+    @Test
+    fun deliverAdminCampaignNotifications_postsSentBroadcastOnceAndRespectsDrafts() {
+        val nm = app.getSystemService(NotificationManager::class.java)
+        val profile = com.example.data.model.UserProfile(currentLevel = 1L)
+        val campaigns = listOf(
+            com.example.data.model.AdminNotificationCampaign(
+                id = "camp_sent_all",
+                title = "Weekend Practice Challenge",
+                message = "Complete 1 lesson today for bonus XP!",
+                category = "announcement",
+                targetAudience = "all",
+                targetRoute = "learn",
+                status = "sent"
+            ),
+            com.example.data.model.AdminNotificationCampaign(
+                id = "camp_draft",
+                title = "Not Ready Yet",
+                message = "Draft should stay unpublished",
+                category = "announcement",
+                targetAudience = "all",
+                targetRoute = "home",
+                status = "scheduled"
+            )
+        )
+
+        val first = PushNotificationManager.deliverAdminCampaignNotifications(
+            context = app,
+            campaigns = campaigns,
+            profile = profile,
+            uid = "learner_1",
+            isAdmin = false
+        )
+        assertEquals(1, first.size)
+        assertEquals("camp_sent_all", first.first().id)
+        assertEquals(1, shadowOf(nm).allNotifications.size)
+        assertTrue(com.example.core.SmartNotificationScheduler.getHistory(app).isEmpty())
+
+        // Re-evaluating the same campaigns does not duplicate the alert
+        val second = PushNotificationManager.deliverAdminCampaignNotifications(
+            context = app,
+            campaigns = campaigns,
+            profile = profile,
+            uid = "learner_1",
+            isAdmin = false
+        )
+        assertTrue(second.isEmpty())
+        assertEquals(1, shadowOf(nm).allNotifications.size)
+    }
 }

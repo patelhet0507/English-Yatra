@@ -50,6 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,9 +67,11 @@ import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 import com.example.core.ADMIN_EMAIL
 import com.example.core.AppUpdateManager
+import com.example.core.diagnoseAppCheckForAdmin
 import com.example.core.ensureAndReadDebugAppCheckSecret
 import com.example.core.getAppCheckModeSummary
 import com.example.core.isCurrentUserAdmin
+import kotlinx.coroutines.launch
 import com.example.data.model.AdminNotificationCampaign
 import com.example.data.model.AppUpdateConfig
 import com.example.data.model.ContentReport
@@ -156,6 +159,8 @@ fun AdminPanelScreen(
         targetRoute: String,
         status: String
     ) -> Unit = { _, _, _, _, _, _, _, _ -> },
+    onPublishCampaignNow: (String) -> Unit = {},
+    onOpenNotificationHistory: () -> Unit = {},
     onDeleteCampaign: (String) -> Unit = {},
     onGenerateAiCampaign: (topic: String, tone: String, category: String, onResult: (String, String) -> Unit) -> Unit = { _, _, _, _ -> },
     onPublishOverride: (kind: String, title: String, gujaratiTitle: String, levelIndex: Int, body: String, gujaratiBody: String) -> Unit,
@@ -321,9 +326,17 @@ fun AdminPanelScreen(
                                         )
                                     }
                                     Text(
-                                        text = "Send instant or scheduled push alerts to Android devices via Firebase Cloud Messaging.",
+                                        text = "Broadcast live notifications to all or segmented learners' devices, or schedule drafts to send later.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    YatraSecondaryButton(
+                                        text = "Open Notification History & AI Coach",
+                                        onClick = onOpenNotificationHistory,
+                                        leadingIcon = Icons.Rounded.AutoAwesome,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("admin_open_notif_history_button")
                                     )
 
                                     // AI Assistant Box
@@ -470,24 +483,7 @@ fun AdminPanelScreen(
                                         }
                                     }
 
-                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                                        YatraSecondaryButton(
-                                            text = "Save as Draft / Scheduled",
-                                            onClick = {
-                                                if (notifTitle.isNotBlank() && notifMessage.isNotBlank()) {
-                                                    onPublishCampaign(
-                                                        notifTitle, notifMessage,
-                                                        notifImageUrl.takeIf { it.isNotBlank() },
-                                                        notifCategory, notifAudience,
-                                                        notifTargetUid.takeIf { it.isNotBlank() },
-                                                        notifRoute, "scheduled"
-                                                    )
-                                                    notifTitle = ""
-                                                    notifMessage = ""
-                                                }
-                                            },
-                                            modifier = Modifier.weight(1f)
-                                        )
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                         YatraPrimaryButton(
                                             text = "Send Immediately",
                                             onClick = {
@@ -509,7 +505,30 @@ fun AdminPanelScreen(
                                             },
                                             enabled = notifTitle.isNotBlank() && notifMessage.isNotBlank(),
                                             leadingIcon = Icons.Rounded.Send,
-                                            modifier = Modifier.weight(1f)
+                                            height = YatraLayout.buttonHeightCompact,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("admin_send_campaign_now_button")
+                                        )
+                                        YatraSecondaryButton(
+                                            text = "Save as Draft / Scheduled",
+                                            onClick = {
+                                                if (notifTitle.isNotBlank() && notifMessage.isNotBlank()) {
+                                                    onPublishCampaign(
+                                                        notifTitle, notifMessage,
+                                                        notifImageUrl.takeIf { it.isNotBlank() },
+                                                        notifCategory, notifAudience,
+                                                        notifTargetUid.takeIf { it.isNotBlank() },
+                                                        notifRoute, "scheduled"
+                                                    )
+                                                    notifTitle = ""
+                                                    notifMessage = ""
+                                                }
+                                            },
+                                            enabled = notifTitle.isNotBlank() && notifMessage.isNotBlank(),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("admin_save_campaign_draft_button")
                                         )
                                     }
                                 }
@@ -546,6 +565,11 @@ fun AdminPanelScreen(
                                             Text(camp.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                                             Text("Audience: ${camp.targetAudience} • Route: ${camp.targetRoute}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                                         }
+                                        if (camp.status != "sent") {
+                                            IconButton(onClick = { onPublishCampaignNow(camp.id) }) {
+                                                Icon(Icons.Rounded.Send, contentDescription = "Send campaign now", tint = MaterialTheme.colorScheme.primary)
+                                            }
+                                        }
                                         IconButton(onClick = { onDeleteCampaign(camp.id) }) {
                                             Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete campaign", tint = MaterialTheme.colorScheme.error)
                                         }
@@ -560,14 +584,20 @@ fun AdminPanelScreen(
                         item {
                             val context = LocalContext.current
                             val clipboard = LocalClipboardManager.current
+                            val diagScope = rememberCoroutineScope()
                             var debugToken by remember { mutableStateOf<String?>(null) }
                             var copiedToken by remember { mutableStateOf(false) }
+                            var diagStatus by remember { mutableStateOf<String?>(null) }
+                            var runningDiag by remember { mutableStateOf(false) }
                             val modeSummary = remember(context) { getAppCheckModeSummary(context) }
 
                             LaunchedEffect(Unit) {
                                 if (BuildConfig.DEBUG) {
                                     debugToken = ensureAndReadDebugAppCheckSecret(context)
                                 }
+                                runningDiag = true
+                                diagStatus = diagnoseAppCheckForAdmin(context)
+                                runningDiag = false
                             }
 
                             YatraCard(modifier = Modifier.fillMaxWidth()) {
@@ -587,6 +617,38 @@ fun AdminPanelScreen(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                    YatraSecondaryButton(
+                                        text = if (runningDiag) "Testing App Check..." else "Run Live App Check Test",
+                                        leadingIcon = Icons.Rounded.VerifiedUser,
+                                        enabled = !runningDiag,
+                                        onClick = {
+                                            runningDiag = true
+                                            diagScope.launch {
+                                                diagStatus = diagnoseAppCheckForAdmin(context)
+                                                runningDiag = false
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    if (!diagStatus.isNullOrBlank()) {
+                                        Surface(
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                Text(
+                                                    text = diagStatus!!,
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                                YatraGhostButton(
+                                                    text = "Copy Diagnostic Output",
+                                                    onClick = { clipboard.setText(AnnotatedString(diagStatus!!)) }
+                                                )
+                                            }
+                                        }
+                                    }
                                     if (BuildConfig.DEBUG) {
                                         Surface(
                                             shape = RoundedCornerShape(12.dp),
@@ -617,11 +679,6 @@ fun AdminPanelScreen(
                                                 }
                                             }
                                         }
-                                        Text(
-                                            text = "Tip: Add RELEASE_KEYSTORE_BASE64, STORE_PASSWORD & KEY_PASSWORD to GitHub Secrets so GitHub Releases build a Release APK (uses reCAPTCHA automatically with no debug tokens needed).",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
                                     }
                                 }
                             }

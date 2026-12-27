@@ -739,20 +739,32 @@ class YatraRepository(private val db: FirebaseFirestore) {
         targetRoute: String,
         status: String
     ): Result<Unit> {
-        val path = "adminNotificationCampaigns"
+        var path = "adminNotificationCampaigns"
         return try {
-            val uid = requireUserId()
+            requireUserId()
+            val cleanTitle = title.trim().take(120)
+            val cleanMessage = message.trim().take(600)
+            if (cleanTitle.isBlank() || cleanMessage.isBlank()) {
+                return Result.failure(IllegalArgumentException("Title and message are required."))
+            }
+            val cleanAudience = targetAudience.trim().ifBlank { "all" }
+            val cleanTargetUid = targetUserId?.trim()?.take(128)?.takeIf { it.isNotBlank() }
+            if ((cleanAudience == "custom_uid" || cleanAudience == "custom") && cleanTargetUid == null) {
+                return Result.failure(IllegalArgumentException("Enter a Target User Firebase UID."))
+            }
+            val cleanImage = imageUrl?.trim()?.take(500)?.takeIf { it.startsWith("https://") }
             val ref = db.collection("adminNotificationCampaigns").document()
+            path = ref.path
             ref.set(
                 mapOf(
-                    "title" to title.trim().take(120),
-                    "message" to message.trim().take(600),
-                    "imageUrl" to imageUrl?.trim()?.take(500),
-                    "category" to category,
-                    "targetAudience" to targetAudience,
-                    "targetUserId" to targetUserId?.trim()?.take(128),
-                    "targetRoute" to targetRoute,
-                    "status" to status,
+                    "title" to cleanTitle,
+                    "message" to cleanMessage,
+                    "imageUrl" to cleanImage,
+                    "category" to category.trim().ifBlank { "announcement" },
+                    "targetAudience" to cleanAudience,
+                    "targetUserId" to cleanTargetUid,
+                    "targetRoute" to targetRoute.trim().ifBlank { "changelog" }.take(80),
+                    "status" to status.trim().ifBlank { "sent" },
                     "senderEmail" to "patelhet.0507@gmail.com",
                     "sentCount" to 0L,
                     "failedCount" to 0L,
@@ -761,8 +773,29 @@ class YatraRepository(private val db: FirebaseFirestore) {
                 ).filterValues { it != null }
             ).await()
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun publishAdminNotificationCampaignNow(campaignId: String): Result<Unit> {
+        val path = "adminNotificationCampaigns/$campaignId"
+        return try {
+            requireUserId()
+            db.collection("adminNotificationCampaigns").document(campaignId).update(
+                mapOf(
+                    "status" to "sent",
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
             Result.failure(e)
         }
     }

@@ -100,6 +100,7 @@ private val DAILY_TARGETS = listOf(5, 10, 15, 20)
 @Composable
 fun SettingsScreen(
     profile: UserProfile?,
+    isAdmin: Boolean = false,
     onSaveSettings: (
         displayName: String?,
         preferredLanguage: String?,
@@ -649,6 +650,7 @@ fun SettingsScreen(
                 }
 
                 YatraCard(modifier = Modifier.fillMaxWidth()) {
+                    val showAdminCoachControls = isAdmin && com.example.core.isCurrentUserAdmin()
                     val notifAllowed = ReminderManager.areNotificationsFullyEnabled(context)
                     val statusBadge = when {
                         !notifAllowed -> "Permission Needed"
@@ -657,9 +659,13 @@ fun SettingsScreen(
                         else -> "Registering"
                     }
                     val statusDetail = when {
-                        !notifAllowed -> "Turn on Android notifications to receive updates and personalized coaching even when the app is closed."
+                        !notifAllowed -> "Turn on Android notifications to receive updates even when the app is closed."
                         pushStatus.lastError != null -> "Last sync issue: ${pushStatus.lastError}"
-                        pushStatus.hasToken && pushStatus.lastSyncedAtMs > 0L -> "This device is registered for FCM push updates & smart AI coaching."
+                        pushStatus.hasToken && pushStatus.lastSyncedAtMs > 0L -> if (showAdminCoachControls) {
+                            "This device is registered for FCM push updates & admin AI coach broadcasts."
+                        } else {
+                            "This device is registered for release and announcement notifications."
+                        }
                         else -> "Waiting to finish registering this device with push services."
                     }
                     val habitSummary = if (hasLearnedHabit) {
@@ -677,7 +683,7 @@ fun SettingsScreen(
                                 Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    "AI Coach & Push Updates",
+                                    if (showAdminCoachControls) "AI Coach & Push Updates" else "Notification Updates",
                                     fontFamily = FredokaDisplay,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
@@ -697,147 +703,149 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        if (showAdminCoachControls) {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Icon(Icons.Rounded.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = habitSummary,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = "Alerts are automatically paused while you are using the app.",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = habitSummary,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = "Admin-only AI Coach notes can be previewed or broadcast to all users.",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+
+                            Text("Personalized Coaching Categories", style = MaterialTheme.typography.labelLarge)
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.NotificationsActive,
+                                title = "Daily Learning Reminders",
+                                subtitle = "Gentle, varied nudges timed around your routine",
+                                checked = localSmart.dailyReminders,
+                                onCheckedChange = { enable ->
+                                    requestOrUpdateSmart("dailyReminders", { it.copy(dailyReminders = enable) }, needsPermission = enable)
+                                },
+                                switchTestTag = "coach_toggle_daily"
+                            )
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.Translate,
+                                title = "Vocabulary & Grammar Tips",
+                                subtitle = "Targeted suggestions from your review queue and weak areas",
+                                checked = localSmart.vocabGrammar,
+                                onCheckedChange = { enable ->
+                                    requestOrUpdateSmart("vocabGrammar", { it.copy(vocabGrammar = enable) }, needsPermission = enable)
+                                },
+                                switchTestTag = "coach_toggle_vocab"
+                            )
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.RecordVoiceOver,
+                                title = "Speaking & Listening Practice",
+                                subtitle = "Short prompts for speaking studio and bilingual stories",
+                                checked = localSmart.speakingListening,
+                                onCheckedChange = { enable ->
+                                    requestOrUpdateSmart("speakingListening", { it.copy(speakingListening = enable) }, needsPermission = enable)
+                                },
+                                switchTestTag = "coach_toggle_speaking"
+                            )
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.AutoAwesome,
+                                title = "Streaks & Milestone Celebrations",
+                                subtitle = "Real milestone alerts as you hit genuine goals",
+                                checked = localSmart.streaksMilestones,
+                                onCheckedChange = { enable ->
+                                    requestOrUpdateSmart("streaksMilestones", { it.copy(streaksMilestones = enable) }, needsPermission = enable)
+                                },
+                                switchTestTag = "coach_toggle_streaks"
+                            )
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.Insights,
+                                title = "Weekly Progress Summaries",
+                                subtitle = "Recaps grounded in your last 7 days of real XP",
+                                checked = localSmart.weeklySummary,
+                                onCheckedChange = { enable ->
+                                    requestOrUpdateSmart("weeklySummary", { it.copy(weeklySummary = enable) }, needsPermission = enable)
+                                },
+                                switchTestTag = "coach_toggle_weekly"
+                            )
+                            PreferenceSwitchRow(
+                                icon = Icons.Rounded.MenuBook,
+                                title = "Next-Lesson Suggestions",
+                                subtitle = "Why your next lesson helps your stated learning goal",
+                                checked = localSmart.lessonSuggestions,
+                                onCheckedChange = { enable ->
+                                    requestOrUpdateSmart("lessonSuggestions", { it.copy(lessonSuggestions = enable) }, needsPermission = enable)
+                                },
+                                switchTestTag = "coach_toggle_lessons"
+                            )
+
+                            Text("Daily Coach Limit", style = MaterialTheme.typography.labelLarge)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                (1..4).forEach { cap ->
+                                    FilterChip(
+                                        selected = localSmart.maxPerDay == cap,
+                                        onClick = {
+                                            requestOrUpdateSmart("maxPerDay", { it.copy(maxPerDay = cap) })
+                                        },
+                                        label = { Text("$cap / day") },
+                                        modifier = Modifier.testTag("coach_cap_$cap")
                                     )
                                 }
                             }
-                        }
 
-                        Text("Personalized Coaching Categories", style = MaterialTheme.typography.labelLarge)
-                        PreferenceSwitchRow(
-                            icon = Icons.Rounded.NotificationsActive,
-                            title = "Daily Learning Reminders",
-                            subtitle = "Gentle, varied nudges timed around your routine",
-                            checked = localSmart.dailyReminders,
-                            onCheckedChange = { enable ->
-                                requestOrUpdateSmart("dailyReminders", { it.copy(dailyReminders = enable) }, needsPermission = enable)
-                            },
-                            switchTestTag = "coach_toggle_daily"
-                        )
-                        PreferenceSwitchRow(
-                            icon = Icons.Rounded.Translate,
-                            title = "Vocabulary & Grammar Tips",
-                            subtitle = "Targeted suggestions from your review queue and weak areas",
-                            checked = localSmart.vocabGrammar,
-                            onCheckedChange = { enable ->
-                                requestOrUpdateSmart("vocabGrammar", { it.copy(vocabGrammar = enable) }, needsPermission = enable)
-                            },
-                            switchTestTag = "coach_toggle_vocab"
-                        )
-                        PreferenceSwitchRow(
-                            icon = Icons.Rounded.RecordVoiceOver,
-                            title = "Speaking & Listening Practice",
-                            subtitle = "Short prompts for speaking studio and bilingual stories",
-                            checked = localSmart.speakingListening,
-                            onCheckedChange = { enable ->
-                                requestOrUpdateSmart("speakingListening", { it.copy(speakingListening = enable) }, needsPermission = enable)
-                            },
-                            switchTestTag = "coach_toggle_speaking"
-                        )
-                        PreferenceSwitchRow(
-                            icon = Icons.Rounded.AutoAwesome,
-                            title = "Streaks & Milestone Celebrations",
-                            subtitle = "Real milestone alerts as you hit genuine goals",
-                            checked = localSmart.streaksMilestones,
-                            onCheckedChange = { enable ->
-                                requestOrUpdateSmart("streaksMilestones", { it.copy(streaksMilestones = enable) }, needsPermission = enable)
-                            },
-                            switchTestTag = "coach_toggle_streaks"
-                        )
-                        PreferenceSwitchRow(
-                            icon = Icons.Rounded.Insights,
-                            title = "Weekly Progress Summaries",
-                            subtitle = "Recaps grounded in your last 7 days of real XP",
-                            checked = localSmart.weeklySummary,
-                            onCheckedChange = { enable ->
-                                requestOrUpdateSmart("weeklySummary", { it.copy(weeklySummary = enable) }, needsPermission = enable)
-                            },
-                            switchTestTag = "coach_toggle_weekly"
-                        )
-                        PreferenceSwitchRow(
-                            icon = Icons.Rounded.MenuBook,
-                            title = "Next-Lesson Suggestions",
-                            subtitle = "Why your next lesson helps your stated learning goal",
-                            checked = localSmart.lessonSuggestions,
-                            onCheckedChange = { enable ->
-                                requestOrUpdateSmart("lessonSuggestions", { it.copy(lessonSuggestions = enable) }, needsPermission = enable)
-                            },
-                            switchTestTag = "coach_toggle_lessons"
-                        )
-
-                        Text("Daily Coach Limit", style = MaterialTheme.typography.labelLarge)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            (1..4).forEach { cap ->
-                                FilterChip(
-                                    selected = localSmart.maxPerDay == cap,
-                                    onClick = {
-                                        requestOrUpdateSmart("maxPerDay", { it.copy(maxPerDay = cap) })
-                                    },
-                                    label = { Text("$cap / day") },
-                                    modifier = Modifier.testTag("coach_cap_$cap")
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(Icons.Rounded.NightlightRound, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Text(
+                                    "Quiet Hours (${SmartNotificationScheduler.formatHour(localSmart.quietHoursStart)} – ${SmartNotificationScheduler.formatHour(localSmart.quietHoursEnd)})",
+                                    style = MaterialTheme.typography.labelLarge
                                 )
                             }
-                        }
-
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Rounded.NightlightRound, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text(
-                                "Quiet Hours (${SmartNotificationScheduler.formatHour(localSmart.quietHoursStart)} – ${SmartNotificationScheduler.formatHour(localSmart.quietHoursEnd)})",
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
-                        Text("Start quiet hours", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            listOf(21, 22, 23, 0).forEach { hr ->
-                                FilterChip(
-                                    selected = localSmart.quietHoursStart == hr,
-                                    onClick = {
-                                        requestOrUpdateSmart("quietStart", { it.copy(quietHoursStart = hr) })
-                                    },
-                                    label = { Text(SmartNotificationScheduler.formatHour(hr)) }
-                                )
+                            Text("Start quiet hours", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                listOf(21, 22, 23, 0).forEach { hr ->
+                                    FilterChip(
+                                        selected = localSmart.quietHoursStart == hr,
+                                        onClick = {
+                                            requestOrUpdateSmart("quietStart", { it.copy(quietHoursStart = hr) })
+                                        },
+                                        label = { Text(SmartNotificationScheduler.formatHour(hr)) }
+                                    )
+                                }
                             }
-                        }
-                        Text("End quiet hours", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            listOf(6, 7, 8, 9).forEach { hr ->
-                                FilterChip(
-                                    selected = localSmart.quietHoursEnd == hr,
-                                    onClick = {
-                                        requestOrUpdateSmart("quietEnd", { it.copy(quietHoursEnd = hr) })
-                                    },
-                                    label = { Text(SmartNotificationScheduler.formatHour(hr)) }
-                                )
+                            Text("End quiet hours", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                listOf(6, 7, 8, 9).forEach { hr ->
+                                    FilterChip(
+                                        selected = localSmart.quietHoursEnd == hr,
+                                        onClick = {
+                                            requestOrUpdateSmart("quietEnd", { it.copy(quietHoursEnd = hr) })
+                                        },
+                                        label = { Text(SmartNotificationScheduler.formatHour(hr)) }
+                                    )
+                                }
                             }
                         }
 
@@ -867,28 +875,30 @@ fun SettingsScreen(
                             switchTestTag = "push_toggle_features"
                         )
 
-                        YatraPrimaryButton(
-                            text = if (unreadNotificationsCount > 0) {
-                                "Notification History & AI Coach ($unreadNotificationsCount new)"
-                            } else {
-                                "Notification History & AI Coach"
-                            },
-                            onClick = onOpenNotificationHistory,
-                            leadingIcon = Icons.Rounded.History,
-                            height = YatraLayout.buttonHeightCompact,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("settings_notif_history_button")
-                        )
-                        YatraSecondaryButton(
-                            text = if (isRefreshingAiQueue) "Preparing AI Coach Preview..." else "Preview AI Coach Alert",
-                            onClick = { requestOrSendPreview("ai_coach") },
-                            loading = isRefreshingAiQueue,
-                            leadingIcon = Icons.Rounded.AutoAwesome,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("test_ai_coach_push_button")
-                        )
+                        if (showAdminCoachControls) {
+                            YatraPrimaryButton(
+                                text = if (unreadNotificationsCount > 0) {
+                                    "Notification History & AI Coach ($unreadNotificationsCount new)"
+                                } else {
+                                    "Notification History & AI Coach"
+                                },
+                                onClick = onOpenNotificationHistory,
+                                leadingIcon = Icons.Rounded.History,
+                                height = YatraLayout.buttonHeightCompact,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("settings_notif_history_button")
+                            )
+                            YatraSecondaryButton(
+                                text = if (isRefreshingAiQueue) "Preparing AI Coach Preview..." else "Preview AI Coach Alert",
+                                onClick = { requestOrSendPreview("ai_coach") },
+                                loading = isRefreshingAiQueue,
+                                leadingIcon = Icons.Rounded.AutoAwesome,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("test_ai_coach_push_button")
+                            )
+                        }
                         YatraSecondaryButton(
                             text = "Preview Release Alert (Opens What's New)",
                             onClick = { requestOrSendPreview("release") },

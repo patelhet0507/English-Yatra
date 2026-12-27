@@ -454,7 +454,9 @@ private fun AuthenticatedYatraApp(
         val current = profile ?: return@LaunchedEffect
         val smart = SmartNotifSettings.fromProfile(current)
         SmartNotificationScheduler.saveSettings(context, smart)
-        SmartNotificationScheduler.scheduleNextSmartCoachAlert(context, smart)
+        if (isCurrentUserAdmin()) {
+            SmartNotificationScheduler.scheduleNextSmartCoachAlert(context, smart)
+        }
         val syncedPrefs = PushNotificationManager.syncPreferencesFromProfile(context, current)
         PushNotificationManager.syncTokenAndTopics(context, uid, syncedPrefs)
         pushStatusRefreshTick += 1
@@ -469,7 +471,7 @@ private fun AuthenticatedYatraApp(
         profile?.dailyXpDate
     ) {
         val current = profile ?: return@LaunchedEffect
-        if (current.onboardingCompleted) {
+        if (isCurrentUserAdmin() && current.onboardingCompleted) {
             yatraViewModel.refreshAiNotificationQueue(context, forceRefresh = false)
         }
     }
@@ -480,7 +482,7 @@ private fun AuthenticatedYatraApp(
         val current = profile ?: return@LaunchedEffect
         val prevS = baselineStreak
         val prevL = baselineLessons
-        if (prevS != null && prevL != null &&
+        if (isCurrentUserAdmin() && prevS != null && prevL != null &&
             (current.streakDays > prevS || current.lessonsCompleted > prevL)
         ) {
             yatraViewModel.triggerMilestoneNotificationIfEligible(
@@ -493,12 +495,34 @@ private fun AuthenticatedYatraApp(
         baselineLessons = current.lessonsCompleted
     }
 
+    LaunchedEffect(uid, profile?.onboardingCompleted, adminCampaigns) {
+        val current = profile ?: return@LaunchedEffect
+        if (!current.onboardingCompleted || adminCampaigns.isEmpty()) return@LaunchedEffect
+        val delivered = PushNotificationManager.deliverAdminCampaignNotifications(
+            context = context,
+            campaigns = adminCampaigns,
+            profile = current,
+            uid = uid,
+            isAdmin = isCurrentUserAdmin()
+        )
+        if (delivered.isNotEmpty() && !ReminderManager.areNotificationsFullyEnabled(context)) {
+            val latest = delivered.last()
+            snackbarHostState.showSnackbar("📣 ${latest.title}: ${latest.message}")
+        }
+    }
+
     LaunchedEffect(pendingPushDestination, profile?.onboardingCompleted, allLessonsMerged.size) {
         val destination = pendingPushDestination ?: return@LaunchedEffect
         val current = profile ?: return@LaunchedEffect
         if (!current.onboardingCompleted) return@LaunchedEffect
-        if (destination.dedupeKey?.startsWith("id:") == true) {
+        if (destination.dedupeKey?.startsWith("id:") == true && isCurrentUserAdmin()) {
             yatraViewModel.markNotificationOpened(context, destination.dedupeKey.removePrefix("id:"))
+        }
+        if (destination.routeOrTab in setOf("admin", "notification_history") && !isCurrentUserAdmin()) {
+            activeRoute = null
+            activeTab = "home"
+            onConsumePushDestination()
+            return@LaunchedEffect
         }
         activeLesson = null
         assessmentLevelFilter = null
@@ -670,6 +694,7 @@ private fun AuthenticatedYatraApp(
                                     )
                                     SettingsScreen(
                                         profile = userProfile,
+                                        isAdmin = yatraViewModel.isAdmin && isCurrentUserAdmin(),
                                         onSaveSettings = { name, lang, target, dark, sound, hints, emoji ->
                                             yatraViewModel.updateSettings(name, lang, target, dark, sound, hints, emoji)
                                         },
@@ -722,61 +747,77 @@ private fun AuthenticatedYatraApp(
                                     )
                                 }
                                 "notification_history" -> {
-                                    val smart = SmartNotifSettings.fromProfile(userProfile)
-                                    val learnedHour = SmartNotificationScheduler.learnedPreferredStudyHour(
-                                        context,
-                                        smart.preferredStudyHour,
-                                        smart
-                                    )
-                                    val navigateFromHistory: (String) -> Unit = { route ->
-                                        when {
-                                            route == "admin" && !isCurrentUserAdmin() -> activeRoute = null
-                                            MAIN_TABS.any { it.id == route } -> {
-                                                activeRoute = null
-                                                activeTab = route
-                                            }
-                                            route.startsWith("lesson/") -> {
-                                                val lessonId = route.removePrefix("lesson/")
-                                                val found = allLessonsMerged.firstOrNull { it.id == lessonId }
-                                                    ?: CurriculumCatalog.allLessons.firstOrNull { it.id == lessonId }
-                                                if (found != null) {
+                                    if (isCurrentUserAdmin()) {
+                                        val smart = SmartNotifSettings.fromProfile(userProfile)
+                                        val learnedHour = SmartNotificationScheduler.learnedPreferredStudyHour(
+                                            context,
+                                            smart.preferredStudyHour,
+                                            smart
+                                        )
+                                        val navigateFromHistory: (String) -> Unit = { route ->
+                                            when {
+                                                route == "admin" && !isCurrentUserAdmin() -> activeRoute = null
+                                                MAIN_TABS.any { it.id == route } -> {
                                                     activeRoute = null
-                                                    activeLesson = found
-                                                } else {
-                                                    activeRoute = null
-                                                    activeTab = "learn"
+                                                    activeTab = route
                                                 }
+                                                route.startsWith("lesson/") -> {
+                                                    val lessonId = route.removePrefix("lesson/")
+                                                    val found = allLessonsMerged.firstOrNull { it.id == lessonId }
+                                                        ?: CurriculumCatalog.allLessons.firstOrNull { it.id == lessonId }
+                                                    if (found != null) {
+                                                        activeRoute = null
+                                                        activeLesson = found
+                                                    } else {
+                                                        activeRoute = null
+                                                        activeTab = "learn"
+                                                    }
+                                                }
+                                                route.startsWith("assessments/") -> {
+                                                    assessmentLevelFilter = route.removePrefix("assessments/").toIntOrNull()
+                                                    activeRoute = "assessments"
+                                                }
+                                                else -> activeRoute = route
                                             }
-                                            route.startsWith("assessments/") -> {
-                                                assessmentLevelFilter = route.removePrefix("assessments/").toIntOrNull()
-                                                activeRoute = "assessments"
-                                            }
-                                            else -> activeRoute = route
                                         }
+                                        NotificationHistoryScreen(
+                                            history = mergedNotificationHistory,
+                                            upcomingQueue = aiNotifQueue,
+                                            settings = smart,
+                                            learnedPreferredHour = learnedHour,
+                                            hasLearnedHabit = SmartNotificationScheduler.hasLearnedHabit(context),
+                                            isRefreshingAi = isRefreshingAiQueue,
+                                            aiNotice = aiQueueNotice,
+                                            onRefreshAiQueue = {
+                                                yatraViewModel.refreshAiNotificationQueue(context, forceRefresh = true)
+                                            },
+                                            onPreviewCoachAlert = {
+                                                yatraViewModel.sendAiCoachPreview(context)
+                                            },
+                                            onSendCoachToAll = { item ->
+                                                yatraViewModel.publishAdminNotificationCampaign(
+                                                    title = item.title,
+                                                    message = item.body,
+                                                    imageUrl = null,
+                                                    category = item.category.wireKey,
+                                                    targetAudience = "all",
+                                                    targetUserId = null,
+                                                    targetRoute = item.targetRoute,
+                                                    status = "sent"
+                                                )
+                                            },
+                                            onOpenItem = { item ->
+                                                yatraViewModel.markNotificationOpened(context, item.notificationId)
+                                                navigateFromHistory(item.targetRoute)
+                                            },
+                                            onOpenQueueRoute = navigateFromHistory,
+                                            onMarkAllRead = { yatraViewModel.markAllNotificationsRead(context) },
+                                            onClearHistory = { yatraViewModel.clearNotificationHistory(context) },
+                                            onBack = { activeRoute = null }
+                                        )
+                                    } else {
+                                        LaunchedEffect(Unit) { activeRoute = null }
                                     }
-                                    NotificationHistoryScreen(
-                                        history = mergedNotificationHistory,
-                                        upcomingQueue = aiNotifQueue,
-                                        settings = smart,
-                                        learnedPreferredHour = learnedHour,
-                                        hasLearnedHabit = SmartNotificationScheduler.hasLearnedHabit(context),
-                                        isRefreshingAi = isRefreshingAiQueue,
-                                        aiNotice = aiQueueNotice,
-                                        onRefreshAiQueue = {
-                                            yatraViewModel.refreshAiNotificationQueue(context, forceRefresh = true)
-                                        },
-                                        onPreviewCoachAlert = {
-                                            yatraViewModel.sendAiCoachPreview(context)
-                                        },
-                                        onOpenItem = { item ->
-                                            yatraViewModel.markNotificationOpened(context, item.notificationId)
-                                            navigateFromHistory(item.targetRoute)
-                                        },
-                                        onOpenQueueRoute = navigateFromHistory,
-                                        onMarkAllRead = { yatraViewModel.markAllNotificationsRead(context) },
-                                        onClearHistory = { yatraViewModel.clearNotificationHistory(context) },
-                                        onBack = { activeRoute = null }
-                                    )
                                 }
                                 "changelog" -> ChangelogScreen(
                                     releases = changelogReleases,
@@ -846,6 +887,8 @@ private fun AuthenticatedYatraApp(
                                             onPublishCampaign = { title, message, imageUrl, category, targetAudience, targetUserId, targetRoute, status ->
                                                 yatraViewModel.publishAdminNotificationCampaign(title, message, imageUrl, category, targetAudience, targetUserId, targetRoute, status)
                                             },
+                                            onPublishCampaignNow = { id -> yatraViewModel.publishAdminCampaignNow(id) },
+                                            onOpenNotificationHistory = { activeRoute = "notification_history" },
                                             onDeleteCampaign = { id -> yatraViewModel.deleteAdminNotificationCampaign(id) },
                                             onGenerateAiCampaign = { topic, tone, category, cb ->
                                                 yatraViewModel.generateAdminNotificationAi(topic, tone, category, cb)
@@ -871,7 +914,7 @@ private fun AuthenticatedYatraApp(
                                 val useRail = maxWidth >= 600.dp
 
                                 val openRoute: (String) -> Unit = { route ->
-                                    if (route == "admin" && !isCurrentUserAdmin()) {
+                                    if (route in setOf("admin", "notification_history") && !isCurrentUserAdmin()) {
                                         activeRoute = null
                                     } else if (route.startsWith("assessments/")) {
                                         assessmentLevelFilter = route.removePrefix("assessments/").toIntOrNull()
