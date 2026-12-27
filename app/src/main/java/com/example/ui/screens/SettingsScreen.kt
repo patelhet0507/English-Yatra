@@ -407,7 +407,11 @@ fun SettingsScreen(
                                     )
                                 }
                             }
-                            ManualRule()
+                            HorizontalDivider(
+    modifier = Modifier.padding(vertical = 8.dp),
+    thickness = 1.dp,
+    color = YatraColors.hairlineBorder
+)
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
                                     text = "Avatar backup emoji",
@@ -446,7 +450,11 @@ fun SettingsScreen(
                                     }
                                 }
                             }
-                            ManualRule()
+                            HorizontalDivider(
+    modifier = Modifier.padding(vertical = 8.dp),
+    thickness = 1.dp,
+    color = YatraColors.hairlineBorder
+)
                             YatraTextField(
                                 value = name,
                                 onValueChange = { name = it },
@@ -505,7 +513,11 @@ fun SettingsScreen(
                                 }
                             }
                         }
-                        ManualRule()
+                        HorizontalDivider(
+    modifier = Modifier.padding(vertical = 8.dp),
+    thickness = 1.dp,
+    color = YatraColors.hairlineBorder
+)
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
                                 text = "Instructional Language",
@@ -516,7 +528,7 @@ fun SettingsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                ChoiceChip(
+                                YatraChoiceChip(
                                     text = "ગુજરાતી + English",
                                     selected = selectedLang == "gu",
                                     onClick = {
@@ -524,7 +536,7 @@ fun SettingsScreen(
                                         onSaveSettings(null, "gu", null, null, null, null, null)
                                     }
                                 )
-                                ChoiceChip(
+                                YatraChoiceChip(
                                     text = "English Only",
                                     selected = selectedLang == "en",
                                     onClick = {
@@ -534,9 +546,13 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                        ManualRule()
+                        HorizontalDivider(
+    modifier = Modifier.padding(vertical = 8.dp),
+    thickness = 1.dp,
+    color = YatraColors.hairlineBorder
+)
                         Column {
-                            PreferenceSwitchRow(
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.DarkMode,
                                 title = "Dark Theme",
                                 subtitle = "Easier on the eyes at night",
@@ -546,8 +562,12 @@ fun SettingsScreen(
                                     onSaveSettings(null, null, null, it, null, null, null)
                                 }
                             )
-                            ManualRule()
-                            PreferenceSwitchRow(
+                            HorizontalDivider(
+    modifier = Modifier.padding(vertical = 8.dp),
+    thickness = 1.dp,
+    color = YatraColors.hairlineBorder
+)
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.Translate,
                                 title = "Gujarati Hints",
                                 subtitle = "Show Gujarati explanations in lessons",
@@ -557,8 +577,12 @@ fun SettingsScreen(
                                     onSaveSettings(null, null, null, null, null, it, null)
                                 }
                             )
-                            ManualRule()
-                            PreferenceSwitchRow(
+                            HorizontalDivider(
+    modifier = Modifier.padding(vertical = 8.dp),
+    thickness = 1.dp,
+    color = YatraColors.hairlineBorder
+)
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.VolumeUp,
                                 title = "Sound Effects",
                                 subtitle = "Audio cues during practice",
@@ -606,9 +630,13 @@ fun SettingsScreen(
                                 }
                             }
                         }
-                        ManualRule()
+                        HorizontalDivider(
+    modifier = Modifier.padding(vertical = 8.dp),
+    thickness = 1.dp,
+    color = YatraColors.hairlineBorder
+)
                         Column {
-                            PreferenceSwitchRow(
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.NotificationsActive,
                                 title = "Streak-Saver Alerts",
                                 subtitle = "Daily nudge (${reminderHour}:00) + automatic alerts before midnight",
@@ -659,7 +687,7 @@ fun SettingsScreen(
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
                                         )
                                     }
-                                    PreferenceSwitchRow(
+                                    YatraSwitchRow(
                                         icon = Icons.Rounded.NotificationsActive,
                                         title = "Urgent Countdown Alerts",
                                         subtitle = "9:00 PM warning & 11:00 PM last-hour alert if streak is at risk",
@@ -708,7 +736,11 @@ fun SettingsScreen(
                                     .testTag("open_notification_settings_button")
                             )
                         }
-                        ManualRule()
+                        HorizontalDivider(
+    modifier = Modifier.padding(vertical = 8.dp),
+    thickness = 1.dp,
+    color = YatraColors.hairlineBorder
+)
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
                                 text = "Test Streak Notifications",
@@ -847,7 +879,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.padding(bottom = 2.dp)
                             )
-                            PreferenceSwitchRow(
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.NotificationsActive,
                                 title = "Daily Learning Reminders",
                                 subtitle = "Gentle, varied nudges timed around your routine",
@@ -857,8 +889,12 @@ fun SettingsScreen(
                                 },
                                 switchTestTag = "coach_toggle_daily"
                             )
-                            ManualRule()
-                            PreferenceSwitchRow(
+                            HorizontalDivider(
+    modifier = Modifier.padding(vertical = 8.dp),
+    thickness = 1.dp,
+    color = YatraColors.hairlineBorder
+)
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.Translate,
                                 title = "Vocabulary & Grammar Tips",
                                 subtitle = "Targeted suggestions from your review queue and weak areas",
@@ -868,8 +904,12 @@ fun SettingsScreen(
                                 },
                                 switchTestTag = "coach_toggle_vocab"
                             )
-                            ManualRule()
-                            PreferenceSwitchRow(
+                            HorizontalDivider(
+    modifier = Modifier.padding(vertical = 8.dp),
+    thickness = 1.dp,
+    color = YatraColors.hairlineBorder
+)
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.RecordVoiceOver,
                                 title = "Speaking & Listening Practice",
                                 subtitle = "Short prompts for speaking studio and bilingual stories",
@@ -879,8 +919,12 @@ fun SettingsScreen(
                                 },
                                 switchTestTag = "coach_toggle_speaking"
                             )
-                            ManualRule()
-                            PreferenceSwitchRow(
+                            HorizontalDivider(
+    modifier = Modifier.padding(vertical = 8.dp),
+    thickness = 1.dp,
+    color = YatraColors.hairlineBorder
+)
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.AutoAwesome,
                                 title = "Streaks & Milestone Celebrations",
                                 subtitle = "Real milestone alerts as you hit genuine goals",
@@ -890,8 +934,12 @@ fun SettingsScreen(
                                 },
                                 switchTestTag = "coach_toggle_streaks"
                             )
-                            ManualRule()
-                            PreferenceSwitchRow(
+                            HorizontalDivider(
+    modifier = Modifier.padding(vertical = 8.dp),
+    thickness = 1.dp,
+    color = YatraColors.hairlineBorder
+)
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.Insights,
                                 title = "Weekly Progress Summaries",
                                 subtitle = "Recaps grounded in your last 7 days of real XP",
@@ -901,8 +949,12 @@ fun SettingsScreen(
                                 },
                                 switchTestTag = "coach_toggle_weekly"
                             )
-                            ManualRule()
-                            PreferenceSwitchRow(
+                            HorizontalDivider(
+    modifier = Modifier.padding(vertical = 8.dp),
+    thickness = 1.dp,
+    color = YatraColors.hairlineBorder
+)
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.MenuBook,
                                 title = "Next-Lesson Suggestions",
                                 subtitle = "Why your next lesson helps your stated learning goal",
@@ -913,7 +965,11 @@ fun SettingsScreen(
                                 switchTestTag = "coach_toggle_lessons"
                             )
                         }
-                        ManualRule()
+                        HorizontalDivider(
+    modifier = Modifier.padding(vertical = 8.dp),
+    thickness = 1.dp,
+    color = YatraColors.hairlineBorder
+)
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
                                 text = "Daily Coach Limit",
@@ -974,7 +1030,7 @@ fun SettingsScreen(
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     if (showAdminCoachControls) "AI Coach & Push Updates" else "Notification Updates",
-                                    fontFamily = FredokaDisplay,
+                                    fontFamily = EditorialSerif,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -1022,7 +1078,7 @@ fun SettingsScreen(
                             }
 
                             Text("Personalized Coaching Categories", style = MaterialTheme.typography.labelLarge)
-                            PreferenceSwitchRow(
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.NotificationsActive,
                                 title = "Daily Learning Reminders",
                                 subtitle = "Gentle, varied nudges timed around your routine",
@@ -1032,7 +1088,7 @@ fun SettingsScreen(
                                 },
                                 switchTestTag = "coach_toggle_daily"
                             )
-                            PreferenceSwitchRow(
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.Translate,
                                 title = "Vocabulary & Grammar Tips",
                                 subtitle = "Targeted suggestions from your review queue and weak areas",
@@ -1042,7 +1098,7 @@ fun SettingsScreen(
                                 },
                                 switchTestTag = "coach_toggle_vocab"
                             )
-                            PreferenceSwitchRow(
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.RecordVoiceOver,
                                 title = "Speaking & Listening Practice",
                                 subtitle = "Short prompts for speaking studio and bilingual stories",
@@ -1052,7 +1108,7 @@ fun SettingsScreen(
                                 },
                                 switchTestTag = "coach_toggle_speaking"
                             )
-                            PreferenceSwitchRow(
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.AutoAwesome,
                                 title = "Streaks & Milestone Celebrations",
                                 subtitle = "Real milestone alerts as you hit genuine goals",
@@ -1062,7 +1118,7 @@ fun SettingsScreen(
                                 },
                                 switchTestTag = "coach_toggle_streaks"
                             )
-                            PreferenceSwitchRow(
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.Insights,
                                 title = "Weekly Progress Summaries",
                                 subtitle = "Recaps grounded in your last 7 days of real XP",
@@ -1072,7 +1128,7 @@ fun SettingsScreen(
                                 },
                                 switchTestTag = "coach_toggle_weekly"
                             )
-                            PreferenceSwitchRow(
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.MenuBook,
                                 title = "Next-Lesson Suggestions",
                                 subtitle = "Why your next lesson helps your stated learning goal",
@@ -1153,7 +1209,7 @@ fun SettingsScreen(
                         }
 
                         Text("App & Community Push Updates", style = MaterialTheme.typography.labelLarge)
-                        PreferenceSwitchRow(
+                        YatraSwitchRow(
                             icon = Icons.Rounded.RocketLaunch,
                             title = "App Releases & Updates",
                             subtitle = "Notify when a new version is published",
@@ -1161,7 +1217,7 @@ fun SettingsScreen(
                             onCheckedChange = { requestOrTogglePush("releases", it) },
                             switchTestTag = "push_toggle_releases"
                         )
-                        PreferenceSwitchRow(
+                        YatraSwitchRow(
                             icon = Icons.Rounded.Campaign,
                             title = "Announcements & Tips",
                             subtitle = "Important community updates and guidance",
@@ -1169,7 +1225,7 @@ fun SettingsScreen(
                             onCheckedChange = { requestOrTogglePush("announcements", it) },
                             switchTestTag = "push_toggle_announcements"
                         )
-                        PreferenceSwitchRow(
+                        YatraSwitchRow(
                             icon = Icons.Rounded.Forum,
                             title = "New Learning Features",
                             subtitle = "Alerts for new lessons, stories, and tools",
@@ -1230,7 +1286,11 @@ fun SettingsScreen(
                                 Spacer(Modifier.width(8.dp))
 =======
                         }
-                        ManualRule()
+                        HorizontalDivider(
+    modifier = Modifier.padding(vertical = 8.dp),
+    thickness = 1.dp,
+    color = YatraColors.hairlineBorder
+)
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1292,7 +1352,11 @@ fun SettingsScreen(
                                 }
                             }
                         }
-                        ManualRule()
+                        HorizontalDivider(
+    modifier = Modifier.padding(vertical = 8.dp),
+    thickness = 1.dp,
+    color = YatraColors.hairlineBorder
+)
                         Column {
                             Text(
                                 text = "App & Community Push Updates",
@@ -1300,7 +1364,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.padding(bottom = 2.dp)
                             )
-                            PreferenceSwitchRow(
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.RocketLaunch,
                                 title = "App Releases & Updates",
                                 subtitle = "Notify when a new version is published",
@@ -1308,8 +1372,12 @@ fun SettingsScreen(
                                 onCheckedChange = { requestOrTogglePush("releases", it) },
                                 switchTestTag = "push_toggle_releases"
                             )
-                            ManualRule()
-                            PreferenceSwitchRow(
+                            HorizontalDivider(
+    modifier = Modifier.padding(vertical = 8.dp),
+    thickness = 1.dp,
+    color = YatraColors.hairlineBorder
+)
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.Campaign,
                                 title = "Announcements & Tips",
                                 subtitle = "Important community updates and guidance",
@@ -1317,8 +1385,12 @@ fun SettingsScreen(
                                 onCheckedChange = { requestOrTogglePush("announcements", it) },
                                 switchTestTag = "push_toggle_announcements"
                             )
-                            ManualRule()
-                            PreferenceSwitchRow(
+                            HorizontalDivider(
+    modifier = Modifier.padding(vertical = 8.dp),
+    thickness = 1.dp,
+    color = YatraColors.hairlineBorder
+)
+                            YatraSwitchRow(
                                 icon = Icons.Rounded.Forum,
                                 title = "New Learning Features",
                                 subtitle = "Alerts for new lessons, stories, and tools",
@@ -1592,7 +1664,7 @@ private fun ChoiceChip(
 }
 
 @Composable
-private fun PreferenceSwitchRow(
+private fun YatraSwitchRow(
     icon: ImageVector,
     title: String,
     subtitle: String,

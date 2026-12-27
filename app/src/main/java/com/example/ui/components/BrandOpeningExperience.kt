@@ -211,13 +211,13 @@ fun BrandOpeningOverlay(
             measure.getSegment(0f, measure.length * pathProgress.value, drawnPath, true)
             drawPath(
                 path = drawnPath,
-                color = YatraColors.heroAccent.copy(alpha = 0.50f),
+                color = YatraColors.heroAccent,
                 style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
             )
             if (pathProgress.value > 0.45f) {
                 val pt = measure.getPosition(measure.length * 0.45f)
                 drawCircle(
-                    color = heroInk.copy(alpha = ((pathProgress.value - 0.45f) * 1.8f).coerceIn(0f, 0.72f)),
+                    color = heroInk,
                     radius = 3.5.dp.toPx(),
                     center = pt
                 )

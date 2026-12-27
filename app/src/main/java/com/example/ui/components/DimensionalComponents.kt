@@ -251,8 +251,7 @@ fun OpenJournal3D(
                 val layers = 4
                 for (i in layers downTo 1) {
                     val inset = i * 2.2.dp.toPx()
-                    val alpha = 0.92f - i * 0.08f
-                    val tint = YatraColors.onHeroSurface.copy(alpha = alpha)
+                    val tint = YatraColors.onHeroSurface
                     drawRoundRect(
                         color = tint,
                         topLeft = Offset(inset * 0.35f, inset * 0.4f),
@@ -355,7 +354,7 @@ fun OpenJournal3D(
                     // Subtle rim highlight
                     drawRoundRect(
                         brush = Brush.linearGradient(
-                            listOf(Color(0xFFF7F3EC).copy(alpha = 0.25f), Color.Transparent)
+                            listOf(YatraColors.onHeroSurface, Color.Transparent)
                         ),
                         cornerRadius = CornerRadius(r, r),
                         style = Stroke(width = 1.dp.toPx())
@@ -376,7 +375,7 @@ fun OpenJournal3D(
                     )
                     // Delicate terracotta bookmark tassel on left page
                     drawRect(
-                        color = accentColor.copy(alpha = 0.75f),
+                        color = accentColor,
                         topLeft = Offset(this.size.width * 0.24f, 0f),
                         size = Size(4.5.dp.toPx(), this.size.height * 0.88f)
                     )
