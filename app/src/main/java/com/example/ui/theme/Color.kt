@@ -17,7 +17,7 @@ val TealContainer = Color(0xFFDCEAE2)        // Sage mist wash (selected / tonal
 val OnTealContainer = Color(0xFF123329)
 
 // Secondary — Kiln Terracotta (human warmth, daily goal, streak)
-val SaffronSecondary = Color(0xFFB25E3D)     // Primary warm accent
+val SaffronSecondary = Color(0xFF9E4F30)     // Primary warm accent — darkened so small terracotta text passes 4.5:1 on parchment
 val SaffronSecondaryDark = Color(0xFF8F4429) // Deep kiln terracotta
 val SaffronContainer = Color(0xFFF5E3D8)     // Soft clay wash
 val OnSaffronContainer = Color(0xFF4A1E0F)
@@ -60,7 +60,7 @@ val OutlineLight = Color(0xFFDDD4C1)         // Linen hairline border
 val OutlineStrongLight = Color(0xFFC3B79F)   // Emphasised border
 val OnSurfaceLight = Color(0xFF1E2722)       // Warm pine-charcoal ink
 val OnSurfaceVariantLight = Color(0xFF626C64) // Stone secondary text
-val OnSurfaceMutedLight = Color(0xFF8A9188)
+val OnSurfaceMutedLight = Color(0xFF5F6D62)     // ≥4.5:1 on parchment for captions/hints (was #8A9188, decoration-only)
 val PaperSpotLight = Color(0xFF9C7A4A)       // Subtle aged-gold texture detail
 
 // Dark neutrals — warm graphite, moss, charcoal layers
@@ -73,7 +73,7 @@ val OutlineDark = Color(0xFF323B34)          // Refined hairline divider
 val OutlineStrongDark = Color(0xFF46534A)    // Emphasised border
 val OnSurfaceDark = Color(0xFFF0EDE2)        // Warm bone primary text
 val OnSurfaceVariantDark = Color(0xFFA9B3A8) // Sage-stone secondary text
-val OnSurfaceMutedDark = Color(0xFF7D887F)
+val OnSurfaceMutedDark = Color(0xFF98A69A)     // Readable muted text on elevated dark surfaces (was #7D887F)
 
 // Dark accents — moss sage & champagne
 val TealDarkPrimary = Color(0xFFA6C8A9)      // Muted sage primary accent

@@ -319,3 +319,45 @@ fun YatraModalDialog(
         }
     }
 }
+
+/**
+ * Standard blocking-error popup: destructive emblem, plain-language message,
+ * one clear recovery action. Use for auth expiry, failures that need a
+ * decision, and destructive confirmations belong in [YatraModalVariant.DESTRUCTIVE].
+ * Transient results should use a snackbar instead; field errors use
+ * [YatraInlineError] at the point of failure.
+ */
+@Composable
+fun YatraErrorDialog(
+    onDismissRequest: () -> Unit,
+    title: String,
+    message: String,
+    modifier: Modifier = Modifier,
+    subtitleGu: String? = null,
+    confirmText: String = "Try again",
+    onConfirm: (() -> Unit)? = null,
+    confirmTestTag: String? = null,
+    dismissText: String? = null
+) {
+    YatraModalDialog(
+        onDismissRequest = onDismissRequest,
+        title = title,
+        modifier = modifier,
+        subtitleGu = subtitleGu,
+        variant = YatraModalVariant.ERROR,
+        confirmText = confirmText,
+        onConfirm = onConfirm ?: onDismissRequest,
+        confirmTestTag = confirmTestTag,
+        dismissText = dismissText
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = YatraSpacing.sm)
+        )
+    }
+}

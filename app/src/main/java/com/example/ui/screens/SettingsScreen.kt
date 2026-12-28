@@ -56,7 +56,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -91,6 +90,7 @@ import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraDestructiveButton
 import com.example.ui.components.YatraEyebrow
 import com.example.ui.components.YatraFilterChip
+import com.example.ui.components.YatraSwitchRow
 import com.example.ui.components.YatraIconTile
 import com.example.ui.components.YatraModalDialog
 import com.example.ui.components.YatraModalVariant
@@ -1378,55 +1378,5 @@ private fun YatraChoiceChip(
     modifier: Modifier = Modifier
 ) = ChoiceChip(text = text, selected = selected, onClick = onClick, modifier = modifier)
 
-@Composable
-private fun YatraSwitchRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    switchTestTag: String? = null
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        YatraIconTile(
-            icon = icon,
-            tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            containerColor = if (checked) MaterialTheme.colorScheme.primaryContainer else YatraColors.mutedSurface,
-            size = 38
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            modifier = if (switchTestTag != null) Modifier.testTag(switchTestTag) else Modifier,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                checkedTrackColor = MaterialTheme.colorScheme.primary,
-                uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                uncheckedBorderColor = YatraColors.borderStrong
-            )
-        )
-    }
-}
+// Settings switch rows use the shared YatraSwitchRow from YatraControls
+// (whole-row tap + switchTestTag semantics), imported at the top of this file.

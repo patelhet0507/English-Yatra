@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -145,7 +147,7 @@ fun YatraSearchField(
         },
         trailingIcon = {
             if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }, modifier = Modifier.size(44.dp)) {
+                IconButton(onClick = { onQueryChange("") }, modifier = Modifier.size(YatraLayout.minTouchTarget)) {
                     Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                 }
             } else {
@@ -206,7 +208,7 @@ fun YatraSegmentedControl(
                 modifier = Modifier
                     .offset(x = indicatorOffset)
                     .width(itemWidth)
-                    .heightIn(min = 40.dp)
+                    .heightIn(min = YatraLayout.segmentedHeight)
                     .clip(RoundedCornerShape(YatraRadius.xs))
                     .background(scheme.surface)
                     .border(YatraStroke.hairline, YatraColors.hairlineBorder, RoundedCornerShape(YatraRadius.xs))
@@ -222,7 +224,7 @@ fun YatraSegmentedControl(
                     Box(
                         modifier = Modifier
                             .width(itemWidth)
-                            .heightIn(min = 40.dp)
+                            .heightIn(min = YatraLayout.segmentedHeight)
                             .clip(RoundedCornerShape(YatraRadius.xs))
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -278,7 +280,7 @@ fun YatraFilterChip(
     ) {
         Row(
             modifier = Modifier
-                .heightIn(min = 40.dp)
+                .heightIn(min = YatraLayout.chipHeight)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -395,12 +397,14 @@ fun YatraSwitchRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     icon: ImageVector? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    switchTestTag: String? = null
 ) {
     val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(YatraRadius.chip))
             .clickable(
                 interactionSource = interaction,
@@ -436,6 +440,7 @@ fun YatraSwitchRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             enabled = enabled,
+            modifier = if (switchTestTag != null) Modifier.testTag(switchTestTag) else Modifier,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                 checkedTrackColor = MaterialTheme.colorScheme.primary,
@@ -538,6 +543,47 @@ fun YatraNoticeBanner(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Inline field/quiz error shown at the point of failure: destructive icon +
+ * text on a clay-red wash. Never the only signal — always paired with words.
+ * For blocking errors use [YatraErrorDialog]; for transient results use a snackbar.
+ */
+@Composable
+fun YatraInlineError(
+    message: String,
+    modifier: Modifier = Modifier
+) {
+    if (message.isBlank()) return
+    Surface(
+        shape = RoundedCornerShape(YatraRadius.chip),
+        color = YatraColors.destructiveContainer,
+        border = BorderStroke(YatraStroke.hairline, YatraColors.destructive.copy(alpha = 0.28f)),
+        shadowElevation = 0.dp,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.ErrorOutline,
+                contentDescription = null,
+                tint = YatraColors.destructive,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = YatraColors.onDestructiveContainer,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }

@@ -39,7 +39,6 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +68,7 @@ import com.example.core.SpeechInputHelper
 import com.example.core.rememberTtsManager
 import com.example.data.curriculum.RoleplayScenario
 import com.example.data.curriculum.StoriesAndClinicData
+import com.example.ui.components.EditorialTypingDots
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.ImmersiveAudioWaveform
 import com.example.ui.components.SpeakerIconButton
@@ -501,10 +501,7 @@ fun RoleplayStudioScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp
-                                )
+                                EditorialTypingDots()
                                 Text(
                                     text = "Partner is replying...",
                                     style = MaterialTheme.typography.bodySmall,

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.EditorialSerif
 import com.example.ui.theme.YatraColors
 import com.example.ui.theme.YatraEyebrowStyle
+import com.example.ui.theme.YatraRadius
 
 /**
  * The signature editorial eyebrow: a small clay lozenge followed by tracked
@@ -144,6 +146,65 @@ fun YatraRouteRule(
             start = Offset(diamond * 2f + 8.dp.toPx(), cy),
             end = Offset(size.width, cy),
             strokeWidth = 1.dp.toPx()
+        )
+    }
+}
+
+/**
+ * Structured screen section: editorial header (eyebrow → serif title →
+ * Gujarati subtitle, optional trailing action) with consistent 14dp rhythm
+ * into its content. Use for every major section instead of hand-rolled
+ * title + spacer stacks. Sections are separated by [YatraSpacing.section]
+ * in the parent column.
+ */
+@Composable
+fun YatraSection(
+    title: String,
+    modifier: Modifier = Modifier,
+    eyebrow: String? = null,
+    subtitleGu: String? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        SectionHeader(
+            title = title,
+            subtitleGu = subtitleGu,
+            actionLabel = actionLabel,
+            onAction = onAction,
+            eyebrow = eyebrow
+        )
+        content()
+    }
+}
+
+/**
+ * "Double-bezel" section card: a muted outer shell with a hairline ring and
+ * 6dp inset, wrapping a paper inner core with a concentric smaller radius.
+ * Use for grouped settings/ledgers so sections read as machined plates
+ * rather than flat generic cards.
+ */
+@Composable
+fun YatraSectionCard(
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(YatraRadius.hero))
+            .background(YatraColors.mutedSurface.copy(alpha = 0.55f))
+            .padding(6.dp)
+    ) {
+        YatraCard(
+            shape = RoundedCornerShape(YatraRadius.card),
+            containerColor = containerColor,
+            modifier = Modifier.fillMaxWidth(),
+            content = content
         )
     }
 }

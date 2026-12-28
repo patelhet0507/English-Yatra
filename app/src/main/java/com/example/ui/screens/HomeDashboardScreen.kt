@@ -99,6 +99,7 @@ import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraBannerTone
 import com.example.ui.components.YatraCircularIconButton
 import com.example.ui.components.YatraEyebrow
+import com.example.ui.components.YatraFlipCard
 import com.example.ui.components.YatraModalDialog
 import com.example.ui.components.YatraModalVariant
 import com.example.ui.components.YatraNoticeBanner
@@ -1018,6 +1019,11 @@ private fun WordOfTheDayFeature(
         shadowElevation = 0.dp,
         modifier = modifier
     ) {
+        YatraFlipCard(
+            modifier = Modifier.fillMaxWidth(),
+            frontLabel = "Showing word of the day. Tap the card to see the meaning.",
+            backLabel = "Showing meaning and example. Tap the card to flip back.",
+            front = {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1056,24 +1062,59 @@ private fun WordOfTheDayFeature(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                GujaratiText(
-                    text = wordOfDay.gujarati,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp
-                )
-                Box(
-                    modifier = Modifier
-                        .size(3.dp)
-                        .clip(CircleShape)
-                        .background(YatraColors.borderStrong)
-                )
                 Text(
                     text = "/${wordOfDay.pronunciation}/",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            Spacer(Modifier.height(14.dp))
+            GujaratiText(
+                text = "અર્થ જોવા કાર્ડને ટેપ કરો · Tap card to reveal meaning",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        }, back = {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    YatraEyebrow("Meaning", markerColor = MaterialTheme.colorScheme.secondary)
+                    GujaratiText(
+                        text = "અર્થ અને ઉદાહરણ",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                SpeakerIconButton(
+                    onClick = onSpeak,
+                    contentDescription = "Listen to word of the day",
+                    tint = MaterialTheme.colorScheme.secondary
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            GujaratiText(
+                text = wordOfDay.gujarati,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 21.sp
+            )
+            Text(
+                text = wordOfDay.word,
+                fontFamily = EditorialSerif,
+                fontSize = 20.sp,
+                lineHeight = 25.sp,
+                color = MaterialTheme.colorScheme.onSurface
+            )
             Spacer(Modifier.height(6.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.20f))
             Spacer(Modifier.height(6.dp))
@@ -1091,6 +1132,7 @@ private fun WordOfTheDayFeature(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        })
     }
 }
 

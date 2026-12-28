@@ -54,6 +54,9 @@ object YatraLayout {
     val buttonHeightCompact = 48.dp
     val buttonHeightPrimary = 52.dp
     val buttonHeightHero = 56.dp
+    val chipHeight = 48.dp
+    val segmentedHeight = 48.dp
+    val fieldHeight = 52.dp
 }
 
 /** Signature content ratios used by editorial mastheads & heroes. */

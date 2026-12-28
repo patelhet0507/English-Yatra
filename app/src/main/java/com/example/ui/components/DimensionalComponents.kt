@@ -54,6 +54,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,7 +76,7 @@ fun DimensionalTiltSurface(
     shape: RoundedCornerShape = RoundedCornerShape(26.dp),
     containerColor: Color = YatraColors.heroSurface,
     sheenColor: Color = YatraColors.onHeroSurface,
-    maxTiltDegrees: Float = 5.5f,
+    maxTiltDegrees: Float = 8f,
     elevation: Dp = 10.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
@@ -98,7 +100,7 @@ fun DimensionalTiltSurface(
                 rotationY = rotY.value
                 scaleX = pressScale.value
                 scaleY = pressScale.value
-                cameraDistance = 14f * density
+                cameraDistance = 12f * density
                 this.shape = shape
                 shadowElevation = (elevation.toPx() * (if (pressScale.value < 0.99f) 0.65f else 1f))
                 ambientShadowColor = scrimColor.copy(alpha = if (darkTheme) 0.46f else 0.20f)
@@ -661,6 +663,97 @@ fun EditorialTypingDots(
                     .graphicsLayer { translationY = offset }
                     .background(color.copy(alpha = 0.78f), CircleShape)
             )
+        }
+    }
+}
+
+/**
+ * Alias with the shorter name screens naturally reach for. Delegates to
+ * [DimensionalTiltSurface]; tilt follows the press point and springs flat
+ * on release. Hero/featured surfaces only — never list rows.
+ */
+@Composable
+fun YatraTiltCard(
+    modifier: Modifier = Modifier,
+    shape: RoundedCornerShape = RoundedCornerShape(26.dp),
+    containerColor: Color = YatraColors.heroSurface,
+    maxTiltDegrees: Float = 8f,
+    onClick: (() -> Unit)? = null,
+    content: @Composable BoxScope.() -> Unit
+) {
+    DimensionalTiltSurface(
+        modifier = modifier,
+        shape = shape,
+        containerColor = containerColor,
+        maxTiltDegrees = maxTiltDegrees,
+        onClick = onClick,
+        content = content
+    )
+}
+
+/**
+ * True 3D flip card (front ↔ back) around the vertical axis with spring
+ * physics and a 12×density camera. Content swaps edge-on at 90° so text is
+ * never mirrored; the back face is counter-rotated so Gujarati copy reads
+ * correctly. Reduced motion swaps instantly with no rotation.
+ *
+ * Give the card an explicit height (via [modifier]) so front/back do not
+ * cause layout jumps mid-flip. TalkBack announces the visible face via
+ * [frontLabel]/[backLabel].
+ */
+@Composable
+fun YatraFlipCard(
+    modifier: Modifier = Modifier,
+    initiallyFlipped: Boolean = false,
+    frontLabel: String = "Showing front",
+    backLabel: String = "Showing back",
+    onFlipChange: ((Boolean) -> Unit)? = null,
+    front: @Composable () -> Unit,
+    back: @Composable () -> Unit
+) {
+    var flipped by remember { mutableStateOf(initiallyFlipped) }
+    val reducedMotion = rememberPrefersReducedMotion()
+    val density = LocalDensity.current.density
+    val rotation by animateFloatAsState(
+        targetValue = if (flipped) 180f else 0f,
+        animationSpec = if (reducedMotion) {
+            tween(0)
+        } else {
+            spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)
+        },
+        label = "yatra_flip_rotation"
+    )
+    Box(
+        modifier = modifier
+            .clickable {
+                flipped = !flipped
+                onFlipChange?.invoke(flipped)
+            }
+            .semantics { contentDescription = if (flipped) backLabel else frontLabel }
+    ) {
+        if (reducedMotion) {
+            if (flipped) back() else front()
+        } else {
+            if (rotation <= 90f) {
+                Box(
+                    modifier = Modifier.graphicsLayer {
+                        rotationY = rotation
+                        cameraDistance = 12f * density
+                    }
+                ) {
+                    front()
+                }
+            }
+            if (rotation > 90f) {
+                Box(
+                    modifier = Modifier.graphicsLayer {
+                        rotationY = rotation + 180f
+                        cameraDistance = 12f * density
+                    }
+                ) {
+                    back()
+                }
+            }
         }
     }
 }

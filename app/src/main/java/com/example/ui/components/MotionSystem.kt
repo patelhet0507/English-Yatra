@@ -40,6 +40,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,6 +65,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,6 +75,8 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.EditorialSerif
 import com.example.ui.theme.YatraColors
 import com.example.ui.theme.YatraElevation
+import com.example.ui.theme.YatraLayout
+import com.example.ui.theme.YatraMotionTokens
 import com.example.ui.theme.YatraRadius
 import com.example.ui.theme.YatraStroke
 import kotlinx.coroutines.delay
@@ -201,7 +205,7 @@ fun StaggeredEntrance(
     var visible by remember { mutableStateOf(reducedMotion) }
     LaunchedEffect(reducedMotion) {
         if (!visible) {
-            delay((index.coerceAtMost(3) * 24L))
+            delay(index.coerceAtMost(YatraMotionTokens.MaxStaggerIndex) * YatraMotionTokens.StaggerStepMs)
             visible = true
         }
     }
@@ -211,7 +215,10 @@ fun StaggeredEntrance(
         AnimatedVisibility(
             visible = visible,
             modifier = modifier,
-            enter = fadeIn(animationSpec = tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase))
+            enter = fadeIn(animationSpec = tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase)) +
+                slideInVertically(
+                    animationSpec = tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase)
+                ) { it / 14 }
         ) {
             content()
         }
@@ -295,7 +302,7 @@ fun YatraTopBar(
                     border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
                     shadowElevation = 0.dp,
                     modifier = (if (backTestTag != null) Modifier.testTag(backTestTag) else Modifier)
-                        .size(42.dp)
+                        .size(YatraLayout.minTouchTarget)
                         .tactilePressScale(backInteraction, pressedScale = 0.94f)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -303,7 +310,7 @@ fun YatraTopBar(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = "Back",
                             tint = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }
@@ -556,6 +563,131 @@ fun DashboardSkeletonLoading(
                     .clip(RoundedCornerShape(24.dp))
                     .shimmerPlaceholder()
             )
+        }
+    }
+}
+
+/**
+ * Generic content-shaped skeleton block. All blocks on a screen share the
+ * shimmer via [Modifier.shimmerPlaceholder]; the whole skeleton is hidden
+ * from TalkBack (decorative), so announce loading separately with a live
+ * message in the screen if needed. Reduced motion renders static blocks.
+ */
+@Composable
+fun YatraSkeletonBox(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(YatraRadius.card)
+) {
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .shimmerPlaceholder()
+            .clearAndSetSemantics { }
+    )
+}
+
+/** Vertical list of dictionary-slip / ledger-row shaped skeleton cards for first loads. */
+@Composable
+fun YatraListSkeleton(
+    modifier: Modifier = Modifier,
+    rows: Int = 5,
+    rowHeight: Dp = 84.dp
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { },
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        repeat(rows.coerceIn(1, 10)) {
+            YatraSkeletonBox(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(rowHeight)
+            )
+        }
+    }
+}
+
+/** Hero + supporting-cards skeleton for detail screens (lesson, story, vocab detail). */
+@Composable
+fun YatraCardSkeleton(
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { },
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        YatraSkeletonBox(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(168.dp),
+            shape = RoundedCornerShape(YatraRadius.hero)
+        )
+        YatraSkeletonBox(
+            modifier = Modifier
+                .fillMaxWidth(0.72f)
+                .height(20.dp),
+            shape = RoundedCornerShape(YatraRadius.stamp)
+        )
+        YatraSkeletonBox(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(96.dp)
+        )
+        YatraSkeletonBox(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(YatraLayout.buttonHeightPrimary),
+            shape = RoundedCornerShape(YatraRadius.button)
+        )
+    }
+}
+
+/**
+ * Centered in-progress indicator with an optional Gujarati/English message.
+ * Use for work at the point of need (refresh, generating, submitting);
+ * for first-load screens prefer the content-shaped skeletons above.
+ * Inline button spinners should stay inline (see YatraPrimaryButton loading).
+ */
+@Composable
+fun YatraLoadingIndicator(
+    modifier: Modifier = Modifier,
+    message: String? = null,
+    messageGu: String? = null,
+    color: Color = MaterialTheme.colorScheme.primary
+) {
+    val reducedMotion = rememberPrefersReducedMotion()
+    Column(
+        modifier = modifier.padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(36.dp),
+            color = color,
+            strokeWidth = 3.dp
+        )
+        if (!message.isNullOrBlank()) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+        if (!messageGu.isNullOrBlank()) {
+            GujaratiText(
+                text = messageGu,
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+        if (reducedMotion) {
+            // Reduced motion: the static ring above is sufficient; no extra pulse.
         }
     }
 }

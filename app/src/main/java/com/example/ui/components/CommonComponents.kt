@@ -485,22 +485,7 @@ fun SectionHeader(
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             if (!eyebrow.isNullOrBlank()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(5.dp)
-                            .clip(RoundedCornerShape(1.dp))
-                            .background(MaterialTheme.colorScheme.secondary)
-                    )
-                    Text(
-                        text = eyebrow.uppercase(),
-                        style = com.example.ui.theme.YatraEyebrowStyle,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                }
+                YatraEyebrow(eyebrow)
             }
             Text(
                 text = title,
@@ -775,7 +760,12 @@ fun LoadingStateView(message: String = "Loading your journey...") {
 }
 
 @Composable
-fun ErrorStateView(message: String, onRetry: (() -> Unit)? = null) {
+fun ErrorStateView(
+    message: String,
+    onRetry: (() -> Unit)? = null,
+    title: String = "Something went wrong",
+    retryLabel: String = "Retry"
+) {
     YatraAtmosphericBackground {
         Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
             YatraCard(
@@ -789,6 +779,14 @@ fun ErrorStateView(message: String, onRetry: (() -> Unit)? = null) {
                 ) {
                     AppLogoBadge(size = 56.dp, cornerRadius = 16.dp, mood = StreakLogoMood.CALM)
                     Text(
+                        text = title,
+                        fontFamily = EditorialSerif,
+                        fontSize = 22.sp,
+                        lineHeight = 27.sp,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
                         text = message,
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center,
@@ -796,7 +794,7 @@ fun ErrorStateView(message: String, onRetry: (() -> Unit)? = null) {
                     )
                     if (onRetry != null) {
                         YatraPrimaryButton(
-                            text = "Retry",
+                            text = retryLabel,
                             leadingIcon = Icons.Rounded.Refresh,
                             onClick = onRetry
                         )
