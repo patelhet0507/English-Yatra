@@ -95,7 +95,7 @@ fun UserAvatar(
     contentDescription: String = "User profile picture",
     onClick: (() -> Unit)? = null
 ) {
-    val authPhoto = remember { Firebase.auth.currentUser?.photoUrl?.toString() }
+    val authPhoto = remember { runCatching { Firebase.auth.currentUser?.photoUrl?.toString() }.getOrNull() }
     val resolvedUrl = photoUrl?.takeIf { it.isNotBlank() } ?: authPhoto?.takeIf { it.isNotBlank() }
     val context = LocalContext.current
 
@@ -595,7 +595,10 @@ fun DailyGoalRing(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = 6.5.dp.toPx()
             val inset = stroke / 2f + 1.dp.toPx()
-            val arcSize = androidx.compose.ui.geometry.Size(this.size.width - inset * 2f, this.size.height - inset * 2f)
+            val arcW = this.size.width - inset * 2f
+            val arcH = this.size.height - inset * 2f
+            if (arcW <= 0f || arcH <= 0f) return@Canvas
+            val arcSize = androidx.compose.ui.geometry.Size(arcW, arcH)
             val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
             // Soft recessed outer ambient ring shadow
             drawArc(

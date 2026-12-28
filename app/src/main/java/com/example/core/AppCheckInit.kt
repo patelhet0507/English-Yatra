@@ -95,8 +95,9 @@ private fun hasPersistedDebugSecret(context: Context): Boolean {
 @Synchronized
 fun configureAppCheck(context: Context, intent: Intent?) {
     try {
-        if (FirebaseApp.getApps(context).isEmpty()) {
-            FirebaseApp.initializeApp(context)
+        val appContext = context.applicationContext ?: context
+        if (FirebaseApp.getApps(appContext).isEmpty()) {
+            FirebaseApp.initializeApp(appContext)
         }
 
         val siteKey = resolveRecaptchaSiteKey(context)

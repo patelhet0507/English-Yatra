@@ -87,7 +87,6 @@ fun DimensionalTiltSurface(
     val rotX = remember { Animatable(0f) }
     val rotY = remember { Animatable(0f) }
     val pressScale = remember { Animatable(1f) }
-    var cardSize by remember { mutableStateOf(Size(1f, 1f)) }
     val scrimColor = YatraColors.scrim
     val darkTheme = YatraColors.isDark
 
@@ -145,8 +144,8 @@ fun DimensionalTiltSurface(
             modifier = Modifier
                 .fillMaxSize()
                 .drawWithContent {
-                    cardSize = size
                     drawContent()
+                    if (size.width <= 0f || size.height <= 0f) return@drawWithContent
                     // Directional warm rim light shifting opposite the tilt
                     val lightX = size.width * (0.28f - (rotY.value / maxTiltDegrees.coerceAtLeast(1f)) * 0.28f)
                     val lightY = size.height * (0.14f + (rotX.value / maxTiltDegrees.coerceAtLeast(1f)) * 0.24f)
@@ -158,7 +157,7 @@ fun DimensionalTiltSurface(
                                 Color.Transparent
                             ),
                             center = Offset(lightX, lightY),
-                            radius = size.maxDimension * 0.85f
+                            radius = (size.maxDimension * 0.85f).coerceAtLeast(1f)
                         )
                     )
                     // Whisper-thin top highlight bevel
@@ -220,6 +219,7 @@ fun OpenJournal3D(
                 .size(width = bookW * 1.65f, height = bookH * 0.34f)
                 .align(Alignment.BottomCenter)
         ) {
+            if (this.size.width <= 0f || this.size.height <= 0f) return@Canvas
             drawOval(
                 brush = Brush.radialGradient(
                     colors = listOf(
@@ -227,7 +227,7 @@ fun OpenJournal3D(
                         Color.Transparent
                     ),
                     center = Offset(this.size.width / 2f, this.size.height / 2f),
-                    radius = this.size.width * 0.5f
+                    radius = (this.size.width * 0.5f).coerceAtLeast(1f)
                 )
             )
         }
@@ -242,6 +242,7 @@ fun OpenJournal3D(
         ) {
             // Back cover bevel
             Canvas(modifier = Modifier.fillMaxSize()) {
+                if (this.size.width <= 0f || this.size.height <= 0f) return@Canvas
                 val r = 10.dp.toPx()
                 // Bottom/right page thickness illusion
                 drawRoundRect(
@@ -254,30 +255,37 @@ fun OpenJournal3D(
                 val layers = 4
                 for (i in layers downTo 1) {
                     val inset = i * 2.2.dp.toPx()
-                    val tint = onHeroSurface
-                    drawRoundRect(
-                        color = tint,
-                        topLeft = Offset(inset * 0.35f, inset * 0.4f),
-                        size = Size(this.size.width - inset, this.size.height - inset * 0.9f),
-                        cornerRadius = CornerRadius(r * 0.7f, r * 0.7f)
-                    )
+                    val lw = this.size.width - inset
+                    val lh = this.size.height - inset * 0.9f
+                    if (lw > 0f && lh > 0f) {
+                        drawRoundRect(
+                            color = onHeroSurface,
+                            topLeft = Offset(inset * 0.35f, inset * 0.4f),
+                            size = Size(lw, lh),
+                            cornerRadius = CornerRadius(r * 0.7f, r * 0.7f)
+                        )
+                    }
                 }
                 // Top active page
                 val pageInset = 4.dp.toPx()
-                drawRoundRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            onHeroSurface,
-                            pageColor,
-                            onHeroSurface
+                val pw = this.size.width - pageInset * 1.6f
+                val ph = this.size.height - pageInset * 2f
+                if (pw > 0f && ph > 0f) {
+                    drawRoundRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                onHeroSurface,
+                                pageColor,
+                                onHeroSurface
+                            ),
+                            start = Offset(0f, 0f),
+                            end = Offset(this.size.width, 0f)
                         ),
-                        start = Offset(0f, 0f),
-                        end = Offset(this.size.width, 0f)
-                    ),
-                    topLeft = Offset(0f, pageInset),
-                    size = Size(this.size.width - pageInset * 1.6f, this.size.height - pageInset * 2f),
-                    cornerRadius = CornerRadius(r * 0.65f, r * 0.65f)
-                )
+                        topLeft = Offset(0f, pageInset),
+                        size = Size(pw, ph),
+                        cornerRadius = CornerRadius(r * 0.65f, r * 0.65f)
+                    )
+                }
                 // Editorial ruled lines & tiny terracotta journey path inside page
                 val lineColor = onHeroSurface
                 for (line in 0..4) {
@@ -462,6 +470,7 @@ fun DimensionalTrophyMedallion(
     Box(modifier = interactiveMod, contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val r = this.size.minDimension / 2f
+            if (r <= 0f) return@Canvas
             val center = Offset(this.size.width / 2f, this.size.height / 2f)
             // Soft cast extrusion shadow
             drawCircle(
@@ -487,7 +496,7 @@ fun DimensionalTrophyMedallion(
                         if (unlocked) goldColor.copy(alpha = 0.9f) else faceColor.copy(alpha = 0.85f)
                     ),
                     center = Offset(this.size.width * (0.36f - rotY.value / 140f), this.size.height * (0.32f + rotX.value / 140f)),
-                    radius = r * 1.15f
+                    radius = (r * 1.15f).coerceAtLeast(1f)
                 ),
                 radius = r * 0.78f,
                 center = center

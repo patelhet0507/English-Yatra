@@ -181,8 +181,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            val auth = remember { Firebase.auth }
-            var currentUser by remember { mutableStateOf(auth.currentUser) }
+            val auth = remember { runCatching { Firebase.auth }.getOrNull() }
+            if (auth == null) {
+                EnglishYatraTheme(darkTheme = isSystemInDarkTheme()) {
+                    ErrorStateView(
+                        title = "Unable to start",
+                        message = "App services could not initialize. Please close and reopen English Yatra.",
+                        onRetry = { recreate() }
+                    )
+                }
+                return@setContent
+            }
+            var currentUser by remember(auth) { mutableStateOf(auth.currentUser) }
             var showOpeningOverlay by remember { mutableStateOf(true) }
             val pushDestination by pendingPushDestination.collectAsStateWithLifecycle()
 

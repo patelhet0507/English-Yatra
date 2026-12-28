@@ -151,6 +151,7 @@ fun BrandOpeningOverlay(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
+            if (w <= 0f || h <= 0f) return@Canvas
             // Subtle warm ambient overhead light
             drawCircle(
                 brush = Brush.radialGradient(
@@ -159,40 +160,44 @@ fun BrandOpeningOverlay(
                         Color.Transparent
                     ),
                     center = Offset(w * 0.5f, h * 0.38f),
-                    radius = w * 0.65f
+                    radius = (w * 0.65f).coerceAtLeast(1f)
                 )
             )
 
             // Letterpress frame: double hairline border with corner waypoints
             val inset = 22.dp.toPx()
-            drawRect(
-                color = heroSurface,
-                topLeft = Offset(inset, inset),
-                size = androidx.compose.ui.geometry.Size(w - inset * 2f, h - inset * 2f),
-                style = Stroke(width = 1.dp.toPx())
-            )
+            if (w > inset * 2f && h > inset * 2f) {
+                drawRect(
+                    color = heroSurface,
+                    topLeft = Offset(inset, inset),
+                    size = androidx.compose.ui.geometry.Size(w - inset * 2f, h - inset * 2f),
+                    style = Stroke(width = 1.dp.toPx())
+                )
+            }
             val innerInset = 28.dp.toPx()
-            drawRect(
-                color = heroSurface,
-                topLeft = Offset(innerInset, innerInset),
-                size = androidx.compose.ui.geometry.Size(w - innerInset * 2f, h - innerInset * 2f),
-                style = Stroke(width = 1.dp.toPx())
-            )
-            val corner = 5.dp.toPx()
-            listOf(
-                Offset(innerInset, innerInset),
-                Offset(w - innerInset, innerInset),
-                Offset(innerInset, h - innerInset),
-                Offset(w - innerInset, h - innerInset)
-            ).forEach { c ->
-                val diamond = Path().apply {
-                    moveTo(c.x, c.y - corner)
-                    lineTo(c.x + corner, c.y)
-                    lineTo(c.x, c.y + corner)
-                    lineTo(c.x - corner, c.y)
-                    close()
+            if (w > innerInset * 2f && h > innerInset * 2f) {
+                drawRect(
+                    color = heroSurface,
+                    topLeft = Offset(innerInset, innerInset),
+                    size = androidx.compose.ui.geometry.Size(w - innerInset * 2f, h - innerInset * 2f),
+                    style = Stroke(width = 1.dp.toPx())
+                )
+                val corner = 5.dp.toPx()
+                listOf(
+                    Offset(innerInset, innerInset),
+                    Offset(w - innerInset, innerInset),
+                    Offset(innerInset, h - innerInset),
+                    Offset(w - innerInset, h - innerInset)
+                ).forEach { c ->
+                    val diamond = Path().apply {
+                        moveTo(c.x, c.y - corner)
+                        lineTo(c.x + corner, c.y)
+                        lineTo(c.x, c.y + corner)
+                        lineTo(c.x - corner, c.y)
+                        close()
+                    }
+                    drawPath(diamond, color = heroAccent)
                 }
-                drawPath(diamond, color = heroAccent)
             }
 
             val fullPath = Path().apply {
@@ -209,20 +214,22 @@ fun BrandOpeningOverlay(
                 )
             }
             val measure = PathMeasure().apply { setPath(fullPath, false) }
-            val drawnPath = Path()
-            measure.getSegment(0f, measure.length * pathProgress.value, drawnPath, true)
-            drawPath(
-                path = drawnPath,
-                color = heroAccent,
-                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-            )
-            if (pathProgress.value > 0.45f) {
-                val pt = measure.getPosition(measure.length * 0.45f)
-                drawCircle(
-                    color = heroInk,
-                    radius = 3.5.dp.toPx(),
-                    center = pt
+            if (measure.length > 0f && pathProgress.value > 0f) {
+                val drawnPath = Path()
+                measure.getSegment(0f, measure.length * pathProgress.value.coerceIn(0f, 1f), drawnPath, true)
+                drawPath(
+                    path = drawnPath,
+                    color = heroAccent,
+                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
                 )
+                if (pathProgress.value > 0.45f) {
+                    val pt = measure.getPosition(measure.length * 0.45f)
+                    drawCircle(
+                        color = heroInk,
+                        radius = 3.5.dp.toPx(),
+                        center = pt
+                    )
+                }
             }
         }
 

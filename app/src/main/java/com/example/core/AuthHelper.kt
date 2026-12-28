@@ -49,7 +49,7 @@ fun attemptAutoSignIn(
     onUnauthenticated: () -> Unit,
     scope: CoroutineScope
 ) {
-    if (Firebase.auth.currentUser != null) {
+    if (runCatching { Firebase.auth.currentUser != null }.getOrDefault(false)) {
         onAuthSuccess()
         return
     }
