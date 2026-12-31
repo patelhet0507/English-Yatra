@@ -381,7 +381,6 @@ private fun AuthenticatedYatraApp(
     var activeRoute by remember { mutableStateOf<String?>(null) }
     var activeLesson by remember { mutableStateOf<Lesson?>(null) }
     var assessmentLevelFilter by remember { mutableStateOf<Int?>(null) }
-    val tabStateHolder = rememberSaveableStateHolder()
 
     // Predictable back behaviour: lesson → route → home tab → system exit.
     BackHandler(enabled = activeLesson != null || activeRoute != null || activeTab != "home") {
@@ -631,14 +630,18 @@ private fun AuthenticatedYatraApp(
                     },
                     label = "yatra_shell_transition"
                 ) { target ->
-                when (val ps = profileState) {
-                    is DataUiState.Loading -> LoadingStateView("Preparing your English Yatra...")
-                    is DataUiState.Error -> ErrorStateView(message = ps.message)
-                    is DataUiState.Success -> {
-                        val userProfile = ps.data
+                val currentProfile = (profileState as? DataUiState.Success)?.data
+                when {
+                    target == "loading" -> LoadingStateView("Preparing your English Yatra...")
+                    target == "error" -> ErrorStateView(
+                        message = (profileState as? DataUiState.Error)?.message ?: "Could not load your profile."
+                    )
+                    target == "creating" -> LoadingStateView("Creating your learner profile...")
+                    target == "onboarding" -> {
+                        val userProfile = currentProfile
                         if (userProfile == null) {
-                            LoadingStateView("Creating your learner profile...")
-                        } else if (!userProfile.onboardingCompleted) {
+                            LoadingStateView("Preparing your English Yatra...")
+                        } else {
                             OnboardingScreen(
                                 initialName = userProfile.displayName.ifBlank { fallbackDisplayName },
                                 onComplete = { displayName, preferredLang, ageGroup, proficiency, goal, dailyMins, takePlacement ->
@@ -658,8 +661,17 @@ private fun AuthenticatedYatraApp(
                                     )
                                 }
                             )
-                        } else if (target.startsWith("lesson:") && activeLesson != null) {
-                            val lesson = activeLesson ?: return@AnimatedContent
+                        }
+                    }
+                    target.startsWith("lesson:") -> {
+                        val userProfile = currentProfile
+                        val lessonId = target.removePrefix("lesson:")
+                        val lesson = remember(lessonId) {
+                            activeLesson?.takeIf { it.id == lessonId }
+                                ?: allLessonsMerged.firstOrNull { it.id == lessonId }
+                                ?: CurriculumCatalog.allLessons.firstOrNull { it.id == lessonId }
+                        }
+                        if (userProfile != null && lesson != null) {
                             LessonScreen(
                                 lesson = lesson,
                                 hearts = userProfile.hearts,
@@ -675,8 +687,13 @@ private fun AuthenticatedYatraApp(
                                     }
                                 }
                             )
-                        } else if (target.startsWith("route:") && activeRoute != null) {
-                            when (activeRoute) {
+                        }
+                    }
+                    target.startsWith("route:") -> {
+                        val userProfile = currentProfile
+                        val routeTarget = target.removePrefix("route:")
+                        if (userProfile != null) {
+                            when (routeTarget) {
                                 "speaking" -> SpeakingPracticeScreen(
                                     aiTutorViewModel = aiTutorViewModel,
                                     onAwardXp = { yatraViewModel.awardSpeakingXp() },
@@ -933,10 +950,14 @@ private fun AuthenticatedYatraApp(
                                     }
                                 }
                                 else -> {
-                                    activeRoute = null
+                                    LaunchedEffect(routeTarget) { activeRoute = null }
                                 }
                             }
-                        } else {
+                        }
+                    }
+                    target == "main" -> {
+                        val userProfile = currentProfile
+                        if (userProfile != null) {
                             // Main 5-Tab Adaptive Shell (NavigationRail on Expanded, NavigationBar on Compact)
                             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                                 val useRail = maxWidth >= 600.dp
@@ -966,6 +987,7 @@ private fun AuthenticatedYatraApp(
                                 }
 
                                 val tabContent: @Composable () -> Unit = {
+                                    val tabStateHolder = rememberSaveableStateHolder()
                                     AnimatedContent(
                                         targetState = activeTab,
                                         transitionSpec = {
