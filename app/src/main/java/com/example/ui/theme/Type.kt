@@ -9,17 +9,17 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 
 /**
- * The Yatra Type System — a three-voice editorial hierarchy:
- *  • Instrument Serif  — mastheads, lesson titles, wordmarks (literary warmth)
- *  • Lora              — reading passages, examples and quotations (bookish calm)
- *  • DM Sans           — UI copy, labels, buttons and metrics (quiet precision)
+ * The Yatra Type System — bold modern sans hierarchy:
+ *  • DM Sans (as EditorialSerif) — display, mastheads, lesson titles (bold, friendly)
+ *  • Lora (ReadingSerif) — reading passages, examples and quotations only
+ *  • DM Sans (PlusJakartaSans) — UI copy, labels, buttons and metrics
  *  • Noto Sans Gujarati — natural bilingual Gujarati script
  */
 val EditorialSerif = FontFamily(
-    Font(R.font.instrument_serif, FontWeight.Normal),
-    Font(R.font.instrument_serif, FontWeight.Medium),
-    Font(R.font.instrument_serif, FontWeight.SemiBold),
-    Font(R.font.instrument_serif, FontWeight.Bold)
+    Font(R.font.dm_sans, FontWeight.Normal),
+    Font(R.font.dm_sans, FontWeight.Medium),
+    Font(R.font.dm_sans, FontWeight.SemiBold),
+    Font(R.font.dm_sans, FontWeight.Bold)
 )
 
 val ReadingSerif = FontFamily(
@@ -36,7 +36,7 @@ val PlusJakartaSans = FontFamily(
     Font(R.font.dm_sans, FontWeight.Bold)
 )
 
-// Backwards-compatible alias keeping all existing display references unified on Instrument Serif.
+// Backwards-compatible alias keeping all existing display references unified on DM Sans display.
 val FredokaDisplay: FontFamily = EditorialSerif
 
 val GujaratiFont = FontFamily(
@@ -49,35 +49,35 @@ val GujaratiFont = FontFamily(
 val Typography = Typography(
     displayLarge = TextStyle(
         fontFamily = EditorialSerif,
-        fontWeight = FontWeight.Normal,
+        fontWeight = FontWeight.Bold,
         fontSize = 42.sp,
         lineHeight = 46.sp,
         letterSpacing = (-0.6).sp
     ),
     displayMedium = TextStyle(
         fontFamily = EditorialSerif,
-        fontWeight = FontWeight.Normal,
+        fontWeight = FontWeight.Bold,
         fontSize = 34.sp,
         lineHeight = 39.sp,
         letterSpacing = (-0.4).sp
     ),
     displaySmall = TextStyle(
         fontFamily = EditorialSerif,
-        fontWeight = FontWeight.Normal,
+        fontWeight = FontWeight.Bold,
         fontSize = 29.sp,
         lineHeight = 34.sp,
         letterSpacing = (-0.3).sp
     ),
     headlineLarge = TextStyle(
         fontFamily = EditorialSerif,
-        fontWeight = FontWeight.Normal,
+        fontWeight = FontWeight.Bold,
         fontSize = 27.sp,
         lineHeight = 33.sp,
         letterSpacing = (-0.25).sp
     ),
     headlineMedium = TextStyle(
         fontFamily = EditorialSerif,
-        fontWeight = FontWeight.Normal,
+        fontWeight = FontWeight.Bold,
         fontSize = 23.sp,
         lineHeight = 29.sp,
         letterSpacing = (-0.2).sp

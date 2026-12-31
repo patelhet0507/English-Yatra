@@ -58,6 +58,8 @@ import com.example.ui.components.GujaratiText
 import com.example.ui.components.StreakLogoMood
 import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraEyebrow
+import com.example.ui.components.YatraGuideMascot
+import com.example.ui.components.YatraRouteBackdrop
 import com.example.ui.components.YatraFilterChip
 import com.example.ui.components.YatraMotion
 import com.example.ui.components.YatraPrimaryButton
@@ -126,6 +128,7 @@ fun OnboardingScreen(
 
     YatraAtmosphericBackground {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            YatraRouteBackdrop(modifier = Modifier.fillMaxSize())
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -228,6 +231,26 @@ fun OnboardingScreen(
                     ) {
                         when (currentStep) {
                             0 -> {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    YatraGuideMascot(size = 64.dp, description = "Yatra guide")
+                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(
+                                            text = "Namaste! I will travel with you.",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        GujaratiText(
+                                            text = "નમસ્તે! હું તમારો યાત્રા સાથી છું.",
+                                            fontSize = 12.5.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(4.dp))
                                 YatraTextField(
                                     value = name,
                                     onValueChange = { name = it },

@@ -302,6 +302,7 @@ fun GamificationStatsStrip(
                 icon = Icons.Outlined.LocalFireDepartment,
                 iconTint = MaterialTheme.colorScheme.secondary,
                 value = "$streakDays",
+                countValue = streakDays,
                 label = "Streak",
                 contentDescription = "Daily streak days",
                 modifier = Modifier.weight(1f),
@@ -312,6 +313,8 @@ fun GamificationStatsStrip(
                 icon = Icons.Rounded.Star,
                 iconTint = YatraColors.gold,
                 value = formatCompactCount(xp),
+                countValue = xp,
+                compactCount = true,
                 label = "XP",
                 contentDescription = "Total XP",
                 modifier = Modifier.weight(1f)
@@ -321,6 +324,8 @@ fun GamificationStatsStrip(
                 icon = Icons.Outlined.Diamond,
                 iconTint = MaterialTheme.colorScheme.tertiary,
                 value = formatCompactCount(gems),
+                countValue = gems,
+                compactCount = true,
                 label = "Gems",
                 contentDescription = "Gems balance",
                 modifier = Modifier.weight(1f),
@@ -356,6 +361,57 @@ private fun formatCompactCount(value: Long): String = when {
     else -> "$value"
 }
 
+/**
+ * Animated count-up number for XP / streak / gems / accuracy moments.
+ * Animates only opacity-independent value text (no layout animation), uses
+ * tabular numerals so digits do not jitter; reduced motion renders the
+ * final value instantly. When [compact] is true the value is formatted with
+ * the same 1.2k-style abbreviation as the stat strip.
+ */
+@Composable
+fun YatraAnimatedCountText(
+    value: Long,
+    modifier: Modifier = Modifier,
+    prefix: String = "",
+    suffix: String = "",
+    compact: Boolean = false,
+    serif: Boolean = false,
+    fontSize: TextUnit = 15.sp,
+    lineHeight: TextUnit = TextUnit.Unspecified,
+    color: Color = MaterialTheme.colorScheme.onSurface
+) {
+    val reducedMotion = rememberPrefersReducedMotion()
+    val animated by animateFloatAsState(
+        targetValue = value.toFloat(),
+        animationSpec = if (reducedMotion) tween(0) else tween(750, easing = FastOutSlowInEasing),
+        label = "yatra_count_up"
+    )
+    val display = if (compact) {
+        formatCompactCount(animated.toLong())
+    } else {
+        prefix + animated.toInt().toString() + suffix
+    }
+    val style = if (serif) {
+        androidx.compose.ui.text.TextStyle(
+            fontFamily = EditorialSerif,
+            fontSize = fontSize,
+            lineHeight = if (lineHeight == TextUnit.Unspecified) fontSize * 1.15f else lineHeight
+        )
+    } else {
+        TabularMetricStyle.copy(
+            fontSize = fontSize,
+            lineHeight = if (lineHeight == TextUnit.Unspecified) fontSize * 1.2f else lineHeight
+        )
+    }
+    Text(
+        text = display,
+        modifier = modifier,
+        style = style,
+        color = color,
+        maxLines = 1
+    )
+}
+
 @Composable
 private fun StatChip(
     icon: ImageVector,
@@ -364,7 +420,9 @@ private fun StatChip(
     label: String,
     contentDescription: String,
     modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null
+    onClick: (() -> Unit)? = null,
+    countValue: Long? = null,
+    compactCount: Boolean = false
 ) {
     val interaction = remember { MutableInteractionSource() }
     Column(
@@ -389,13 +447,22 @@ private fun StatChip(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(icon, contentDescription = contentDescription, tint = iconTint, modifier = Modifier.size(15.dp))
-            Text(
-                text = value,
-                style = TabularMetricStyle,
-                fontSize = 15.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1
-            )
+            if (countValue != null) {
+                YatraAnimatedCountText(
+                    value = countValue,
+                    compact = compactCount,
+                    fontSize = 15.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            } else {
+                Text(
+                    text = value,
+                    style = TabularMetricStyle,
+                    fontSize = 15.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1
+                )
+            }
         }
         Text(
             text = label,

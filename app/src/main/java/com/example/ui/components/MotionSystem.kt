@@ -60,7 +60,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -690,6 +694,109 @@ fun YatraLoadingIndicator(
             // Reduced motion: the static ring above is sufficient; no extra pulse.
         }
     }
+}
+
+/**
+ * Static layered journey backdrop: soft sage/clay discs and a dashed
+ * terracotta route with waypoint dots, drawn once (no per-frame work).
+ * Colors are resolved in composable context BEFORE the Canvas lambda —
+ * the DrawScope (non-composable) only captures plain [Color] values.
+ * Place as the first child behind scrollable content.
+ */
+@Composable
+fun YatraRouteBackdrop(
+    modifier: Modifier = Modifier
+) {
+    val sageWash = YatraColors.sageWash
+    val clayWash = YatraColors.clayWash
+    val routeColor = MaterialTheme.colorScheme.secondary
+    val waypointColor = MaterialTheme.colorScheme.primary
+    val hairline = YatraColors.hairlineBorder
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        // Soft tonal discs (depth without gradients-as-decoration)
+        drawCircle(
+            color = sageWash.copy(alpha = 0.55f),
+            radius = w.coerceAtMost(h) * 0.42f,
+            center = Offset(w * 0.94f, -h * 0.05f)
+        )
+        drawCircle(
+            color = clayWash.copy(alpha = 0.45f),
+            radius = w.coerceAtMost(h) * 0.30f,
+            center = Offset(-w * 0.06f, h * 0.98f)
+        )
+        drawCircle(
+            color = hairline.copy(alpha = 0.5f),
+            radius = w.coerceAtMost(h) * 0.16f,
+            center = Offset(w * 0.78f, h * 0.52f)
+        )
+        // Dashed journey route rising from lower-left to upper-right
+        val route = Path().apply {
+            moveTo(w * 0.08f, h * 0.92f)
+            cubicTo(
+                w * 0.30f, h * 0.62f,
+                w * 0.48f, h * 0.78f,
+                w * 0.62f, h * 0.46f
+            )
+            cubicTo(
+                w * 0.72f, h * 0.24f,
+                w * 0.84f, h * 0.30f,
+                w * 0.94f, h * 0.12f
+            )
+        }
+        drawPath(
+            path = route,
+            color = routeColor.copy(alpha = 0.32f),
+            style = Stroke(
+                width = 2.dp.toPx(),
+                cap = StrokeCap.Round,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 12f))
+            )
+        )
+        // Waypoint stops along the route
+        listOf(
+            Offset(w * 0.08f, h * 0.92f),
+            Offset(w * 0.62f, h * 0.46f),
+            Offset(w * 0.94f, h * 0.12f)
+        ).forEachIndexed { index, point ->
+            drawCircle(
+                color = if (index == 2) routeColor.copy(alpha = 0.5f) else waypointColor.copy(alpha = 0.4f),
+                radius = if (index == 2) 6.dp.toPx() else 4.5.dp.toPx(),
+                center = point
+            )
+        }
+    }
+}
+
+/**
+ * Restrained vertical hero gradient (deep pine → primary in light;
+ * raised moss → elevated in dark so on-hero text stays legible).
+ * Resolved in composable context; safe to use behind content.
+ */
+@Composable
+fun yatraHeroGradientBrush(): Brush {
+    val colors = if (YatraColors.isDark) {
+        listOf(YatraColors.heroSurface, YatraColors.elevatedSurface)
+    } else {
+        listOf(YatraColors.heroSurface, MaterialTheme.colorScheme.primary)
+    }
+    return Brush.verticalGradient(colors = colors)
+}
+
+/** Gradient-painted hero surface with a concentric paper corner. */
+@Composable
+fun YatraGradientSurface(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(YatraRadius.hero),
+    content: @Composable BoxScope.() -> Unit
+) {
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(yatraHeroGradientBrush()),
+        content = content
+    )
 }
 
 /**

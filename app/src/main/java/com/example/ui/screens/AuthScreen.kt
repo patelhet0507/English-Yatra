@@ -68,6 +68,7 @@ import com.example.ui.components.GujaratiText
 import com.example.ui.components.StaggeredEntrance
 import com.example.ui.components.StreakLogoMood
 import com.example.ui.components.YatraAtmosphericBackground
+import com.example.ui.components.YatraRouteBackdrop
 import com.example.ui.components.YatraEyebrow
 import com.example.ui.components.YatraNoticeBanner
 import com.example.ui.components.YatraRouteRule
@@ -130,6 +131,7 @@ fun AuthScreen(
 
     YatraAtmosphericBackground {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            YatraRouteBackdrop(modifier = Modifier.fillMaxSize())
             val isWide = maxWidth >= 820.dp
 
             if (isWide) {

@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -764,5 +765,166 @@ fun YatraFlipCard(
                 }
             }
         }
+    }
+}
+
+/**
+ * "Yatra Pakshi" — English Yatra's original guide companion: a small
+ * navigator bird in deep pine with a terracotta traveller's scarf and a
+ * champagne beak, drawn entirely with vector Canvas shapes (no assets,
+ * no emoji). Gentle 4dp bob when motion is allowed; perfectly still when
+ * reduced motion is on. Colors resolve in composable context and are
+ * captured as plain values before the non-composable DrawScope runs.
+ * Decorative by default — pass [description] only where TalkBack should
+ * announce it; it has no click action of its own.
+ */
+@Composable
+fun YatraGuideMascot(
+    modifier: Modifier = Modifier,
+    size: Dp = 72.dp,
+    bodyColor: Color = MaterialTheme.colorScheme.primary,
+    bellyColor: Color = YatraColors.onHeroSurface,
+    accentColor: Color = MaterialTheme.colorScheme.secondary,
+    description: String? = null
+) {
+    val reducedMotion = rememberPrefersReducedMotion()
+    val density = LocalDensity.current.density
+    val inkColor = YatraColors.scrim
+    val bob by if (reducedMotion) {
+        remember { mutableFloatStateOf(0f) }
+    } else {
+        val transition = rememberInfiniteTransition(label = "mascot_bob")
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = -4f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "mascot_bob_y"
+        )
+    }
+    Canvas(
+        modifier = modifier
+            .size(size)
+            .graphicsLayer { translationY = bob * density }
+            .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
+    ) {
+        val w = this.size.width
+        val h = this.size.height
+        val u = w / 100f
+
+        // Ground shadow
+        drawOval(
+            color = accentColor.copy(alpha = 0.16f),
+            topLeft = Offset(w * 0.22f, h * 0.86f),
+            size = Size(w * 0.56f, h * 0.08f)
+        )
+        // Tail feathers (terracotta, lower-left)
+        withTransform({ rotate(-24f, Offset(w * 0.30f, h * 0.74f)) }) {
+            drawOval(
+                color = accentColor,
+                topLeft = Offset(w * 0.06f, h * 0.64f),
+                size = Size(w * 0.34f, h * 0.14f)
+            )
+        }
+        withTransform({ rotate(14f, Offset(w * 0.32f, h * 0.80f)) }) {
+            drawOval(
+                color = accentColor.copy(alpha = 0.75f),
+                topLeft = Offset(w * 0.08f, h * 0.74f),
+                size = Size(w * 0.32f, h * 0.13f)
+            )
+        }
+        // Body + belly
+        drawOval(
+            color = bodyColor,
+            topLeft = Offset(w * 0.24f, h * 0.30f),
+            size = Size(w * 0.56f, h * 0.58f)
+        )
+        drawOval(
+            color = bellyColor.copy(alpha = 0.92f),
+            topLeft = Offset(w * 0.40f, h * 0.48f),
+            size = Size(w * 0.34f, h * 0.36f)
+        )
+        // Wing
+        withTransform({ rotate(-18f, Offset(w * 0.52f, h * 0.58f)) }) {
+            drawOval(
+                color = accentColor,
+                topLeft = Offset(w * 0.34f, h * 0.50f),
+                size = Size(w * 0.36f, h * 0.20f)
+            )
+        }
+        // Head
+        drawCircle(
+            color = bodyColor,
+            radius = w * 0.21f,
+            center = Offset(w * 0.66f, h * 0.30f)
+        )
+        // Crest feathers
+        drawLine(
+            color = accentColor,
+            start = Offset(w * 0.62f, h * 0.14f),
+            end = Offset(w * 0.56f, h * 0.04f),
+            strokeWidth = 3.5f * u,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = accentColor.copy(alpha = 0.8f),
+            start = Offset(w * 0.68f, h * 0.12f),
+            end = Offset(w * 0.66f, h * 0.02f),
+            strokeWidth = 3.5f * u,
+            cap = StrokeCap.Round
+        )
+        // Beak
+        val beak = Path().apply {
+            moveTo(w * 0.84f, h * 0.28f)
+            lineTo(w * 0.97f, h * 0.34f)
+            lineTo(w * 0.83f, h * 0.40f)
+            close()
+        }
+        drawPath(beak, color = accentColor)
+        // Eye + glint
+        drawCircle(
+            color = inkColor,
+            radius = w * 0.035f,
+            center = Offset(w * 0.70f, h * 0.28f)
+        )
+        drawCircle(
+            color = bellyColor,
+            radius = w * 0.012f,
+            center = Offset(w * 0.712f, h * 0.268f)
+        )
+        // Traveller's scarf arc across the neck + tail
+        drawArc(
+            color = accentColor,
+            startAngle = 15f,
+            sweepAngle = 130f,
+            useCenter = false,
+            topLeft = Offset(w * 0.47f, h * 0.20f),
+            size = Size(w * 0.40f, h * 0.34f),
+            style = Stroke(width = 5f * u, cap = StrokeCap.Round)
+        )
+        drawLine(
+            color = accentColor,
+            start = Offset(w * 0.52f, h * 0.48f),
+            end = Offset(w * 0.40f, h * 0.62f),
+            strokeWidth = 5f * u,
+            cap = StrokeCap.Round
+        )
+        // Feet
+        drawLine(
+            color = accentColor,
+            start = Offset(w * 0.46f, h * 0.87f),
+            end = Offset(w * 0.46f, h * 0.93f),
+            strokeWidth = 3f * u,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = accentColor,
+            start = Offset(w * 0.62f, h * 0.87f),
+            end = Offset(w * 0.62f, h * 0.93f),
+            strokeWidth = 3f * u,
+            cap = StrokeCap.Round
+        )
     }
 }

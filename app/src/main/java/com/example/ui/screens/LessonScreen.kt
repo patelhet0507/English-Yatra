@@ -82,7 +82,9 @@ import com.example.ui.components.CelebrationParticleBurst
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.SpeakerIconButton
 import com.example.ui.components.YatraAtmosphericBackground
+import com.example.ui.components.YatraAnimatedCountText
 import com.example.ui.components.YatraCircularIconButton
+import com.example.ui.components.YatraGradientSurface
 import com.example.ui.components.YatraEyebrow
 import com.example.ui.components.YatraGhostButton
 import com.example.ui.components.YatraModalDialog
@@ -967,14 +969,8 @@ fun LessonScreen(
                                     modifier = Modifier.size(236.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Surface(
+                                    YatraGradientSurface(
                                         shape = RoundedCornerShape(YatraRadius.hero),
-                                        color = YatraColors.clayWash,
-                                        border = BorderStroke(
-                                            YatraStroke.hairline,
-                                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f)
-                                        ),
-                                        shadowElevation = 0.dp,
                                         modifier = Modifier.size(212.dp)
                                     ) {}
                                     val imgModifier = Modifier
@@ -1051,9 +1047,10 @@ fun LessonScreen(
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
-                                            Text(
-                                                text = "+$earnedXp",
-                                                fontFamily = EditorialSerif,
+                                            YatraAnimatedCountText(
+                                                value = earnedXp.toLong(),
+                                                prefix = "+",
+                                                serif = true,
                                                 fontSize = 32.sp,
                                                 lineHeight = 34.sp,
                                                 color = MaterialTheme.colorScheme.secondary
@@ -1082,9 +1079,10 @@ fun LessonScreen(
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
-                                            Text(
-                                                text = "$pct%",
-                                                fontFamily = EditorialSerif,
+                                            YatraAnimatedCountText(
+                                                value = pct.toLong(),
+                                                suffix = "%",
+                                                serif = true,
                                                 fontSize = 32.sp,
                                                 lineHeight = 34.sp,
                                                 color = MaterialTheme.colorScheme.primary

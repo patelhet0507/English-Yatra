@@ -18,31 +18,31 @@ object YatraSpacing {
 }
 
 object YatraRadius {
-    val xs = 6.dp
-    val stamp = 8.dp
-    val chip = 10.dp
-    val field = 12.dp
-    val button = 14.dp
-    val card = 18.dp
-    val hero = 22.dp
+    val xs = 8.dp
+    val stamp = 10.dp
+    val chip = 12.dp
+    val field = 14.dp
+    val button = 16.dp
+    val card = 20.dp
+    val hero = 24.dp
     val dialog = 24.dp
-    val sheet = 24.dp
+    val sheet = 28.dp
 }
 
 object YatraStroke {
-    val hairline = 1.dp
-    val emphasis = 1.5.dp
-    val selected = 1.5.dp
-    val rule = 2.dp
+    val hairline = 1.5.dp
+    val emphasis = 2.dp
+    val selected = 2.dp
+    val rule = 2.5.dp
 }
 
 object YatraElevation {
     val flat = 0.dp
     val subtle = 0.dp
-    val card = 0.dp
-    val raised = 2.dp
-    val hero = 8.dp
-    val modal = 12.dp
+    val card = 1.dp
+    val raised = 4.dp
+    val hero = 10.dp
+    val modal = 16.dp
 }
 
 object YatraLayout {

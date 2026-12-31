@@ -80,7 +80,9 @@ import com.example.ui.components.CelebrationParticleBurst
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.SpeakerIconButton
 import com.example.ui.components.YatraAccentButton
+import com.example.ui.components.YatraAnimatedCountText
 import com.example.ui.components.YatraAtmosphericBackground
+import com.example.ui.components.YatraRouteBackdrop
 import com.example.ui.components.YatraEmptyState
 import com.example.ui.components.YatraEyebrow
 import com.example.ui.components.YatraFilterChip
@@ -160,6 +162,7 @@ fun VocabularyScreen(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter
         ) {
+            YatraRouteBackdrop(modifier = Modifier.fillMaxSize())
             val useTwoCol = maxWidth >= 680.dp
             Column(
                 modifier = Modifier
@@ -181,9 +184,9 @@ fun VocabularyScreen(
                             horizontalAlignment = Alignment.End,
                             verticalArrangement = Arrangement.spacedBy(1.dp)
                         ) {
-                            Text(
-                                text = "${savedWords.size}",
-                                fontFamily = EditorialSerif,
+                            YatraAnimatedCountText(
+                                value = savedWords.size.toLong(),
+                                serif = true,
                                 fontSize = 30.sp,
                                 lineHeight = 32.sp,
                                 color = MaterialTheme.colorScheme.primary

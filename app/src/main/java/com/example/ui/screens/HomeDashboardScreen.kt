@@ -100,6 +100,8 @@ import com.example.ui.components.YatraBannerTone
 import com.example.ui.components.YatraCircularIconButton
 import com.example.ui.components.YatraEyebrow
 import com.example.ui.components.YatraFlipCard
+import com.example.ui.components.YatraGuideMascot
+import com.example.ui.components.YatraRouteBackdrop
 import com.example.ui.components.YatraModalDialog
 import com.example.ui.components.YatraModalVariant
 import com.example.ui.components.YatraNoticeBanner
@@ -222,6 +224,7 @@ fun HomeDashboardScreen(
 
     YatraAtmosphericBackground {
         BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            YatraRouteBackdrop(modifier = Modifier.fillMaxSize())
             val isWide = maxWidth >= 720.dp
             LazyColumn(
                 modifier = Modifier
@@ -336,6 +339,8 @@ fun HomeDashboardScreen(
                                 )
                             }
                             Spacer(Modifier.width(12.dp))
+                            YatraGuideMascot(size = 52.dp)
+                            Spacer(Modifier.width(10.dp))
                             UserAvatar(
                                 photoUrl = profile.photoUrl,
                                 emoji = profile.avatarEmoji,
