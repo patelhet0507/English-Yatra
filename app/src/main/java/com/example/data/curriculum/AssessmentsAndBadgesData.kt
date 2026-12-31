@@ -19,7 +19,10 @@ object AssessmentsAndBadgesData {
         AchievementDef("xp_1000", "XP Champion", "૧,૦૦૦ XP વિજેતા", "Achieve 1,000 XP", "1,000 XP પૂરા કરો", "🏆", 100, 1000, AchievementMetric.TOTAL_XP),
         AchievementDef("perfect_3", "Grammar Master", "વ્યાકરણ નિષ્ણાત", "Score 100% on 3 lessons", "3 પાઠમાં 100% ગુણ", "🎯", 60, 3, AchievementMetric.PERFECT_LESSONS),
         AchievementDef("level_2", "Elementary Hero", "પ્રાથમિક વીર", "Unlock Level 2", "લેવલ 2 અનલોક કરો", "🎓", 75, 2, AchievementMetric.LEVEL_REACHED),
-        AchievementDef("level_4", "Speaking Champion", "વાક્પટુ ચેમ્પિયન", "Unlock Level 4", "લેવલ 4 અનલોક કરો", "👑", 120, 4, AchievementMetric.LEVEL_REACHED)
+        AchievementDef("level_4", "Speaking Champion", "વાક્પટુ ચેમ્પિયન", "Unlock Level 4", "લેવલ 4 અનલોક કરો", "👑", 120, 4, AchievementMetric.LEVEL_REACHED),
+        AchievementDef("level_6", "Executive Voice", "વ્યાવસાયિક સ્વર", "Reach Level 6", "લેવલ 6 સુધી પહોંચો", "💼", 150, 6, AchievementMetric.LEVEL_REACHED),
+        AchievementDef("level_8", "Rhetoric Master", "તર્ક અને વાક્ચાતુર્ય", "Reach Level 8", "લેવલ 8 સુધી પહોંચો", "🏛️", 200, 8, AchievementMetric.LEVEL_REACHED),
+        AchievementDef("level_10", "Infinite Traveller", "અનંત યાત્રિક", "Advance to Level 10+", "લેવલ 10+ અનલોક કરો", "🌟", 250, 10, AchievementMetric.LEVEL_REACHED)
     )
 
     val assessments: List<AssessmentDef> = listOf(
@@ -66,6 +69,102 @@ object AssessmentsAndBadgesData {
                 LessonQuestion("e1_3", QuestionType.FILL_BLANK, "___ are my shoes right here.", "", null, listOf("This", "That", "These", "Those"), "These", explanationGu = "નજીક બહુવચન = These.", skillTag = "Grammar"),
                 LessonQuestion("e1_4", QuestionType.FILL_BLANK, "They ___ very friendly.", "", null, listOf("is", "am", "are", "was"), "are", explanationGu = "They સાથે 'are'.", skillTag = "Grammar"),
                 LessonQuestion("e1_5", QuestionType.FILL_BLANK, "___ do you live?", "", null, listOf("Who", "Where", "What", "When"), "Where", explanationGu = "સ્થળ પૂછવા Where.", skillTag = "Questions")
+            )
+        ),
+        AssessmentDef(
+            id = "exam_l2", type = "level_exam",
+            title = "Level 2 Mastery Exam", titleGu = "લેવલ 2 પરીક્ષા (પ્રાથમિક)",
+            descriptionGu = "Score 70% to advance to Level 3!",
+            levelIndex = 2, passingScore = 70,
+            questions = listOf(
+                LessonQuestion("e2_1", QuestionType.FILL_BLANK, "Yesterday, they ___ to Ahmedabad.", "", null, listOf("go", "went", "gone", "going"), "went", explanationGu = "Simple past of go is went.", skillTag = "Tenses"),
+                LessonQuestion("e2_2", QuestionType.FILL_BLANK, "You ___ wear a helmet while riding.", "", null, listOf("should", "did", "was", "have"), "should", explanationGu = "Use 'should' for good advice.", skillTag = "Modals"),
+                LessonQuestion("e2_3", QuestionType.FILL_BLANK, "The meeting starts ___ 10:30 AM.", "", null, listOf("in", "on", "at", "by"), "at", explanationGu = "Exact clock times use 'at'.", skillTag = "Prepositions"),
+                LessonQuestion("e2_4", QuestionType.ERROR_IDENTIFY, "Fix: 'She don't like coffee.'", "", null, listOf("don't -> doesn't", "like -> likes", "She -> They", "No error"), "don't -> doesn't", explanationGu = "Use 'doesn't' with he/she/it.", skillTag = "Grammar")
+            )
+        ),
+        AssessmentDef(
+            id = "exam_l3", type = "level_exam",
+            title = "Level 3 Mastery Exam", titleGu = "લેવલ 3 પરીક્ષા (મધ્યમ)",
+            descriptionGu = "Score 70% to advance to Level 4!",
+            levelIndex = 3, passingScore = 70,
+            questions = listOf(
+                LessonQuestion("e3_1", QuestionType.FILL_BLANK, "I have ___ that film already.", "", null, listOf("see", "saw", "seen", "seeing"), "seen", explanationGu = "Present perfect uses have + V3.", skillTag = "Tenses"),
+                LessonQuestion("e3_2", QuestionType.FILL_BLANK, "If it rains, we ___ postpone the trip.", "", null, listOf("will", "would", "had", "were"), "will", explanationGu = "First conditional pairs present + will.", skillTag = "Conditionals"),
+                LessonQuestion("e3_3", QuestionType.MULTIPLE_CHOICE, "Passive of 'They built this bridge in 2020.'", "", null, listOf("This bridge was built in 2020.", "This bridge is build in 2020.", "They were built bridge.", "Bridge built in 2020."), "This bridge was built in 2020.", explanationGu = "Past passive uses was/were + V3.", skillTag = "Voice"),
+                LessonQuestion("e3_4", QuestionType.FILL_BLANK, "She told ___ that she would join soon.", "", null, listOf("me", "to me", "I", "my"), "me", explanationGu = "Use 'told me' without 'to'.", skillTag = "Speech")
+            )
+        ),
+        AssessmentDef(
+            id = "exam_l4", type = "level_exam",
+            title = "Level 4 Mastery Exam", titleGu = "લેવલ 4 પરીક્ષા (ઉચ્ચ મધ્યમ)",
+            descriptionGu = "Score 70% to advance to Level 5!",
+            levelIndex = 4, passingScore = 70,
+            questions = listOf(
+                LessonQuestion("e4_1", QuestionType.MULTIPLE_CHOICE, "Meaning of 'put off':", "", null, listOf("Postpone", "Turn on", "Accelerate", "Celebrate"), "Postpone", explanationGu = "'Put off' means to delay.", skillTag = "Phrasal Verbs"),
+                LessonQuestion("e4_2", QuestionType.MULTIPLE_CHOICE, "Meaning of 'once in a blue moon':", "", null, listOf("Very rarely", "Every day", "Once a week", "Constantly"), "Very rarely", explanationGu = "Describes something that seldom happens.", skillTag = "Idioms"),
+                LessonQuestion("e4_3", QuestionType.MULTIPLE_CHOICE, "Best formal email closing:", "", null, listOf("Best regards,", "Catch ya later!", "Thx bro,", "Bye!"), "Best regards,", explanationGu = "Matches professional tone.", skillTag = "Writing"),
+                LessonQuestion("e4_4", QuestionType.FILL_BLANK, "Let's ___ on to the next agenda item.", "", null, listOf("move", "jump", "fall", "drop"), "move", explanationGu = "'Move on to' transitions presentations smoothly.", skillTag = "Speaking")
+            )
+        ),
+        AssessmentDef(
+            id = "exam_l5", type = "level_exam",
+            title = "Level 5 Mastery Exam", titleGu = "લેવલ 5 પરીક્ષા (અદ્યતન)",
+            descriptionGu = "Score 70% to advance to Level 6!",
+            levelIndex = 5, passingScore = 70,
+            questions = listOf(
+                LessonQuestion("e5_1", QuestionType.MULTIPLE_CHOICE, "Best synonym for 'very important':", "", null, listOf("Crucial", "Casual", "Minor", "Optional"), "Crucial", explanationGu = "Sharp academic/executive vocabulary.", skillTag = "Vocabulary"),
+                LessonQuestion("e5_2", QuestionType.MULTIPLE_CHOICE, "What does 'meet halfway' mean?", "", null, listOf("Both sides compromise", "Refuse to talk", "Walk faster", "Cancel the deal"), "Both sides compromise", explanationGu = "Collaborative negotiation idiom.", skillTag = "Negotiation"),
+                LessonQuestion("e5_3", QuestionType.MULTIPLE_CHOICE, "What does PREP stand for?", "", null, listOf("Point, Reason, Example, Point", "Plan, Read, Eat, Play", "Pause, Run, Edit, Print", "Pick, Reply, End, Pass"), "Point, Reason, Example, Point", explanationGu = "Fast structure for clear answers.", skillTag = "Speaking"),
+                LessonQuestion("e5_4", QuestionType.FILL_BLANK, "Please ___ the issue before release.", "", null, listOf("rectify", "ignore", "worsen", "hide"), "rectify", explanationGu = "'Rectify' means formally correct.", skillTag = "Vocabulary")
+            )
+        ),
+        AssessmentDef(
+            id = "exam_l6", type = "level_exam",
+            title = "Level 6 Mastery Exam", titleGu = "લેવલ 6 પરીક્ષા (વ્યાવસાયિક પ્રવાહિતા)",
+            descriptionGu = "Score 70% to advance to Level 7!",
+            levelIndex = 6, passingScore = 70,
+            questions = listOf(
+                LessonQuestion("e6_1", QuestionType.ERROR_IDENTIFY, "Fix: 'Despite of the delay, we launched.'", "", null, listOf("Despite of -> Despite", "delay -> delays", "launched -> launch", "No error"), "Despite of -> Despite", explanationGu = "Never use 'of' after 'despite'.", skillTag = "Grammar"),
+                LessonQuestion("e6_2", QuestionType.FILL_BLANK, "What ___ our proposal apart is clear ROI.", "", null, listOf("sets", "puts", "drops", "throws"), "sets", explanationGu = "'Set apart' highlights distinction.", skillTag = "Vocabulary"),
+                LessonQuestion("e6_3", QuestionType.FILL_BLANK, "Going ___, let's review drafts early.", "", null, listOf("forward", "backward", "away", "down"), "forward", explanationGu = "Keeps feedback constructive.", skillTag = "Communication"),
+                LessonQuestion("e6_4", QuestionType.MULTIPLE_CHOICE, "What is a project 'bottleneck'?", "", null, listOf("A constraint slowing the entire workflow", "A celebration dinner", "A new hire", "A design theme"), "A constraint slowing the entire workflow", explanationGu = "Common executive idiom.", skillTag = "Vocabulary")
+            )
+        ),
+        AssessmentDef(
+            id = "exam_l7", type = "level_exam",
+            title = "Level 7 Mastery Exam", titleGu = "લેવલ 7 પરીક્ષા (સાંસ્કૃતિક નિપુણતા)",
+            descriptionGu = "Score 70% to advance to Level 8!",
+            levelIndex = 7, passingScore = 70,
+            questions = listOf(
+                LessonQuestion("e7_1", QuestionType.MULTIPLE_CHOICE, "Meaning of 'play it by ear':", "", null, listOf("Adapt plans as events unfold", "Wear headphones", "Refuse to plan ever", "Leave early"), "Adapt plans as events unfold", explanationGu = "Spontaneous flexibility idiom.", skillTag = "Idioms"),
+                LessonQuestion("l7_ex2", QuestionType.MULTIPLE_CHOICE, "Natural collocation:", "", null, listOf("Make a decision", "Do a decision", "Run a decision", "Say a decision"), "Make a decision", explanationGu = "'Make' collocates with decision.", skillTag = "Collocations"),
+                LessonQuestion("e7_3", QuestionType.FILL_BLANK, "Let's make sure we're on the same ___.", "", null, listOf("page", "window", "floor", "clock"), "page", explanationGu = "Confirms shared alignment.", skillTag = "Culture"),
+                LessonQuestion("e7_4", QuestionType.FILL_BLANK, "Winning twice in a row is no ___ feat.", "", null, listOf("small", "loud", "blue", "fast"), "small", explanationGu = "Classic English understatement.", skillTag = "Nuance")
+            )
+        ),
+        AssessmentDef(
+            id = "exam_l8", type = "level_exam",
+            title = "Level 8 Mastery Exam", titleGu = "લેવલ 8 પરીક્ષા (સંપાદકીય પ્રભુત્વ)",
+            descriptionGu = "Score 70% to advance to Level 9!",
+            levelIndex = 8, passingScore = 70,
+            questions = listOf(
+                LessonQuestion("e8_1", QuestionType.MULTIPLE_CHOICE, "Correct negative inversion:", "", null, listOf("Rarely have we seen such growth.", "Rarely we have seen such growth.", "Rarely seen have we growth.", "We rarely seen have growth."), "Rarely have we seen such growth.", explanationGu = "Invert auxiliary + subject after 'Rarely'.", skillTag = "Grammar"),
+                LessonQuestion("e8_2", QuestionType.MULTIPLE_CHOICE, "Tightest edit for 'due to the fact that':", "", null, listOf("Because", "For the reason of", "Insofar as the fact", "Being that"), "Because", explanationGu = "Concise editorial prose.", skillTag = "Style"),
+                LessonQuestion("e8_3", QuestionType.FILL_BLANK, "___, rollout costs rise initially; yet savings endure.", "", null, listOf("Admittedly", "Loudly", "Rarely", "Carelessly"), "Admittedly", explanationGu = "Balanced concession phrasing.", skillTag = "Writing"),
+                LessonQuestion("e8_4", QuestionType.MULTIPLE_CHOICE, "Best move if you don't recall a metric in Q&A:", "", null, listOf("Say you'll confirm the exact number afterward", "Invent a plausible guess", "Ignore the question", "Change the topic abruptly"), "Say you'll confirm the exact number afterward", explanationGu = "Protects trust under pressure.", skillTag = "Speaking")
+            )
+        ),
+        AssessmentDef(
+            id = "exam_l9", type = "level_exam",
+            title = "Level 9 Mastery Exam", titleGu = "લેવલ 9 પરીક્ષા (નિપુણ વાક્પટુતા)",
+            descriptionGu = "Score 70% to unlock Level 10+ Infinite Mastery!",
+            levelIndex = 9, passingScore = 70,
+            questions = listOf(
+                LessonQuestion("e9_1", QuestionType.FILL_BLANK, "I wanted to ___ a schedule risk early.", "", null, listOf("flag", "hide", "slam", "drop"), "flag", explanationGu = "Measured executive register.", skillTag = "Tone"),
+                LessonQuestion("e9_2", QuestionType.MULTIPLE_CHOICE, "What does 'synthesis' do in a debate?", "", null, listOf("Combines valid points from both sides into a workable path", "Repeats one slogan louder", "Shuts down discussion", "Picks randomly"), "Combines valid points from both sides into a workable path", explanationGu = "Highest tier of collaborative fluency.", skillTag = "Leadership"),
+                LessonQuestion("e9_3", QuestionType.FILL_BLANK, "A quiet joke ___ the tension in the room.", "", null, listOf("dissolved", "painted", "folded", "parked"), "dissolved", explanationGu = "Precise literary verb.", skillTag = "Style"),
+                LessonQuestion("e9_4", QuestionType.FILL_BLANK, "Both priorities matter; the real ___ is sequencing.", "", null, listOf("trade-off", "noise", "luck", "error"), "trade-off", explanationGu = "Analytical framing under pressure.", skillTag = "Vocabulary")
             )
         ),
         AssessmentDef(

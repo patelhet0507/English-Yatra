@@ -134,7 +134,7 @@ service cloud.firestore {
 
     function isValidAssessmentRecord(data) {
       return data.assessmentType is string && data.assessmentType.size() >= 1 && data.assessmentType.size() <= 40 &&
-        data.levelIndex is int && data.levelIndex >= 0 && data.levelIndex <= 5 &&
+        data.levelIndex is int && data.levelIndex >= 0 && data.levelIndex <= 100 &&
         data.score is int && data.score >= 0 && data.score <= 100 &&
         data.passed is bool &&
         data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 200 &&
@@ -160,7 +160,7 @@ service cloud.firestore {
       return data.kind in ['lesson', 'vocab', 'announcement'] &&
         data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
         data.gujaratiTitle is string && data.gujaratiTitle.size() >= 1 && data.gujaratiTitle.size() <= 200 &&
-        data.levelIndex is int && data.levelIndex >= 0 && data.levelIndex <= 5 &&
+        data.levelIndex is int && data.levelIndex >= 0 && data.levelIndex <= 100 &&
         data.body is string && data.body.size() >= 1 && data.body.size() <= 2000 &&
         data.gujaratiBody is string && data.gujaratiBody.size() >= 1 && data.gujaratiBody.size() <= 2000 &&
         data.active is bool &&

@@ -13,14 +13,19 @@ object CurriculumCatalog {
         CourseLevel(2, "L2", "Elementary English", "પ્રાથમિક", "Core tenses, modals, prepositions & everyday conversations", "કાળ, મોડલ વર્બ્સ, પ્રેપોઝિશન્સ અને રોજિંદી વાતચીત", 70, 0xFFD68C45),
         CourseLevel(3, "L3", "Intermediate English", "મધ્યમ", "Perfect tenses, voice, speech, conditionals & fluency", "પૂર્ણ કાળ, કર્મણિ પ્રયોગ, પરોક્ષ કથન અને શરતી વાક્યો", 50, 0xFF6D7FA3),
         CourseLevel(4, "L4", "Upper Intermediate", "ઉચ્ચ મધ્યમ", "Phrasal verbs, idioms, emails, interviews & public speaking", "ફ્રેઝલ વર્બ્સ, રૂઢિપ્રયોગો, ઈમેલ અને ઈન્ટરવ્યૂ", 30, 0xFF8D7FA6),
-        CourseLevel(5, "L5", "Advanced English", "અદ્યતન", "Academic, professional, negotiation & spontaneous debate", "શૈક્ષણિક, વ્યાવસાયિક, વાટાઘાટો અને ચર્ચા", 15, 0xFFC27B66)
+        CourseLevel(5, "L5", "Advanced English", "અદ્યતન", "Academic, professional, negotiation & spontaneous debate", "શૈક્ષણિક, વ્યાવસાયિક, વાટાઘાટો અને ચર્ચા", 15, 0xFFC27B66),
+        CourseLevel(6, "L6", "Executive Fluency", "વ્યાવસાયિક પ્રવાહિતા", "Business storytelling, pitching, diplomatic feedback & clauses", "વાર્તાકથન, પિચ, સભ્ય પ્રતિભાવ અને જટિલ વાક્યો", 10, 0xFF3E6E64),
+        CourseLevel(7, "L7", "Cultural Nuance", "સાંસ્કૃતિક નિપુણતા", "Subtle idioms, humor, cross-cultural nuance & collocations", "સૂક્ષ્મ રૂઢિપ્રયોગો, રમૂજ અને શબ્દજોડીઓ", 8, 0xFFB06A3B),
+        CourseLevel(8, "L8", "Editorial Mastery", "સંપાદકીય પ્રભુત્વ", "Inversion, rhetoric, op-eds, tough Q&A & sharp prose", "વાક્ચાતુર્ય, મત લેખન અને અઘરા પ્રશ્નો", 5, 0xFF4F5D8A),
+        CourseLevel(9, "L9", "Near-Native Eloquence", "નિપુણ વાક્પટુતા", "Register shifts, keynote craft, vivid prose & synthesis", "લહેકો, પ્રેરક વક્તવ્ય અને ચર્ચા સંકલન", 3, 0xFF7D4E6D)
     )
 
     val allLessons: List<Lesson> by lazy {
         CurriculumDataLevel0.lessons +
             CurriculumDataLevel1.lessons +
             CurriculumDataLevel2.lessons +
-            CurriculumDataAdvanced.lessons
+            CurriculumDataAdvanced.lessons +
+            CurriculumDataMastery.lessons
     }
 
     fun lessonsForLevel(levelIndex: Int): List<Lesson> =

@@ -382,8 +382,9 @@ class YatraRepository(private val db: FirebaseFirestore) {
         xpEarned: Int,
         perfect: Boolean,
         wasAlreadyCompleted: Boolean,
-        existingAttempts: Long
-    ): Result<Unit> {
+        existingAttempts: Long,
+        levelCompleted: Boolean = false
+    ): Result<Long> {
         var path = "users/unknown/lessonProgress/$lessonId"
         return try {
             val uid = requireUserId()
@@ -395,7 +396,7 @@ class YatraRepository(private val db: FirebaseFirestore) {
 
             val progressPayload = mapOf<String, Any>(
                 "lessonId" to lessonId,
-                "levelIndex" to levelIndex.coerceIn(0, 5).toLong(),
+                "levelIndex" to levelIndex.coerceIn(0, 100).toLong(),
                 "score" to score.coerceIn(0, 100).toLong(),
                 "xpAwarded" to safeXp,
                 "attempts" to (existingAttempts + 1L).coerceIn(1L, 1000L),
@@ -415,9 +416,11 @@ class YatraRepository(private val db: FirebaseFirestore) {
             val newDailyXp = if (profile.dailyXpDate == today) profile.dailyXpToday + safeXp else safeXp
             val newTotalXp = profile.xp + safeXp
             val newLessonsCompleted = if (wasAlreadyCompleted) profile.lessonsCompleted else profile.lessonsCompleted + 1L
-            val nextUnlockedLevel = if (levelIndex >= profile.currentLevel && !wasAlreadyCompleted && profile.lessonsCompleted >= 2) {
-                min(5L, maxOf(profile.currentLevel, levelIndex.toLong()))
-            } else profile.currentLevel
+            val candidateLevel = when {
+                levelCompleted -> min(100L, levelIndex.toLong() + 1L)
+                else -> min(100L, levelIndex.toLong())
+            }
+            val nextUnlockedLevel = maxOf(profile.currentLevel, candidateLevel)
 
             db.collection("users").document(uid).update(
                 mapOf(
@@ -436,7 +439,7 @@ class YatraRepository(private val db: FirebaseFirestore) {
 
             recordXpTx(uid, safeXp, "lesson", "Completed lesson $lessonId", today)
             syncLeaderboardEntry(uid, profile.displayName, profile.avatarEmoji, newTotalXp, newDailyXp, newTotalXp, newStreak, nextUnlockedLevel)
-            Result.success(Unit)
+            Result.success(nextUnlockedLevel)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -557,7 +560,7 @@ class YatraRepository(private val db: FirebaseFirestore) {
             path = docRef.path
             val payload = mapOf<String, Any>(
                 "assessmentType" to assessmentType.take(40),
-                "levelIndex" to levelIndex.coerceIn(0, 5).toLong(),
+                "levelIndex" to levelIndex.coerceIn(0, 100).toLong(),
                 "score" to score.coerceIn(0, 100).toLong(),
                 "passed" to passed,
                 "correctCount" to correctCount.coerceIn(0, 200).toLong(),
@@ -586,7 +589,7 @@ class YatraRepository(private val db: FirebaseFirestore) {
                 updates["proficiencyLevel"] = placedLevel
                 updates["currentLevel"] = maxOf(profile.currentLevel, placedLevel)
             } else if (passed && assessmentType == "level_exam") {
-                updates["currentLevel"] = maxOf(profile.currentLevel, min(5L, levelIndex.toLong() + 1L))
+                updates["currentLevel"] = maxOf(profile.currentLevel, min(100L, levelIndex.toLong() + 1L))
             }
             db.collection("users").document(uid).update(updates).await()
             recordXpTx(uid, bonusXp, "assessment", "$assessmentType ($score%)", today)
@@ -858,7 +861,7 @@ class YatraRepository(private val db: FirebaseFirestore) {
                     "weeklyXp" to weeklyXp.coerceAtLeast(0L),
                     "monthlyXp" to monthlyXp.coerceAtLeast(0L),
                     "streakDays" to streakDays.coerceAtLeast(0L),
-                    "currentLevel" to currentLevel.coerceIn(0L, 5L),
+                    "currentLevel" to currentLevel.coerceIn(0L, 100L),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()

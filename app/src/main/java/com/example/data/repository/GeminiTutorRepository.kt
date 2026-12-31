@@ -424,20 +424,21 @@ class GeminiTutorRepository {
         previousLevelTitle: String,
         completedLessonsCount: Long
     ): GeneratedLevelRecord {
-        val gujaratiSupport = (30 - (nextLevelIndex - 6) * 4).coerceIn(5, 25)
-        val palette = listOf(0xFF588157L, 0xFF5B969BL, 0xFFD68C45L, 0xFF6D7FA3L, 0xFF8D7FA6L, 0xFFC27B66L)
+        val gujaratiSupport = (3 - (nextLevelIndex - 10)).coerceIn(0, 3)
+        val palette = listOf(0xFF3E6E64L, 0xFFB06A3BL, 0xFF4F5D8AL, 0xFF7D4E6DL, 0xFF588157L, 0xFFC27B66L)
         val colorHex = palette[nextLevelIndex % palette.size]
         val difficultyBand = when {
-            nextLevelIndex <= 7 -> "C1 Advanced Fluency (idiomatic nuance, persuasive speaking, executive emails)"
-            nextLevelIndex <= 10 -> "C1+/C2 Mastery (rhetoric, subtle tone shifts, complex inversion, debate)"
-            else -> "Native-level Eloquence (editorial writing, negotiation subtleties, cultural idioms, storytelling craft)"
+            nextLevelIndex <= 12 -> "C2 Mastery & Strategic Influence (subtle pragmatics, executive diplomacy, incisive rhetoric)"
+            nextLevelIndex <= 16 -> "Thought Leadership & Global Rhetoric (persuasive essays, policy debate, high-stakes negotiation)"
+            nextLevelIndex <= 24 -> "Distinguished Eloquence & Editorial Craft (literary nuance, irony, cross-cultural precision, keynote synthesis)"
+            else -> "Infinite Adaptive Mastery — Tier ${nextLevelIndex} (academic synthesis, law/ethics nuance, science communication, master storytelling — strictly harder than Level ${nextLevelIndex - 1})"
         }
 
         val prompt = """
             You are designing Level $nextLevelIndex ("L$nextLevelIndex") for English Yatra, an app teaching English to native Gujarati speakers.
             The learner just mastered "$previousLevelTitle" ($completedLessonsCount lessons completed so far).
             Target difficulty: $difficultyBand — strictly MORE advanced than Level ${nextLevelIndex - 1}.
-            Keep Gujarati support around $gujaratiSupport% (clear natural Gujarati tips only where genuinely helpful).
+            Keep Gujarati support around $gujaratiSupport% (minimal English-first immersion with concise Gujarati notes only if truly needed).
 
             Create exactly 3 distinct lessons. Each lesson MUST include:
             - 2 helpful examples (with natural Gujarati translation and pronunciation in Gujarati script).
@@ -525,7 +526,7 @@ fun GeneratedLevelRecord.parseLessons(): List<Lesson> {
                 titleGu = lo.optString("titleGu", "પાઠ ${lIdx + 1}"),
                 conceptGu = lo.optString("conceptGu", ""),
                 ruleGu = lo.optString("ruleGu", ""),
-                xpReward = (40 + (levelIndex.toInt() - 5).coerceAtLeast(1) * 5).coerceAtMost(100),
+                xpReward = (90 + (levelIndex.toInt() - 9).coerceAtLeast(1) * 5).coerceAtMost(200),
                 examples = examples,
                 questions = questions
             )

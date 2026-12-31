@@ -197,14 +197,19 @@ class YatraViewModel(
     val allLevels: StateFlow<List<CourseLevel>> = generatedLevelsState
         .map { state ->
             val extras = (state as? DataUiState.Success)?.data.orEmpty().map { it.toCourseLevel() }
-            CurriculumCatalog.levels + extras
+            (CurriculumCatalog.levels + extras)
+                .distinctBy { it.index }
+                .sortedBy { it.index }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), CurriculumCatalog.levels)
 
     val allLessonsMerged: StateFlow<List<Lesson>> = generatedLevelsState
         .map { state ->
-            val extras = (state as? DataUiState.Success)?.data.orEmpty().flatMap { it.parseLessons() }
-            CurriculumCatalog.allLessons + extras
+            val builtInLevelIndices = CurriculumCatalog.levels.map { it.index }.toSet()
+            val extras = (state as? DataUiState.Success)?.data.orEmpty()
+                .filter { it.levelIndex.toInt() !in builtInLevelIndices }
+                .flatMap { it.parseLessons() }
+            (CurriculumCatalog.allLessons + extras).distinctBy { it.id }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), CurriculumCatalog.allLessons)
 
@@ -376,6 +381,9 @@ class YatraViewModel(
         val score = if (totalCount > 0) ((correctCount * 100) / totalCount).coerceIn(0, 100) else 100
         val perfect = correctCount == totalCount && totalCount > 0
         val xpAwarded = lesson.xpReward + (if (perfect) 15 else 0) + (correctCount * 2)
+        val doneIdsAfter = completedLessonMap().filterValues { it.completed }.keys + lesson.id
+        val lessonsInCurrentLevel = allLessonsMerged.value.filter { it.levelIndex == lesson.levelIndex }
+        val completedThisLevel = lessonsInCurrentLevel.isNotEmpty() && lessonsInCurrentLevel.all { it.id in doneIdsAfter }
         viewModelScope.launch {
             repository.recordLessonCompletion(
                 profile = profile,
@@ -385,24 +393,24 @@ class YatraViewModel(
                 xpEarned = xpAwarded,
                 perfect = perfect,
                 wasAlreadyCompleted = existing?.completed == true,
-                existingAttempts = existing?.attempts ?: 0L
-            ).onSuccess {
+                existingAttempts = existing?.attempts ?: 0L,
+                levelCompleted = completedThisLevel
+            ).onSuccess { unlockedLevel ->
+                if (unlockedLevel > profile.currentLevel) {
+                    _toastMessage.value = "Level $unlockedLevel unlocked! Keep climbing 🚀"
+                }
                 checkAndUnlockAchievements(
                     lessonsCompleted = profile.lessonsCompleted + if (existing?.completed == true) 0 else 1,
                     wordsLearned = profile.wordsLearned,
                     streak = maxOf(profile.streakDays, 1L),
                     totalXp = profile.xp + xpAwarded,
-                    levelReached = maxOf(profile.currentLevel, lesson.levelIndex.toLong()),
+                    levelReached = maxOf(profile.currentLevel, unlockedLevel),
                     perfectCount = (((lessonProgressState.value as? DataUiState.Success)?.data ?: emptyList())
                         .count { it.perfect } + if (perfect && existing?.perfect != true) 1 else 0).toLong()
                 )
-                val highestLevel = allLevels.value.maxOfOrNull { it.index } ?: 5
-                if (lesson.levelIndex >= highestLevel && highestLevel < 100) {
-                    val doneIds = completedLessonMap().filterValues { it.completed }.keys + lesson.id
-                    val highestLessons = allLessonsMerged.value.filter { it.levelIndex == highestLevel }
-                    if (highestLessons.isNotEmpty() && highestLessons.all { it.id in doneIds }) {
-                        generateNextAdvancingLevel()
-                    }
+                val highestLevel = allLevels.value.maxOfOrNull { it.index } ?: 9
+                if (lesson.levelIndex >= highestLevel && highestLevel < 100 && completedThisLevel) {
+                    generateNextAdvancingLevel()
                 }
                 onDone(xpAwarded)
             }.onFailure {
@@ -1016,8 +1024,8 @@ class YatraViewModel(
     fun generateNextAdvancingLevel(onLevelReady: (Int) -> Unit = {}) {
         if (_isGeneratingLevel.value) return
         val currentLevels = allLevels.value
-        val nextIndex = ((currentLevels.maxOfOrNull { it.index } ?: 5) + 1).coerceAtMost(100)
-        val prevTitle = currentLevels.lastOrNull()?.title ?: "Advanced English"
+        val nextIndex = ((currentLevels.maxOfOrNull { it.index } ?: 9) + 1).coerceAtMost(100)
+        val prevTitle = currentLevels.lastOrNull()?.title ?: "Near-Native Eloquence"
         val doneLessons = currentProfile()?.lessonsCompleted ?: 0L
 
         viewModelScope.launch {

@@ -92,16 +92,24 @@ fun LearningPathScreen(
     onStartLesson: (Lesson) -> Unit,
     onOpenAssessment: (Int) -> Unit
 ) {
-    val maxLevelIndex = remember(levels) { levels.maxOfOrNull { it.index } ?: 5 }
+    val maxLevelIndex = remember(levels) { levels.maxOfOrNull { it.index } ?: 9 }
     var selectedLevel by remember {
         mutableIntStateOf(profile.currentLevel.toInt().coerceIn(0, maxLevelIndex))
     }
     var previousLevelCount by remember { mutableIntStateOf(levels.size) }
+    var previousCurrentLevel by remember { mutableIntStateOf(profile.currentLevel.toInt()) }
     LaunchedEffect(levels.size) {
         if (levels.size > previousLevelCount) {
             selectedLevel = levels.maxOfOrNull { it.index } ?: selectedLevel
         }
         previousLevelCount = levels.size
+    }
+    LaunchedEffect(profile.currentLevel) {
+        val current = profile.currentLevel.toInt()
+        if (current > previousCurrentLevel) {
+            selectedLevel = current.coerceIn(0, maxLevelIndex)
+        }
+        previousCurrentLevel = current
     }
     val levelInfo = remember(levels, selectedLevel) {
         levels.firstOrNull { it.index == selectedLevel }
