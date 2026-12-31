@@ -53,6 +53,7 @@ import com.google.firebase.ai.type.thinkingConfig
 import com.google.firebase.ai.type.ThinkingLevel
 import com.google.firebase.ai.type.Schema
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -262,14 +263,26 @@ class YatraViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
 
+    private val startupExceptionHandler = CoroutineExceptionHandler { _, error ->
+        if (error !is CancellationException) {
+            _toastMessage.value = error.message ?: "Something went wrong while starting."
+        }
+    }
+
     init {
-        viewModelScope.launch {
-            repository.ensureInitialProfile().onFailure {
-                _toastMessage.value = it.message ?: "Could not initialize profile."
+        viewModelScope.launch(startupExceptionHandler) {
+            try {
+                repository.ensureInitialProfile().onFailure {
+                    _toastMessage.value = it.message ?: "Could not initialize profile."
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _toastMessage.value = e.message ?: "Could not initialize profile."
             }
         }
         // Always auto-check GitHub Releases directly on launch with no admin step needed.
-        checkForUpdates(manual = false)
+        runCatching { checkForUpdates(manual = false) }
     }
 
     fun clearToast() {

@@ -140,35 +140,37 @@ object PushNotificationManager {
      * Safe to call repeatedly on app launch, token refresh, or background message delivery.
      */
     fun ensureChannels(context: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val nm = context.getSystemService(NotificationManager::class.java) ?: return
-            val releases = NotificationChannel(
-                PushChannels.RELEASES,
-                "App Releases & Updates",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Alerts when a new English Yatra version or update is published."
-                enableVibration(true)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val nm = context.getSystemService(NotificationManager::class.java) ?: return
+                val releases = NotificationChannel(
+                    PushChannels.RELEASES,
+                    "App Releases & Updates",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Alerts when a new English Yatra version or update is published."
+                    enableVibration(true)
+                }
+                val announcements = NotificationChannel(
+                    PushChannels.ANNOUNCEMENTS,
+                    "Announcements & Updates",
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = "Important community announcements and study guidance."
+                }
+                val features = NotificationChannel(
+                    PushChannels.FEATURES,
+                    "New Learning Features",
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = "Updates about new lessons, stories, and interactive learning tools."
+                }
+                nm.createNotificationChannel(releases)
+                nm.createNotificationChannel(announcements)
+                nm.createNotificationChannel(features)
             }
-            val announcements = NotificationChannel(
-                PushChannels.ANNOUNCEMENTS,
-                "Announcements & Updates",
-                NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
-                description = "Important community announcements and study guidance."
-            }
-            val features = NotificationChannel(
-                PushChannels.FEATURES,
-                "New Learning Features",
-                NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
-                description = "Updates about new lessons, stories, and interactive learning tools."
-            }
-            nm.createNotificationChannel(releases)
-            nm.createNotificationChannel(announcements)
-            nm.createNotificationChannel(features)
         }
-        SmartNotificationScheduler.ensureCoachChannels(context)
+        runCatching { SmartNotificationScheduler.ensureCoachChannels(context) }
     }
 
     fun getPreferences(context: Context): NotificationPreferences {

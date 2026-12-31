@@ -18,6 +18,7 @@
     </queries>
 
     <application
+        android:name=".YatraApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -38,6 +39,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".core.CrashFallbackActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":crash"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
 
         <!-- Firebase Cloud Messaging defaults for background / terminated notifications -->
         <meta-data

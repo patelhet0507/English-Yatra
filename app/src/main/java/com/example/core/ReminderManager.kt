@@ -57,25 +57,27 @@ object ReminderManager {
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun ensureChannels(context: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val nm = context.getSystemService(NotificationManager::class.java) ?: return
-            val gentle = NotificationChannel(
-                CHANNEL_GENTLE,
-                "Daily Practice Reminders",
-                NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
-                description = "Friendly daily reminders when you haven't practiced yet."
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val nm = context.getSystemService(NotificationManager::class.java) ?: return
+                val gentle = NotificationChannel(
+                    CHANNEL_GENTLE,
+                    "Daily Practice Reminders",
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = "Friendly daily reminders when you haven't practiced yet."
+                }
+                val urgent = NotificationChannel(
+                    CHANNEL_URGENT,
+                    "Streak About to End Alerts",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Urgent evening and last-hour alerts before your streak expires at midnight."
+                    enableVibration(true)
+                }
+                nm.createNotificationChannel(gentle)
+                nm.createNotificationChannel(urgent)
             }
-            val urgent = NotificationChannel(
-                CHANNEL_URGENT,
-                "Streak About to End Alerts",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Urgent evening and last-hour alerts before your streak expires at midnight."
-                enableVibration(true)
-            }
-            nm.createNotificationChannel(gentle)
-            nm.createNotificationChannel(urgent)
         }
     }
 

@@ -129,6 +129,7 @@ fun YatraRouteRule(
             .fillMaxWidth()
             .height(10.dp)
     ) {
+        if (size.width <= 0f || size.height <= 0f) return@Canvas
         val cy = size.height / 2f
         val diamond = 4.5.dp.toPx()
         // Leading lozenge

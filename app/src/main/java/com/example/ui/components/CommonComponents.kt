@@ -228,6 +228,7 @@ fun AppLogoBadge(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = this.size.width
             val h = this.size.height
+            if (w <= 0f || h <= 0f) return@Canvas
 
             // Left open page
             val leftPage = Path().apply {
@@ -763,6 +764,7 @@ fun WeeklyXpChart(
                 .height(110.dp)
                 .padding(horizontal = 4.dp)
         ) {
+            if (size.width <= 0f || size.height <= 0f) return@Canvas
             val count = dayData.size.coerceAtLeast(1)
             val slot = size.width / count
             val barWidth = (slot * 0.44f).coerceAtMost(24.dp.toPx())

@@ -87,7 +87,7 @@ fun AuthScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context) { runCatching { CredentialManager.create(context) }.getOrNull() }
 
     var isLoading by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
@@ -119,13 +119,15 @@ fun AuthScreen(
     LaunchedEffect(Unit) {
         if (!autoAttempted) {
             autoAttempted = true
-            attemptAutoSignIn(
-                context = context,
-                credentialManager = credentialManager,
-                scope = scope,
-                onAuthSuccess = onAuthSuccess,
-                onUnauthenticated = {}
-            )
+            if (credentialManager != null) {
+                attemptAutoSignIn(
+                    context = context,
+                    credentialManager = credentialManager,
+                    scope = scope,
+                    onAuthSuccess = onAuthSuccess,
+                    onUnauthenticated = {}
+                )
+            }
         }
     }
 

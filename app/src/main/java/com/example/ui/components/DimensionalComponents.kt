@@ -558,6 +558,7 @@ fun CelebrationParticleBurst(
     if (progress.value >= 1f) return
 
     Canvas(modifier = modifier.fillMaxSize()) {
+        if (size.width <= 0f || size.height <= 0f) return@Canvas
         val cx = size.width / 2f
         val cy = size.height * 0.42f
         val maxR = size.minDimension * 0.55f

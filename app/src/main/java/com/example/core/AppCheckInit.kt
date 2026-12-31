@@ -126,10 +126,10 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                 }
             }
             AppCheckProviderMode.RECAPTCHA -> {
-                if (!appCheckProviderInstalled) {
+                if (!appCheckProviderInstalled && !siteKey.isNullOrBlank()) {
                     val appCheck = FirebaseAppCheck.getInstance()
                     appCheck.installAppCheckProviderFactory(
-                        RecaptchaAppCheckProviderFactory.getInstance(siteKey!!)
+                        RecaptchaAppCheckProviderFactory.getInstance(siteKey)
                     )
                     appCheck.setTokenAutoRefreshEnabled(true)
                     appCheckProviderInstalled = true
@@ -147,6 +147,8 @@ fun configureAppCheck(context: Context, intent: Intent?) {
         }
     } catch (e: Exception) {
         Log.e(TAG, "Failed to initialize Firebase App Check", e)
+    } catch (e: LinkageError) {
+        Log.e(TAG, "Linkage error initializing Firebase App Check", e)
     }
 }
 

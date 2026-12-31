@@ -88,6 +88,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.core.ApkDownloadState
 import com.example.core.AppUpdateManager
 import com.example.core.ChangelogManager
+import com.example.core.CrashGuard
 import com.example.core.GitHubReleaseUpdater
 import com.example.core.PushDestination
 import com.example.core.PushNotificationManager
@@ -173,12 +174,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        runCatching { CrashGuard.install(this) }
         // Must run BEFORE any Firebase service (Auth, Firestore, AI Logic) is accessed.
-        configureAppCheck(this, intent)
-        ReminderManager.ensureChannels(this)
-        PushNotificationManager.ensureChannels(this)
-        capturePushIntent(intent)
-        enableEdgeToEdge()
+        runCatching { configureAppCheck(this, intent) }
+        runCatching { ReminderManager.ensureChannels(this) }
+        runCatching { PushNotificationManager.ensureChannels(this) }
+        runCatching { capturePushIntent(intent) }
+        runCatching { enableEdgeToEdge() }
 
         setContent {
             val auth = remember { runCatching { Firebase.auth }.getOrNull() }
@@ -245,8 +247,8 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleAppCheckNewIntent(this, intent)
-        capturePushIntent(intent)
+        runCatching { handleAppCheckNewIntent(this, intent) }
+        runCatching { capturePushIntent(intent) }
     }
 }
 
@@ -259,7 +261,7 @@ private fun AuthenticatedYatraApp(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context) { runCatching { CredentialManager.create(context) }.getOrNull() }
 
     val yatraViewModel: YatraViewModel = viewModel(
         key = uid,
@@ -445,9 +447,11 @@ private fun AuthenticatedYatraApp(
         profile?.preferredLanguage
     ) {
         val current = profile ?: return@LaunchedEffect
-        ReminderManager.syncProfileState(context, current)
-        if (ReminderManager.isStreakSafeToday(context)) {
-            ReminderManager.clearActiveStreakNotifications(context)
+        runCatching {
+            ReminderManager.syncProfileState(context, current)
+            if (ReminderManager.isStreakSafeToday(context)) {
+                ReminderManager.clearActiveStreakNotifications(context)
+            }
         }
     }
 
@@ -474,12 +478,14 @@ private fun AuthenticatedYatraApp(
     ) {
         val current = profile ?: return@LaunchedEffect
         val smart = SmartNotifSettings.fromProfile(current)
-        SmartNotificationScheduler.saveSettings(context, smart)
+        runCatching { SmartNotificationScheduler.saveSettings(context, smart) }
         if (isCurrentUserAdmin()) {
-            SmartNotificationScheduler.scheduleNextSmartCoachAlert(context, smart)
+            runCatching { SmartNotificationScheduler.scheduleNextSmartCoachAlert(context, smart) }
         }
-        val syncedPrefs = PushNotificationManager.syncPreferencesFromProfile(context, current)
-        PushNotificationManager.syncTokenAndTopics(context, uid, syncedPrefs)
+        val syncedPrefs = runCatching { PushNotificationManager.syncPreferencesFromProfile(context, current) }.getOrNull()
+        if (syncedPrefs != null) {
+            PushNotificationManager.syncTokenAndTopics(context, uid, syncedPrefs)
+        }
         pushStatusRefreshTick += 1
     }
 
@@ -592,13 +598,14 @@ private fun AuthenticatedYatraApp(
         ) { outerPadding ->
             Box(modifier = Modifier.fillMaxSize().padding(outerPadding)) {
                 val reducedMotion = rememberPrefersReducedMotion()
+                val currentActiveLesson = activeLesson
                 val shellTarget = when (val ps = profileState) {
                     is DataUiState.Loading -> "loading"
                     is DataUiState.Error -> "error"
                     is DataUiState.Success -> when {
                         ps.data == null -> "creating"
                         !ps.data.onboardingCompleted -> "onboarding"
-                        activeLesson != null -> "lesson:${activeLesson!!.id}"
+                        currentActiveLesson != null -> "lesson:${currentActiveLesson.id}"
                         activeRoute != null -> "route:$activeRoute"
                         else -> "main"
                     }
@@ -652,7 +659,7 @@ private fun AuthenticatedYatraApp(
                                 }
                             )
                         } else if (target.startsWith("lesson:") && activeLesson != null) {
-                            val lesson = activeLesson!!
+                            val lesson = activeLesson ?: return@AnimatedContent
                             LessonScreen(
                                 lesson = lesson,
                                 hearts = userProfile.hearts,
@@ -1110,7 +1117,7 @@ private fun AuthenticatedYatraApp(
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = celebrationBadge!!,
+                    text = celebrationBadge.orEmpty(),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface

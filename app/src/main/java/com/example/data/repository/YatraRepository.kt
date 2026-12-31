@@ -189,7 +189,8 @@ class YatraRepository(private val db: FirebaseFirestore) {
         var path = "users/unknown"
         return try {
             val uid = requireUserId()
-            val user = auth.currentUser!!
+            val user = auth.currentUser
+                ?: return Result.failure(IllegalStateException("Please sign in with Google to continue."))
             path = "users/$uid"
             val docRef = db.collection("users").document(uid)
             val snap = docRef.get().await()

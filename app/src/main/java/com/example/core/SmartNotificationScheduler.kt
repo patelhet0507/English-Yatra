@@ -68,33 +68,35 @@ object SmartNotificationScheduler {
         context.applicationContext.getSharedPreferences(SMART_PREFS, Context.MODE_PRIVATE)
 
     fun ensureCoachChannels(context: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val nm = context.getSystemService(NotificationManager::class.java) ?: return
-            val reminders = NotificationChannel(
-                PushChannels.COACH_REMINDERS,
-                "Personalized Daily Coach",
-                NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
-                description = "Smart daily reminders timed to your study habit."
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val nm = context.getSystemService(NotificationManager::class.java) ?: return
+                val reminders = NotificationChannel(
+                    PushChannels.COACH_REMINDERS,
+                    "Personalized Daily Coach",
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = "Smart daily reminders timed to your study habit."
+                }
+                val tips = NotificationChannel(
+                    PushChannels.COACH_TIPS,
+                    "AI Coach Tips & Summaries",
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = "Personalized vocabulary, grammar, speaking, lesson picks, and weekly summaries."
+                }
+                val milestones = NotificationChannel(
+                    PushChannels.COACH_MILESTONES,
+                    "Streaks & Milestones",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Celebrations for real milestones and timely streak protection alerts."
+                    enableVibration(true)
+                }
+                nm.createNotificationChannel(reminders)
+                nm.createNotificationChannel(tips)
+                nm.createNotificationChannel(milestones)
             }
-            val tips = NotificationChannel(
-                PushChannels.COACH_TIPS,
-                "AI Coach Tips & Summaries",
-                NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
-                description = "Personalized vocabulary, grammar, speaking, lesson picks, and weekly summaries."
-            }
-            val milestones = NotificationChannel(
-                PushChannels.COACH_MILESTONES,
-                "Streaks & Milestones",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Celebrations for real milestones and timely streak protection alerts."
-                enableVibration(true)
-            }
-            nm.createNotificationChannel(reminders)
-            nm.createNotificationChannel(tips)
-            nm.createNotificationChannel(milestones)
         }
     }
 

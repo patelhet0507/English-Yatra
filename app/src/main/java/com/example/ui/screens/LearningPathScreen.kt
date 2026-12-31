@@ -104,7 +104,9 @@ fun LearningPathScreen(
         previousLevelCount = levels.size
     }
     val levelInfo = remember(levels, selectedLevel) {
-        levels.firstOrNull { it.index == selectedLevel } ?: levels.last()
+        levels.firstOrNull { it.index == selectedLevel }
+            ?: levels.lastOrNull()
+            ?: CurriculumCatalog.levels.first()
     }
     val levelColor = Color(levelInfo.colorHex)
     val lessons = remember(allLessons, levelInfo.index) {
