@@ -80,6 +80,13 @@ fun MoreHubScreen(
     onOpenRoute: (String) -> Unit
 ) {
     val practiceItems = listOf(
+        HubRowData("Live Voice Coach", "AI સાથે હેન્ડ્સ-ફ્રી અંગ્રેજી વાતચીત", "live_voice", accent = true, badgeText = "New"),
+        HubRowData("Audio Shadowing Lab", "IN / US / UK ઉચ્ચાર સાંભળીને બોલો", "shadowing_lab"),
+        HubRowData("Daily Micro-Journal", "રોજ 3-5 વાક્યો લખીને AI સુધારો મેળવો", "micro_journal"),
+        HubRowData("Grammar Lab & Builder", "ચીટ-શીટ અને વાક્ય રચના અભ્યાસ", "grammar_lab"),
+        HubRowData("Goal-Specific Tracks", "Career, IELTS, Travel અને Social", "goal_tracks"),
+        HubRowData("Mock Interview Simulator", "90 સેકન્ડ ઈન્ટરવ્યૂ અને AI સ્કોરકાર્ડ", "mock_interview"),
+        HubRowData("60-Second Circle Duel", "ઝડપી વોકેબ અને વ્યાકરણ ચેલેન્જ", "duel"),
         HubRowData("Roleplay Studio", "સાચા જીવનની વાતચીતનો AI અભ્યાસ", "roleplay"),
         HubRowData("Bilingual Stories", "વાર્તાઓ, 0.75x ઓડિયો અને શબ્દાર્થ", "stories"),
         HubRowData("Mistakes Clinic", "સામાન્ય ગુજરાતી-અંગ્રેજી ભૂલો સુધારો", "clinic"),

@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.core.AppUpdateManager
 import com.example.core.DateUtils
+import com.example.core.LocalLearningStore
 import com.example.core.rememberTtsManager
 import com.example.data.curriculum.CurriculumCatalog
 import com.example.data.curriculum.VocabularyCatalog
@@ -105,7 +106,9 @@ import com.example.ui.components.YatraRouteBackdrop
 import com.example.ui.components.YatraModalDialog
 import com.example.ui.components.YatraModalVariant
 import com.example.ui.components.YatraNoticeBanner
+import com.example.ui.components.YatraPrimaryButton
 import com.example.ui.components.YatraRouteRule
+import com.example.ui.components.YatraSecondaryButton
 import com.example.ui.components.computeStreakLogoMood
 import com.example.ui.components.streakMoodBadgeText
 import com.example.ui.components.streakMoodContentDescription
@@ -221,6 +224,10 @@ fun HomeDashboardScreen(
         computeStreakLogoMood(profile)
     }
     var showMoodPreview by remember { mutableStateOf(false) }
+    var showWarmupDialog by remember { mutableStateOf(false) }
+    val recentMistakes = remember(profile.lastActiveDate, profile.xp) {
+        LocalLearningStore.getRecentMistakes(context)
+    }
 
     YatraAtmosphericBackground {
         BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -512,6 +519,70 @@ fun HomeDashboardScreen(
                                 onStreakClick = { onOpenRoute("settings") },
                                 onGemsClick = { onOpenRoute("shop") },
                                 onHeartsClick = onRefillHearts
+                            )
+                        }
+                    }
+                }
+
+                // ── 2b. 2-Minute Weak-Spot Smart Warmup ──────────────────────────
+                item {
+                    Surface(
+                        onClick = { showWarmupDialog = true },
+                        shape = RoundedCornerShape(YatraRadius.card),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(YatraStroke.hairline, MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("home_smart_warmup_card")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(YatraRadius.stamp))
+                                    .background(YatraColors.clayWash),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AutoAwesome,
+                                    contentDescription = "2-Minute Smart Warmup",
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                YatraEyebrow("2-min Smart Warmup")
+                                Text(
+                                    text = if (recentMistakes.isNotEmpty()) {
+                                        "Review ${recentMistakes.size} saved mistake${if (recentMistakes.size == 1) "" else "s"} + speak"
+                                    } else {
+                                        "Quick word + live speaking starter"
+                                    },
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                GujaratiText(
+                                    text = "તમારી નબળી જગ્યાઓ માટે ઝડપી 2 મિનિટનું વોર્મ-અપ",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                contentDescription = "Open Smart Warmup",
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -1003,6 +1074,68 @@ fun HomeDashboardScreen(
                         )
                     }
                 }
+            }
+        }
+    }
+
+    if (showWarmupDialog) {
+        YatraModalDialog(
+            onDismissRequest = { showWarmupDialog = false },
+            title = "2-Minute Smart Warmup",
+            subtitleGu = "ઝડપી પુનરાવર્તન અને બોલવાની શરૂઆત",
+            variant = YatraModalVariant.LEARNING_TIP,
+            icon = Icons.Outlined.AutoAwesome,
+            badgeText = "PERSONALIZED WARMUP",
+            confirmText = "Start Live Voice",
+            onConfirm = {
+                showWarmupDialog = false
+                onOpenRoute("live_voice")
+            },
+            dismissText = "Close",
+            onDismissAction = { showWarmupDialog = false }
+        ) {
+            Text(
+                text = "Today's focus word: \"${wordOfDay.word}\" (${wordOfDay.gujarati}) — try using it once in a spoken sentence!",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (recentMistakes.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "Recent spots to tighten:",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                recentMistakes.take(3).forEach { note ->
+                    Text(
+                        text = "• $note",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                YatraSecondaryButton(
+                    text = "Vocab Review",
+                    onClick = {
+                        showWarmupDialog = false
+                        onOpenTab("vocab")
+                    },
+                    modifier = Modifier.weight(1f).testTag("warmup_vocab_button")
+                )
+                YatraSecondaryButton(
+                    text = "Mistakes Clinic",
+                    onClick = {
+                        showWarmupDialog = false
+                        onOpenRoute("clinic")
+                    },
+                    modifier = Modifier.weight(1f).testTag("warmup_clinic_button")
+                )
             }
         }
     }

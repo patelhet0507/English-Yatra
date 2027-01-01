@@ -47,7 +47,8 @@ object AiNotificationEngine {
     private val ALLOWED_ROUTES = setOf(
         "home", "learn", "vocab", "tutor", "speaking", "stories", "clinic",
         "achievements", "leaderboard", "circles", "assessments", "analytics",
-        "roleplay", "changelog"
+        "roleplay", "changelog", "live_voice", "shadowing_lab", "micro_journal",
+        "grammar_lab", "goal_tracks", "mock_interview", "duel"
     )
 
     private val MILESTONE_STREAKS = setOf(3L, 7L, 14L, 21L, 30L, 50L, 100L, 365L)

@@ -77,8 +77,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
+import com.example.core.CertificatePdfExporter
 import com.example.core.CertificateShareHelper
 import com.example.core.DateUtils
+import com.example.core.LocalLearningStore
 import com.example.core.OfflinePackItem
 import com.example.core.OfflinePackManager
 import com.example.core.OfflinePackMeta
@@ -328,8 +331,40 @@ fun CertificatesScreen(
                             .fillMaxWidth()
                             .testTag("share_certificate_button")
                     )
+                    YatraSecondaryButton(
+                        text = "Download / Share PDF Certificate",
+                        leadingIcon = Icons.Rounded.Download,
+                        onClick = {
+                            val title = if (cardMode == 0) "Level ${profile.currentLevel} Milestone" else "${profile.streakDays}-Day Streak Honour"
+                            val pdf = CertificatePdfExporter.generatePdf(
+                                context = context,
+                                profile = profile,
+                                milestoneTitle = title,
+                                milestoneLevel = profile.currentLevel.toInt()
+                            )
+                            if (pdf != null) {
+                                runCatching {
+                                    val uri = FileProvider.getUriForFile(
+                                        context,
+                                        "${context.packageName}.fileprovider",
+                                        pdf
+                                    )
+                                    val intent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "application/pdf"
+                                        putExtra(Intent.EXTRA_STREAM, uri)
+                                        putExtra(Intent.EXTRA_SUBJECT, "English Yatra Certificate")
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    context.startActivity(Intent.createChooser(intent, "Save or share PDF certificate"))
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("share_certificate_pdf_button")
+                    )
                     Text(
-                        text = "Creates a ready-to-share PNG image for WhatsApp, family or friends.",
+                        text = "Save as a crisp A4 PDF or share as a PNG image for WhatsApp, LinkedIn, or print.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -957,7 +992,8 @@ private data class OfflinePackSnapshot(
 
 @Composable
 fun OfflinePacksScreen(
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onSyncQueueNow: () -> Unit = {}
 ) {
     var viewingPack by remember { mutableStateOf<OfflinePackMeta?>(null) }
     val reducedMotion = rememberPrefersReducedMotion()
@@ -1020,6 +1056,10 @@ fun OfflinePacksScreen(
                         refreshKey++
                     },
                     onDownload = startDownload,
+                    onSyncQueueNow = {
+                        onSyncQueueNow()
+                        refreshKey++
+                    },
                     onBack = onBack
                 )
             }
@@ -1035,6 +1075,7 @@ private fun OfflinePacksList(
     onOpen: (OfflinePackMeta) -> Unit,
     onDelete: (OfflinePackMeta) -> Unit,
     onDownload: (OfflinePackMeta) -> Unit,
+    onSyncQueueNow: () -> Unit,
     onBack: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -1097,6 +1138,46 @@ private fun OfflinePacksList(
                         storedItems = storedItems,
                         totalItems = totalItems
                     )
+                }
+                item(key = "offline_sync_queue_$refreshKey") {
+                    val pendingQueue = remember(refreshKey, context) { LocalLearningStore.getSyncQueue(context) }
+                    val isOnline = remember(refreshKey, context) { LocalLearningStore.isOnline(context) }
+                    Surface(
+                        shape = RoundedCornerShape(YatraRadius.card),
+                        color = if (pendingQueue.isEmpty()) YatraColors.mutedSurface else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                        border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                        modifier = Modifier.fillMaxWidth().testTag("offline_sync_queue_card")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = if (pendingQueue.isEmpty()) "XP Sync Queue · Up to date" else "${pendingQueue.size} offline XP item${if (pendingQueue.size == 1) "" else "s"} waiting",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = if (isOnline) "Online — queued progress syncs automatically." else "Offline — earned XP is saved safely on device.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (pendingQueue.isNotEmpty()) {
+                                YatraSecondaryButton(
+                                    text = "Sync now",
+                                    enabled = isOnline,
+                                    onClick = onSyncQueueNow,
+                                    modifier = Modifier.testTag("offline_sync_now_button")
+                                )
+                            }
+                        }
+                    }
                 }
                 if (useTwoCol) {
                     val pairs = snapshots.chunked(2)

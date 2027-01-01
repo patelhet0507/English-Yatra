@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,12 +48,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.curriculum.AssessmentsAndBadgesData
+import com.example.data.curriculum.LeagueTier
+import com.example.data.curriculum.LearningHubCatalog
 import com.example.data.model.AchievementDef
 import com.example.data.model.AchievementMetric
 import com.example.data.model.LeaderboardEntry
@@ -160,6 +164,15 @@ fun LeaderboardScreen(
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(0.dp)
                             ) {
+                                if (tabIdx == 0) {
+                                    item(key = "seasonal_league_card") {
+                                        val myWeeklyXp = if (myIndex >= 0) sortedEntries[myIndex].weeklyXp else 0L
+                                        SeasonalLeagueCard(
+                                            weeklyXp = myWeeklyXp,
+                                            modifier = Modifier.padding(bottom = 14.dp)
+                                        )
+                                    }
+                                }
                                 item(key = "honour_roll_header_${tabIdx}") {
                                     HonourRollHeader(
                                         tabIdx = tabIdx,
@@ -235,6 +248,94 @@ private fun xpForTab(entry: LeaderboardEntry, tabIdx: Int): Long = when (tabIdx)
     0 -> entry.weeklyXp
     1 -> entry.monthlyXp
     else -> entry.xp
+}
+
+@Composable
+private fun SeasonalLeagueCard(
+    weeklyXp: Long,
+    modifier: Modifier = Modifier
+) {
+    val currentTier: LeagueTier = remember(weeklyXp) { LearningHubCatalog.leagueForWeeklyXp(weeklyXp) }
+    val nextTier: LeagueTier? = remember(currentTier) { LearningHubCatalog.nextLeague(currentTier) }
+    val tierColor = Color(currentTier.colorHex)
+    val progress = if (nextTier != null) {
+        val span = (nextTier.minWeeklyXp - currentTier.minWeeklyXp).coerceAtLeast(1L)
+        ((weeklyXp - currentTier.minWeeklyXp).toFloat() / span.toFloat()).coerceIn(0f, 1f)
+    } else 1f
+    val xpNeeded = nextTier?.let { (it.minWeeklyXp - weeklyXp).coerceAtLeast(0L) } ?: 0L
+
+    Surface(
+        shape = RoundedCornerShape(YatraRadius.card),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(YatraStroke.hairline, tierColor.copy(alpha = 0.55f)),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    YatraEyebrow("Seasonal Weekly League")
+                    Text(
+                        text = "${currentTier.name} League",
+                        fontFamily = EditorialSerif,
+                        fontSize = 24.sp,
+                        color = tierColor
+                    )
+                }
+                YatraStamp(
+                    text = "$weeklyXp XP",
+                    containerColor = tierColor.copy(alpha = 0.14f),
+                    contentColor = tierColor,
+                    borderColor = tierColor.copy(alpha = 0.35f)
+                )
+            }
+
+            // Tier pill ladder
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                LearningHubCatalog.leagueTiers.forEach { tier ->
+                    val reached = weeklyXp >= tier.minWeeklyXp
+                    val isCurrent = tier.name == currentTier.name
+                    val c = Color(tier.colorHex)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(if (isCurrent) 8.dp else 6.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(if (reached) c else YatraColors.learningTrack)
+                    )
+                }
+            }
+
+            LinearProgressIndicator(
+                progress = { progress },
+                color = tierColor,
+                trackColor = tierColor.copy(alpha = 0.16f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+            )
+
+            Text(
+                text = if (nextTier != null) {
+                    "$xpNeeded more weekly XP to promote to ${nextTier.name} League."
+                } else {
+                    "You've reached the highest tier — Diamond League!"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }
 
 @Composable

@@ -213,6 +213,40 @@ class TtsManager private constructor(context: Context) {
         }
     }
 
+    fun speakWithAccent(text: String, localeTag: String = "en-IN", speechRate: Float = 1.0f) {
+        if (!ready) return
+        val cleaned = cleanForSpeech(text)
+        if (cleaned.isEmpty()) return
+        try {
+            val engine = tts ?: return
+            val targetLocale = Locale.forLanguageTag(localeTag)
+            val allVoices = engine.voices.orEmpty()
+            val bestForLocale = allVoices
+                .filter {
+                    it.locale.language.equals(targetLocale.language, ignoreCase = true) &&
+                        it.locale.country.equals(targetLocale.country, ignoreCase = true)
+                }
+                .maxByOrNull { voiceQualityScore(it, targetLocale.country) }
+            if (bestForLocale != null) {
+                engine.voice = bestForLocale
+            } else {
+                val res = engine.setLanguage(targetLocale)
+                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    applyLanguage(isGujarati = false, slow = speechRate < 0.85f)
+                }
+            }
+            engine.setSpeechRate(speechRate.coerceIn(0.6f, 1.5f))
+            engine.setPitch(1.0f)
+            val params = Bundle().apply {
+                putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
+            }
+            engine.stop()
+            engine.speak(cleaned, TextToSpeech.QUEUE_FLUSH, params, "ey_acc_${System.nanoTime()}")
+        } catch (e: Exception) {
+            Log.e("TtsManager", "Accent TTS speak failed", e)
+        }
+    }
+
     fun stop() {
         try {
             tts?.stop()

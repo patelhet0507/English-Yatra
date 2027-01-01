@@ -10,6 +10,7 @@ import com.example.core.CoachNotificationCategory
 import com.example.core.DateUtils
 import com.example.core.GeneratedCoachNotification
 import com.example.core.GitHubReleaseUpdater
+import com.example.core.LocalLearningStore
 import com.example.core.LocalNotifHistoryItem
 import com.example.core.PushNotificationManager
 import com.example.core.SmartNotifSettings
@@ -487,6 +488,46 @@ class YatraViewModel(
         viewModelScope.launch {
             repository.grantActivityXp(profile, 20L, "roleplay", "Roleplay: $scenarioTitle")
                 .onSuccess { _toastMessage.value = "Awesome dialogue! +20 XP & +5 Gems" }
+        }
+    }
+
+    fun awardActivityXpWithQueue(context: Context, amount: Long, source: String, description: String) {
+        val safeXp = amount.coerceIn(1L, 200L)
+        val profile = currentProfile()
+        if (profile == null || !LocalLearningStore.isOnline(context)) {
+            LocalLearningStore.enqueueOfflineXp(context, safeXp, source, description)
+            _toastMessage.value = "Saved offline: +$safeXp XP queued to sync!"
+            return
+        }
+        viewModelScope.launch {
+            repository.grantActivityXp(profile, safeXp, source, description)
+                .onSuccess { _toastMessage.value = "$description (+$safeXp XP)" }
+                .onFailure {
+                    LocalLearningStore.enqueueOfflineXp(context, safeXp, source, description)
+                    _toastMessage.value = "Saved offline: +$safeXp XP queued to sync!"
+                }
+        }
+    }
+
+    fun flushOfflineSyncQueue(context: Context) {
+        val profile = currentProfile() ?: return
+        if (!LocalLearningStore.isOnline(context)) return
+        val queued = LocalLearningStore.getSyncQueue(context)
+        if (queued.isEmpty()) return
+        viewModelScope.launch {
+            val syncedIds = mutableSetOf<String>()
+            var totalXp = 0L
+            for (item in queued) {
+                val res = repository.grantActivityXp(profile, item.xp, item.source, item.description)
+                if (res.isSuccess) {
+                    syncedIds.add(item.id)
+                    totalXp += item.xp
+                }
+            }
+            if (syncedIds.isNotEmpty()) {
+                LocalLearningStore.removeFromQueue(context, syncedIds)
+                _toastMessage.value = "Synced ${syncedIds.size} offline activit${if (syncedIds.size == 1) "y" else "ies"} (+$totalXp XP)!"
+            }
         }
     }
 

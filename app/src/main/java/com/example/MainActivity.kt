@@ -127,11 +127,17 @@ import com.example.ui.screens.AssessmentsScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.CertificatesScreen
 import com.example.ui.screens.ChangelogScreen
+import com.example.ui.screens.CircleDuelScreen
+import com.example.ui.screens.GoalTracksScreen
+import com.example.ui.screens.GrammarLabScreen
 import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.LeaderboardScreen
 import com.example.ui.screens.LearningPathScreen
 import com.example.ui.screens.LessonScreen
+import com.example.ui.screens.LiveVoiceScreen
+import com.example.ui.screens.MicroJournalScreen
 import com.example.ui.screens.MistakesClinicScreen
+import com.example.ui.screens.MockInterviewScreen
 import com.example.ui.screens.MoreHubScreen
 import com.example.ui.screens.NotificationHistoryScreen
 import com.example.ui.screens.OfflinePacksScreen
@@ -140,6 +146,7 @@ import com.example.ui.screens.PricingScreen
 import com.example.ui.screens.RewardShopScreen
 import com.example.ui.screens.RoleplayStudioScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.ShadowingLabScreen
 import com.example.ui.screens.SmartToolsScreen
 import com.example.ui.screens.SpeakingPracticeScreen
 import com.example.ui.screens.StoriesScreen
@@ -457,6 +464,12 @@ private fun AuthenticatedYatraApp(
     var pushStatusRefreshTick by remember(uid) { mutableStateOf(0) }
     LaunchedEffect(uid) {
         yatraViewModel.reloadLocalNotificationState(context)
+    }
+
+    LaunchedEffect(uid, profile != null) {
+        if (profile != null) {
+            yatraViewModel.flushOfflineSyncQueue(context)
+        }
     }
 
     LaunchedEffect(
@@ -914,6 +927,49 @@ private fun AuthenticatedYatraApp(
                                     onBack = { activeRoute = null }
                                 )
                                 "offline_packs" -> OfflinePacksScreen(
+                                    onBack = { activeRoute = null },
+                                    onSyncQueueNow = { yatraViewModel.flushOfflineSyncQueue(context) }
+                                )
+                                "live_voice" -> LiveVoiceScreen(
+                                    onAwardXp = { amt, desc ->
+                                        yatraViewModel.awardActivityXpWithQueue(context, amt, "live_voice", desc)
+                                    },
+                                    onBack = { activeRoute = null }
+                                )
+                                "shadowing_lab" -> ShadowingLabScreen(
+                                    onAwardXp = { amt, desc ->
+                                        yatraViewModel.awardActivityXpWithQueue(context, amt, "shadowing_lab", desc)
+                                    },
+                                    onBack = { activeRoute = null }
+                                )
+                                "micro_journal" -> MicroJournalScreen(
+                                    onAwardXp = { amt, desc ->
+                                        yatraViewModel.awardActivityXpWithQueue(context, amt, "micro_journal", desc)
+                                    },
+                                    onBack = { activeRoute = null }
+                                )
+                                "grammar_lab" -> GrammarLabScreen(
+                                    onAwardXp = { amt, desc ->
+                                        yatraViewModel.awardActivityXpWithQueue(context, amt, "grammar_lab", desc)
+                                    },
+                                    onBack = { activeRoute = null }
+                                )
+                                "goal_tracks" -> GoalTracksScreen(
+                                    onAwardXp = { amt, desc ->
+                                        yatraViewModel.awardActivityXpWithQueue(context, amt, "goal_tracks", desc)
+                                    },
+                                    onBack = { activeRoute = null }
+                                )
+                                "mock_interview" -> MockInterviewScreen(
+                                    onAwardXp = { amt, desc ->
+                                        yatraViewModel.awardActivityXpWithQueue(context, amt, "mock_interview", desc)
+                                    },
+                                    onBack = { activeRoute = null }
+                                )
+                                "duel" -> CircleDuelScreen(
+                                    onAwardXp = { amt, desc ->
+                                        yatraViewModel.awardActivityXpWithQueue(context, amt, "duel", desc)
+                                    },
                                     onBack = { activeRoute = null }
                                 )
                                 "admin" -> {

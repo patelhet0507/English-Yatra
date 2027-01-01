@@ -129,7 +129,9 @@ object PushNotificationManager {
         "changelog", "settings", "home", "learn", "vocab", "tutor",
         "speaking", "stories", "clinic", "achievements", "leaderboard",
         "circles", "offline_packs", "shop", "assessments", "analytics",
-        "roleplay", "photo_translator", "message_writer", "notification_history"
+        "roleplay", "photo_translator", "message_writer", "notification_history",
+        "live_voice", "shadowing_lab", "micro_journal", "grammar_lab",
+        "goal_tracks", "mock_interview", "duel"
     )
 
     private fun prefs(context: Context) =
