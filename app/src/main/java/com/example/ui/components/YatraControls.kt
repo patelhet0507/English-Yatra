@@ -528,19 +528,27 @@ fun YatraNoticeBanner(
                     )
                 }
             }
-            if (actionLabel != null && onAction != null) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(YatraRadius.stamp))
-                        .clickable(onClick = onAction)
-                        .padding(horizontal = 8.dp, vertical = 8.dp)
+            val effectiveAction = onAction ?: onClick
+            if (actionLabel != null && effectiveAction != null) {
+                Surface(
+                    onClick = effectiveAction,
+                    shape = RoundedCornerShape(YatraRadius.stamp),
+                    color = accent.copy(alpha = 0.14f),
+                    border = BorderStroke(YatraStroke.hairline, accent.copy(alpha = 0.30f)),
+                    modifier = Modifier.heightIn(min = YatraLayout.minTouchTarget)
                 ) {
-                    Text(
-                        text = actionLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = accent,
-                        maxLines = 1
-                    )
+                    Box(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = actionLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = accent,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }

@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -358,7 +359,7 @@ private fun AuthenticatedYatraApp(
                 } else {
                     val staleMs = System.currentTimeMillis() - AppUpdateManager.getLastCheckedMs(context)
                     if (staleMs > 15L * 60L * 1000L) {
-                        yatraViewModel.checkForUpdates(manual = false) {
+                        yatraViewModel.checkForUpdates(context = context, manual = false) {
                             AppUpdateManager.recordCheckedNow(context)
                         }
                     }
@@ -777,12 +778,12 @@ private fun AuthenticatedYatraApp(
                                         updateConfig = appUpdateConfig,
                                         isCheckingUpdate = isCheckingUpdate,
                                         onCheckForUpdates = {
-                                            yatraViewModel.checkForUpdates(manual = true) { cfg ->
+                                            yatraViewModel.checkForUpdates(context = context, manual = true) { cfg ->
                                                 AppUpdateManager.recordCheckedNow(context)
                                                 if (cfg != null && (AppUpdateManager.isBuildUpdateAvailable(cfg) ||
                                                         AppUpdateManager.isContentUpdateAvailable(context, cfg))
                                                 ) {
-                                                    yatraViewModel.resetApkDownloadState()
+                                                    yatraViewModel.syncCachedApkState(context, cfg)
                                                     showUpdateDialog = true
                                                 }
                                             }
@@ -1204,6 +1205,9 @@ private fun AuthenticatedYatraApp(
         }
 
         if (showUpdateDialog && appUpdateConfig != null) {
+            LaunchedEffect(appUpdateConfig.latestVersionName, showUpdateDialog) {
+                yatraViewModel.syncCachedApkState(context, appUpdateConfig)
+            }
             val isBuild = AppUpdateManager.isBuildUpdateAvailable(appUpdateConfig)
             AppUpdateDialog(
                 config = appUpdateConfig,
@@ -1211,13 +1215,31 @@ private fun AuthenticatedYatraApp(
                 downloadState = apkDownloadState,
                 onUpdateNow = {
                     if (isBuild && GitHubReleaseUpdater.isDirectApkUrl(appUpdateConfig.downloadUrl)) {
-                        yatraViewModel.startApkDownloadAndInstall(context, appUpdateConfig)
+                        yatraViewModel.startApkDownloadAndInstall(context, appUpdateConfig, forceRedownload = false)
+                    } else if (isBuild && AppUpdateManager.hasPublicDownloadUrl(appUpdateConfig.downloadUrl)) {
+                        val opened = AppUpdateManager.openReleaseUrl(context, appUpdateConfig.downloadUrl)
+                        if (opened) {
+                            showUpdateDialog = false
+                        } else {
+                            Toast.makeText(context, "Could not open release link. Please try GitHub Releases.", Toast.LENGTH_LONG).show()
+                        }
                     } else {
                         AppUpdateManager.markContentRevisionSynced(context, appUpdateConfig.contentRevision)
-                        if (isBuild && AppUpdateManager.hasPublicDownloadUrl(appUpdateConfig.downloadUrl)) {
-                            AppUpdateManager.openReleaseUrl(context, appUpdateConfig.downloadUrl)
-                        }
+                        Toast.makeText(context, "Live content synced!", Toast.LENGTH_SHORT).show()
                         showUpdateDialog = false
+                    }
+                },
+                onCancelDownload = {
+                    yatraViewModel.cancelApkDownload()
+                },
+                onRedownload = {
+                    if (isBuild && GitHubReleaseUpdater.isDirectApkUrl(appUpdateConfig.downloadUrl)) {
+                        yatraViewModel.startApkDownloadAndInstall(context, appUpdateConfig, forceRedownload = true)
+                    } else {
+                        val opened = AppUpdateManager.openReleaseUrl(context, GitHubReleaseUpdater.RELEASES_PAGE_URL)
+                        if (!opened) {
+                            Toast.makeText(context, "Could not open browser.", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 },
                 onGrantInstallPermission = {
@@ -1227,12 +1249,28 @@ private fun AuthenticatedYatraApp(
                     yatraViewModel.launchPendingInstall(context)
                 },
                 onOpenReleasesPage = {
-                    AppUpdateManager.openReleaseUrl(context, GitHubReleaseUpdater.RELEASES_PAGE_URL)
+                    val url = if (AppUpdateManager.hasPublicDownloadUrl(appUpdateConfig.downloadUrl) &&
+                        !GitHubReleaseUpdater.isDirectApkUrl(appUpdateConfig.downloadUrl)
+                    ) {
+                        appUpdateConfig.downloadUrl
+                    } else {
+                        GitHubReleaseUpdater.RELEASES_PAGE_URL
+                    }
+                    if (!AppUpdateManager.openReleaseUrl(context, url)) {
+                        Toast.makeText(context, "Could not open GitHub Releases in browser.", Toast.LENGTH_LONG).show()
+                    }
                 },
                 onLater = {
-                    yatraViewModel.resetApkDownloadState()
-                    AppUpdateManager.dismissVersion(context, appUpdateConfig.latestVersionCode)
-                    showUpdateDialog = false
+                    if (apkDownloadState !is ApkDownloadState.Downloading &&
+                        apkDownloadState !is ApkDownloadState.Verifying
+                    ) {
+                        // Preserve ReadyToInstall / NeedsInstallPermission so user doesn't re-download!
+                        if (apkDownloadState is ApkDownloadState.Error) {
+                            yatraViewModel.resetApkDownloadState()
+                        }
+                        AppUpdateManager.dismissVersion(context, appUpdateConfig.latestVersionCode)
+                        showUpdateDialog = false
+                    }
                 }
             )
         }

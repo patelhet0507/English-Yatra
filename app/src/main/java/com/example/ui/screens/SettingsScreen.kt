@@ -1152,10 +1152,19 @@ fun SettingsScreen(
                         val checkedLabel = remember(isCheckingUpdate, updateConfig?.updatedAt) {
                             AppUpdateManager.lastCheckedFormatted(context)
                         }
+                        val expectedSize = remember(updateConfig?.latestVersionName) {
+                            updateConfig?.let { AppUpdateManager.getExpectedApkSize(context, it.latestVersionName) } ?: 0L
+                        }
+                        val sizeSuffix = if (expectedSize > 0L) {
+                            " • ${String.format(java.util.Locale.US, "%.1f MB", expectedSize / (1024.0 * 1024.0))}"
+                        } else ""
                         Surface(
                             shape = RoundedCornerShape(YatraRadius.card),
-                            color = YatraColors.mutedSurface,
-                            border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                            color = if (hasUpdate) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f) else YatraColors.mutedSurface,
+                            border = BorderStroke(
+                                YatraStroke.hairline,
+                                if (hasUpdate) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else YatraColors.hairlineBorder
+                            ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -1169,13 +1178,13 @@ fun SettingsScreen(
                                 ) {
                                     YatraEyebrow("Release status")
                                     YatraStamp(
-                                        text = if (hasUpdate) "Update Ready" else "Up to Date",
-                                        containerColor = if (hasUpdate) MaterialTheme.colorScheme.secondaryContainer else YatraColors.successContainer,
-                                        contentColor = if (hasUpdate) MaterialTheme.colorScheme.onSecondaryContainer else YatraColors.onSuccessContainer
+                                        text = if (hasUpdate) "v${updateConfig?.latestVersionName} Ready" else "Up to Date",
+                                        containerColor = if (hasUpdate) MaterialTheme.colorScheme.primaryContainer else YatraColors.successContainer,
+                                        contentColor = if (hasUpdate) MaterialTheme.colorScheme.onPrimaryContainer else YatraColors.onSuccessContainer
                                     )
                                 }
                                 Text(
-                                    text = "Installed: v${AppUpdateManager.installedVersionName} (Build ${AppUpdateManager.installedVersionCode}) • $checkedLabel\nAuto-updates from GitHub: patelhet0507/English-Yatra",
+                                    text = "Installed: v${AppUpdateManager.installedVersionName} (Build ${AppUpdateManager.installedVersionCode}) • $checkedLabel$sizeSuffix\nSource: GitHub Releases (patelhet0507/English-Yatra)",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1183,7 +1192,7 @@ fun SettingsScreen(
                         }
                         if (hasUpdate && updateConfig != null) {
                             YatraPrimaryButton(
-                                text = "View Update v${updateConfig.latestVersionName}",
+                                text = "Update Now · v${updateConfig.latestVersionName}",
                                 onClick = onOpenUpdateDialog,
                                 leadingIcon = Icons.Rounded.RocketLaunch,
                                 height = YatraLayout.buttonHeightCompact,

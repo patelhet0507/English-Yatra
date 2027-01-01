@@ -140,6 +140,34 @@ object AppUpdateManager {
         return "Checked ${fmt.format(Date(ms))}"
     }
 
+    fun saveExpectedApkSize(context: Context, versionName: String, sizeBytes: Long) {
+        if (sizeBytes <= 0L) return
+        prefs(context).edit()
+            .putLong("expected_apk_size_${versionName.trim()}", sizeBytes)
+            .apply()
+    }
+
+    fun getExpectedApkSize(context: Context, versionName: String): Long =
+        prefs(context).getLong("expected_apk_size_${versionName.trim()}", 0L)
+
+    fun saveReleasePublishedDate(context: Context, versionName: String, isoDate: String) {
+        val clean = isoDate.trim()
+        if (clean.isEmpty()) return
+        prefs(context).edit()
+            .putString("release_date_${versionName.trim()}", clean)
+            .apply()
+    }
+
+    fun getReleasePublishedDateFormatted(context: Context, versionName: String): String {
+        val iso = prefs(context).getString("release_date_${versionName.trim()}", null) ?: return ""
+        return runCatching {
+            val datePart = iso.substringBefore("T")
+            val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val parsed = parser.parse(datePart) ?: return ""
+            SimpleDateFormat("d MMM yyyy", Locale.ENGLISH).format(parsed)
+        }.getOrDefault("")
+    }
+
     fun isSafeHttpsUrl(rawUrl: String): Boolean {
         val trimmed = rawUrl.trim()
         if (trimmed.isEmpty()) return false

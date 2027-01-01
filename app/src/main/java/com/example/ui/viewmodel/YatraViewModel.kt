@@ -10,6 +10,7 @@ import com.example.core.CoachNotificationCategory
 import com.example.core.DateUtils
 import com.example.core.GeneratedCoachNotification
 import com.example.core.GitHubReleaseUpdater
+import com.example.core.InstallLaunchResult
 import com.example.core.LocalLearningStore
 import com.example.core.LocalNotifHistoryItem
 import com.example.core.PushNotificationManager
@@ -225,6 +226,7 @@ class YatraViewModel(
     private val _githubReleaseConfig = MutableStateFlow<AppUpdateConfig?>(null)
     private val _apkDownloadState = MutableStateFlow<ApkDownloadState>(ApkDownloadState.Idle)
     val apkDownloadState: StateFlow<ApkDownloadState> = _apkDownloadState.asStateFlow()
+    private var apkDownloadJob: kotlinx.coroutines.Job? = null
 
     val effectiveUpdateConfig: StateFlow<AppUpdateConfig?> = combine(
         _githubReleaseConfig,
@@ -833,6 +835,7 @@ class YatraViewModel(
     }
 
     fun checkForUpdates(
+        context: Context? = null,
         manual: Boolean = true,
         onResult: (AppUpdateConfig?) -> Unit = {}
     ) {
@@ -840,7 +843,7 @@ class YatraViewModel(
         viewModelScope.launch {
             _isCheckingUpdate.value = true
             var ghErr: Throwable? = null
-            val ghConfig = GitHubReleaseUpdater.fetchLatestRelease()
+            val ghConfig = GitHubReleaseUpdater.fetchLatestRelease(context)
                 .onFailure { ghErr = it }
                 .getOrNull()
             if (ghConfig != null) {
@@ -868,63 +871,124 @@ class YatraViewModel(
                 _toastMessage.value = "You're on the latest version (v${AppUpdateManager.installedVersionName})."
             }
 
+            if (context != null && merged != null && AppUpdateManager.isBuildUpdateAvailable(merged)) {
+                syncCachedApkState(context, merged)
+            }
+
             onResult(merged)
             _isCheckingUpdate.value = false
         }
     }
 
-    fun startApkDownloadAndInstall(context: Context, config: AppUpdateConfig) {
+    fun syncCachedApkState(context: Context, config: AppUpdateConfig) {
+        if (_apkDownloadState.value is ApkDownloadState.Downloading ||
+            _apkDownloadState.value is ApkDownloadState.Verifying
+        ) return
+        val cached = GitHubReleaseUpdater.getCachedApkIfValid(context, config.latestVersionName)
+        if (cached != null) {
+            _apkDownloadState.value = if (GitHubReleaseUpdater.canInstallPackages(context)) {
+                ApkDownloadState.ReadyToInstall(cached, config.latestVersionName, cached.length())
+            } else {
+                ApkDownloadState.NeedsInstallPermission(cached, config.latestVersionName, cached.length())
+            }
+        }
+    }
+
+    fun startApkDownloadAndInstall(
+        context: Context,
+        config: AppUpdateConfig,
+        forceRedownload: Boolean = false
+    ) {
         val url = config.downloadUrl.trim()
         if (!GitHubReleaseUpdater.isDirectApkUrl(url)) {
-            if (AppUpdateManager.hasPublicDownloadUrl(url)) {
-                AppUpdateManager.openReleaseUrl(context, url)
+            val targetUrl = if (AppUpdateManager.hasPublicDownloadUrl(url)) {
+                url
             } else {
-                AppUpdateManager.openReleaseUrl(context, GitHubReleaseUpdater.RELEASES_PAGE_URL)
+                GitHubReleaseUpdater.RELEASES_PAGE_URL
+            }
+            if (!AppUpdateManager.openReleaseUrl(context, targetUrl)) {
+                _apkDownloadState.value = ApkDownloadState.Error("Could not open your browser to download the update.")
             }
             return
         }
         val current = _apkDownloadState.value
-        if (current is ApkDownloadState.Downloading) return
+        if (current is ApkDownloadState.Downloading || current is ApkDownloadState.Verifying) return
 
-        viewModelScope.launch {
+        apkDownloadJob?.cancel()
+        apkDownloadJob = viewModelScope.launch {
             val result = GitHubReleaseUpdater.downloadApk(
                 context = context,
                 downloadUrl = url,
                 versionName = config.latestVersionName,
+                forceRedownload = forceRedownload,
                 onProgress = { state -> _apkDownloadState.value = state }
             )
             result.onSuccess { file ->
                 if (GitHubReleaseUpdater.canInstallPackages(context)) {
-                    GitHubReleaseUpdater.launchInstallApk(context, file)
+                    handleInstallResult(GitHubReleaseUpdater.launchInstallApk(context, file))
                 }
             }
         }
     }
 
+    fun cancelApkDownload() {
+        apkDownloadJob?.cancel()
+        apkDownloadJob = null
+        _apkDownloadState.value = ApkDownloadState.Idle
+        _toastMessage.value = "Update download cancelled."
+    }
+
     fun openInstallPermissionSettings(context: Context) {
-        GitHubReleaseUpdater.openInstallPermissionSettings(context)
+        if (!GitHubReleaseUpdater.openInstallPermissionSettings(context)) {
+            _toastMessage.value = "Open Settings → Apps → English Yatra → Install unknown apps."
+        }
     }
 
     fun launchPendingInstall(context: Context) {
         val state = _apkDownloadState.value
-        val file = when (state) {
-            is ApkDownloadState.ReadyToInstall -> state.apkFile
-            is ApkDownloadState.NeedsInstallPermission -> state.apkFile
+        val (file, version) = when (state) {
+            is ApkDownloadState.ReadyToInstall -> state.apkFile to state.versionName
+            is ApkDownloadState.NeedsInstallPermission -> state.apkFile to state.versionName
             else -> return
         }
-        if (GitHubReleaseUpdater.canInstallPackages(context)) {
-            val version = when (state) {
-                is ApkDownloadState.ReadyToInstall -> state.versionName
-                is ApkDownloadState.NeedsInstallPermission -> state.versionName
-                else -> ""
+        if (!GitHubReleaseUpdater.canInstallPackages(context)) {
+            _apkDownloadState.value = ApkDownloadState.NeedsInstallPermission(file, version, file.length())
+            openInstallPermissionSettings(context)
+            return
+        }
+        _apkDownloadState.value = ApkDownloadState.ReadyToInstall(file, version, file.length())
+        handleInstallResult(GitHubReleaseUpdater.launchInstallApk(context, file))
+    }
+
+    private fun handleInstallResult(result: InstallLaunchResult) {
+        when (result) {
+            InstallLaunchResult.Launched -> {
+                _toastMessage.value = "Opening Android installer..."
             }
-            _apkDownloadState.value = ApkDownloadState.ReadyToInstall(file, version)
-            GitHubReleaseUpdater.launchInstallApk(context, file)
+            InstallLaunchResult.NeedsPermission -> {
+                val cur = _apkDownloadState.value
+                if (cur is ApkDownloadState.ReadyToInstall) {
+                    _apkDownloadState.value = ApkDownloadState.NeedsInstallPermission(
+                        cur.apkFile,
+                        cur.versionName,
+                        cur.fileSizeBytes
+                    )
+                }
+                _toastMessage.value = "Allow \"Install unknown apps\" once to finish installing."
+            }
+            is InstallLaunchResult.InvalidPackage -> {
+                _apkDownloadState.value = ApkDownloadState.Error(result.reason, isPackageInvalid = true)
+            }
+            is InstallLaunchResult.Failed -> {
+                _apkDownloadState.value = ApkDownloadState.Error(result.reason)
+            }
         }
     }
 
     fun resetApkDownloadState() {
-        if (_apkDownloadState.value !is ApkDownloadState.Downloading) {
+        if (_apkDownloadState.value !is ApkDownloadState.Downloading &&
+            _apkDownloadState.value !is ApkDownloadState.Verifying
+        ) {
             _apkDownloadState.value = ApkDownloadState.Idle
         }
     }
