@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -241,32 +243,66 @@ fun LiveVoiceScreen(
                 ) {
                     Spacer(Modifier.height(10.dp))
                     // Live pacing banner
+                    val accent = MaterialTheme.colorScheme.primary
                     Surface(
                         shape = RoundedCornerShape(YatraRadius.card),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                        color = YatraColors.elevatedSurface,
+                        border = BorderStroke(YatraStroke.hairline, accent.copy(alpha = 0.28f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                YatraEyebrow("Voice telemetry")
-                                Text(
-                                    text = lastAnalysis?.let {
-                                        "${it.wordsPerMinute} WPM · ${it.paceLabel} · $totalFillers total fillers"
-                                    } ?: "Speak naturally — fillers & pace tracked live",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.CenterStart)
+                                    .matchParentSize()
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .width(4.dp)
+                                        .background(accent)
                                 )
                             }
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("Speak back", style = MaterialTheme.typography.labelSmall)
-                                Switch(checked = speakReplies, onCheckedChange = { speakReplies = it })
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(if (lastAnalysis != null) YatraColors.success else accent.copy(alpha = 0.65f))
+                                    )
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        YatraEyebrow("Voice telemetry", color = accent)
+                                        Text(
+                                            text = lastAnalysis?.let {
+                                                "${it.wordsPerMinute} WPM · ${it.paceLabel} · $totalFillers total fillers"
+                                            } ?: "Speak naturally — fillers & pace tracked live",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        "Speak back",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Switch(checked = speakReplies, onCheckedChange = { speakReplies = it })
+                                }
                             }
                         }
                     }

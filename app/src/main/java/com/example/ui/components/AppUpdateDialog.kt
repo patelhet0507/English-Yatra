@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -141,10 +142,14 @@ fun AppUpdateDialog(
                 .padding(horizontal = YatraSpacing.lg, vertical = YatraSpacing.md),
             contentAlignment = Alignment.Center
         ) {
+            val isDark = YatraColors.isDark
             Surface(
                 shape = RoundedCornerShape(YatraRadius.dialog),
                 color = YatraColors.elevatedSurface,
-                border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                border = BorderStroke(
+                    YatraStroke.hairline,
+                    if (isDark) YatraColors.borderStrong.copy(alpha = 0.72f) else YatraColors.hairlineBorder
+                ),
                 shadowElevation = YatraElevation.modal,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -266,8 +271,9 @@ fun AppUpdateDialog(
                     // Scrollable body
                     Column(
                         modifier = Modifier
-                            .padding(horizontal = 20.dp, vertical = 18.dp)
-                            .verticalScroll(rememberScrollState()),
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = 18.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         // Version comparison bar
@@ -402,10 +408,19 @@ fun AppUpdateDialog(
                                 }
                             }
                         }
+                    }
 
-                        // Action buttons — clean emerald primary + high-contrast secondary/ghost actions
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            when (downloadState) {
+                    HorizontalDivider(color = YatraColors.hairlineBorder.copy(alpha = 0.85f))
+
+                    // Grounded action footer — crisp emerald primary + high-contrast secondary/ghost actions
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(YatraColors.mutedSurface.copy(alpha = if (isDark) 0.40f else 0.55f))
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        when (downloadState) {
                                 is ApkDownloadState.Downloading -> {
                                     YatraSecondaryButton(
                                         text = "Cancel Download",
@@ -522,7 +537,6 @@ fun AppUpdateDialog(
                                         .testTag("app_update_later_button")
                                 )
                             }
-                        }
                     }
                 }
             }
@@ -542,7 +556,11 @@ private fun UpdateStepTracker(downloadState: ApkDownloadState) {
     }
     val steps = listOf("Download", "Verify", "Install")
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(YatraRadius.field))
+            .background(YatraColors.mutedSurface.copy(alpha = 0.55f))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -552,12 +570,11 @@ private fun UpdateStepTracker(downloadState: ApkDownloadState) {
             val isCurrent = activeStep == stepNum && !isDone
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.weight(1f)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(20.dp)
+                        .size(22.dp)
                         .clip(CircleShape)
                         .background(
                             when {
@@ -582,6 +599,18 @@ private fun UpdateStepTracker(downloadState: ApkDownloadState) {
                     fontWeight = if (isCurrent || isDone) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (isCurrent || isDone) MaterialTheme.colorScheme.onSurface else YatraColors.onSurfaceMuted,
                     maxLines = 1
+                )
+            }
+            if (idx < steps.lastIndex) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(2.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            if (activeStep > stepNum) YatraColors.success
+                            else YatraColors.learningTrack
+                        )
                 )
             }
         }

@@ -841,6 +841,7 @@ fun AdminPanelScreen(
             title = "Confirm Broadcast to All Users",
             subtitleGu = "બધા જ યુઝર્સને પુશ નોટિફિકેશન મોકલવાની પુષ્ટિ કરો.",
             variant = YatraModalVariant.CONFIRMATION,
+            badgeText = "Broadcast Preview",
             icon = Icons.Rounded.Campaign,
             confirmText = "Send Now",
             onConfirm = {

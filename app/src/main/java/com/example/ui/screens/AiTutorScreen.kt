@@ -345,69 +345,99 @@ private fun TutorErrorBanner(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val accent = YatraColors.destructive
     Surface(
         shape = RoundedCornerShape(YatraRadius.card),
         color = YatraColors.destructiveContainer,
-        border = BorderStroke(YatraStroke.hairline, YatraColors.destructive.copy(alpha = 0.32f)),
+        border = BorderStroke(YatraStroke.hairline, accent.copy(alpha = 0.30f)),
         shadowElevation = 0.dp,
         modifier = modifier.fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier.padding(
-                start = 14.dp,
-                end = 6.dp,
-                top = 10.dp,
-                bottom = if (canRetry) 10.dp else 2.dp
-            )
-        ) {
-            Row(verticalAlignment = Alignment.Top) {
-                Icon(
-                    imageVector = Icons.Rounded.ErrorOutline,
-                    contentDescription = null,
-                    tint = YatraColors.destructive,
-                    modifier = Modifier.padding(top = 2.dp).size(17.dp)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .matchParentSize()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .width(4.dp)
+                        .background(accent)
                 )
-                Spacer(Modifier.width(8.dp))
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = "MITRA COULDN'T REPLY",
-                        style = YatraEyebrowStyle,
-                        fontSize = 9.5.sp,
-                        color = YatraColors.destructive
-                    )
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = YatraColors.onDestructiveContainer
-                    )
-                }
-                IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Dismiss error",
-                        tint = YatraColors.onDestructiveContainer,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
             }
-            if (canRetry) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(end = 10.dp),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    YatraSecondaryButton(
-                        text = "Retry",
-                        leadingIcon = Icons.Rounded.Refresh,
-                        onClick = onRetry,
-                        height = 48.dp,
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        borderColor = YatraColors.destructive.copy(alpha = 0.4f),
-                        contentColor = YatraColors.onDestructiveContainer,
-                        modifier = Modifier.testTag("tutor_retry_button")
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = 16.dp,
+                        end = 6.dp,
+                        top = 10.dp,
+                        bottom = if (canRetry) 12.dp else 4.dp
                     )
+            ) {
+                Row(
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(YatraRadius.stamp))
+                            .background(accent.copy(alpha = 0.14f))
+                            .border(1.dp, accent.copy(alpha = 0.25f), RoundedCornerShape(YatraRadius.stamp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ErrorOutline,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "MITRA COULDN'T REPLY",
+                            style = YatraEyebrowStyle,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = accent
+                        )
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = YatraColors.onDestructiveContainer
+                        )
+                    }
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Dismiss error",
+                            tint = YatraColors.onDestructiveContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                if (canRetry) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(end = 10.dp, top = 6.dp),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        YatraSecondaryButton(
+                            text = "Retry",
+                            leadingIcon = Icons.Rounded.Refresh,
+                            onClick = onRetry,
+                            height = 48.dp,
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            borderColor = accent.copy(alpha = 0.38f),
+                            contentColor = YatraColors.onDestructiveContainer,
+                            modifier = Modifier.testTag("tutor_retry_button")
+                        )
+                    }
                 }
             }
         }

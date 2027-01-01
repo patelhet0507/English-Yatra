@@ -1281,6 +1281,7 @@ fun SettingsScreen(
             title = "Report Content Issue",
             subtitleGu = "કોઈ પાઠ કે શબ્દમાં ભૂલ હોય તો અમને જણાવો.",
             variant = YatraModalVariant.CONFIRMATION,
+            badgeText = "Learner Feedback",
             icon = Icons.Rounded.Flag,
             confirmText = "Submit",
             confirmEnabled = reason.isNotBlank(),
@@ -1294,14 +1295,16 @@ fun SettingsScreen(
                 value = contentId,
                 onValueChange = { contentId = it },
                 label = "Lesson or Word (optional)",
+                placeholder = "e.g., Level 2 · Greetings",
                 modifier = Modifier.fillMaxWidth()
             )
             YatraTextField(
                 value = reason,
                 onValueChange = { reason = it },
                 label = "Describe the issue",
+                placeholder = "Tell us what looks inaccurate or confusing…",
                 singleLine = false,
-                minLines = 2,
+                minLines = 3,
                 modifier = Modifier.fillMaxWidth()
             )
         }

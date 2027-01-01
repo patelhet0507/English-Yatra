@@ -19,7 +19,9 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -55,8 +57,8 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -116,10 +118,14 @@ import com.example.ui.components.WhatsNewDialog
 import com.example.ui.components.YatraBottomNavBar
 import com.example.ui.components.YatraModalDialog
 import com.example.ui.components.YatraModalVariant
+import com.example.ui.components.YatraSnackbarHost
 import com.example.ui.components.YatraMotion
 import com.example.ui.components.YatraNavItem
 import com.example.ui.components.YatraNavRail
 import com.example.ui.components.rememberPrefersReducedMotion
+import com.example.ui.theme.YatraColors
+import com.example.ui.theme.YatraRadius
+import com.example.ui.theme.YatraStroke
 import com.example.ui.screens.AchievementsScreen
 import com.example.ui.screens.AdminPanelScreen
 import com.example.ui.screens.AiTutorScreen
@@ -606,7 +612,7 @@ private fun AuthenticatedYatraApp(
     CompositionLocalProvider(LocalDensity provides scaledDensity) {
         EnglishYatraTheme(darkTheme = darkTheme) {
         Scaffold(
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            snackbarHost = { YatraSnackbarHost(hostState = snackbarHostState) },
             contentWindowInsets = WindowInsets.safeDrawing
         ) { outerPadding ->
             Box(modifier = Modifier.fillMaxSize().padding(outerPadding)) {
@@ -1195,12 +1201,23 @@ private fun AuthenticatedYatraApp(
                     )
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(
-                    text = celebrationBadge.orEmpty(),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                Surface(
+                    shape = RoundedCornerShape(YatraRadius.field),
+                    color = YatraColors.goldContainer.copy(alpha = 0.65f),
+                    border = BorderStroke(YatraStroke.hairline, MaterialTheme.colorScheme.secondary.copy(alpha = 0.28f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = celebrationBadge.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = YatraColors.onGoldContainer,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                    )
+                }
             }
         }
 

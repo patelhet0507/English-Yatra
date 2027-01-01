@@ -346,6 +346,7 @@ fun LearningPathScreen(
                 if (activeOverrides.isNotEmpty()) {
                     items(activeOverrides, key = { it.id }) { ov ->
                         YatraNoticeBanner(
+                            eyebrow = "Announcement",
                             title = "${ov.title}  ·  ${ov.gujaratiTitle}",
                             message = ov.gujaratiBody,
                             icon = Icons.Outlined.Campaign,

@@ -263,6 +263,7 @@ fun SpeakingPracticeScreen(
 
                 if (!speechHelper.isAvailable) {
                     YatraNoticeBanner(
+                        eyebrow = "Device note",
                         title = "Speech Recognition unavailable on this device",
                         message = "આ ઉપકરણ પર Speech Recognition ઉપલબ્ધ નથી — તમે audio સાંભળીને જાતે બોલવાનો અભ્યાસ કરી શકો છો.",
                         icon = Icons.Outlined.Info,

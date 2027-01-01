@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -365,6 +366,7 @@ fun HomeDashboardScreen(
                         val hoursLeft = (24 - Calendar.getInstance().get(Calendar.HOUR_OF_DAY)).coerceAtLeast(1)
                         val urgent = logoMood == StreakLogoMood.URGENT
                         YatraNoticeBanner(
+                            eyebrow = if (urgent) "Streak at risk" else "Daily rhythm",
                             title = if (urgent) {
                                 "About ${hoursLeft}h left to keep your streak"
                             } else {
@@ -384,6 +386,7 @@ fun HomeDashboardScreen(
                     item {
                         val isBuild = AppUpdateManager.isBuildUpdateAvailable(updateConfig)
                         YatraNoticeBanner(
+                            eyebrow = if (isBuild) "New release" else "Live sync",
                             title = if (isBuild) "Update v${updateConfig.latestVersionName} available" else "New lesson update ready",
                             message = updateConfig.titleGu.ifBlank { "નવું અપડેટ મેળવવા અહીં ટૅપ કરો" },
                             icon = Icons.Outlined.SystemUpdate,
@@ -1047,31 +1050,41 @@ fun HomeDashboardScreen(
             Text(
                 text = "Your open-journal emblem subtly reflects your daily study rhythm — deep pine when on track, warm bronze in the evening.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(4.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
+            Surface(
+                shape = RoundedCornerShape(YatraRadius.field),
+                color = YatraColors.mutedSurface,
+                border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                listOf(
-                    StreakLogoMood.CELEBRATING to "Goal",
-                    StreakLogoMood.HAPPY to "Safe",
-                    StreakLogoMood.CALM to "Ready",
-                    StreakLogoMood.WORRIED to "Evening",
-                    StreakLogoMood.URGENT to "Urgent"
-                ).forEach { (m, label) ->
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        AppLogoBadge(size = 42.dp, cornerRadius = 12.dp, mood = m)
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (m == logoMood) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (m == logoMood) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    listOf(
+                        StreakLogoMood.CELEBRATING to "Goal",
+                        StreakLogoMood.HAPPY to "Safe",
+                        StreakLogoMood.CALM to "Ready",
+                        StreakLogoMood.WORRIED to "Evening",
+                        StreakLogoMood.URGENT to "Urgent"
+                    ).forEach { (m, label) ->
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            AppLogoBadge(size = 42.dp, cornerRadius = 12.dp, mood = m)
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (m == logoMood) FontWeight.Bold else FontWeight.Normal,
+                                color = if (m == logoMood) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
@@ -1094,28 +1107,53 @@ fun HomeDashboardScreen(
             dismissText = "Close",
             onDismissAction = { showWarmupDialog = false }
         ) {
-            Text(
-                text = "Today's focus word: \"${wordOfDay.word}\" (${wordOfDay.gujarati}) — try using it once in a spoken sentence!",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            if (recentMistakes.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "Recent spots to tighten:",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                recentMistakes.take(3).forEach { note ->
+            Surface(
+                shape = RoundedCornerShape(YatraRadius.field),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                border = BorderStroke(YatraStroke.hairline, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    YatraEyebrow("Today's focus word", color = MaterialTheme.colorScheme.primary)
                     Text(
-                        text = "• $note",
+                        text = "\"${wordOfDay.word}\" · ${wordOfDay.gujarati}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Try using it once in a spoken sentence!",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            if (recentMistakes.isNotEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(YatraRadius.field),
+                    color = YatraColors.mutedSurface,
+                    border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        YatraEyebrow("Recent spots to tighten")
+                        recentMistakes.take(3).forEach { note ->
+                            Text(
+                                text = "• $note",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)

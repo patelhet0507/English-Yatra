@@ -150,10 +150,12 @@ fun LessonScreen(
             title = "Report Content Issue",
             subtitleGu = "પાઠ કે પ્રશ્નમાં રહેલી ભૂલ જણાવો",
             variant = YatraModalVariant.CONFIRMATION,
+            badgeText = "Content Report",
             icon = Icons.Rounded.Flag,
             confirmText = "Submit Report",
+            confirmEnabled = reportReason.isNotBlank(),
             onConfirm = {
-                onReport(reportReason)
+                onReport(reportReason.trim())
                 reportReason = ""
                 showReportDialog = false
             },

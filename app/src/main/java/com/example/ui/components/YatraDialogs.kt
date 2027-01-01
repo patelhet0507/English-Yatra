@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,10 +39,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -67,9 +71,9 @@ enum class YatraModalVariant {
 }
 
 /**
- * Art-directed animated modal system replacing raw Material AlertDialogs across English Yatra.
- * Features spring entrance, semantic top emblem, >= 48dp dismiss button, scrollable body,
- * and cohesive YatraButtons action hierarchy.
+ * Art-directed animated modal system matching English Yatra's emerald/slate EdTech UI.
+ * Features atmospheric tonal header wash, double-bezel icon medallion with spring pop,
+ * crisp divider above scrollable actions, >= 48dp touch targets, and dark-mode contrast.
  */
 @Composable
 fun YatraModalDialog(
@@ -92,13 +96,15 @@ fun YatraModalDialog(
     body: @Composable ColumnScope.() -> Unit = {}
 ) {
     val reducedMotion = rememberPrefersReducedMotion()
-    val scale = remember { Animatable(if (reducedMotion) 1f else 0.90f) }
+    val scale = remember { Animatable(if (reducedMotion) 1f else 0.91f) }
     val alpha = remember { Animatable(if (reducedMotion) 1f else 0f) }
+    val badgePop = remember { Animatable(if (reducedMotion) 1f else 0.72f) }
 
     LaunchedEffect(reducedMotion) {
         if (!reducedMotion) {
             launch { scale.animateTo(1f, animationSpec = YatraMotion.SnappySpring) }
             launch { alpha.animateTo(1f, animationSpec = tween(YatraMotion.DurationFast)) }
+            launch { badgePop.animateTo(1f, animationSpec = YatraMotion.BouncySpring) }
         }
     }
 
@@ -116,7 +122,7 @@ fun YatraModalDialog(
         YatraModalVariant.SUCCESS -> YatraColors.successContainer
         YatraModalVariant.ERROR -> YatraColors.destructiveContainer
         YatraModalVariant.LEARNING_TIP -> MaterialTheme.colorScheme.primaryContainer
-        YatraModalVariant.ACHIEVEMENT -> MaterialTheme.colorScheme.secondaryContainer
+        YatraModalVariant.ACHIEVEMENT -> YatraColors.goldContainer
     }
     val resolvedIcon = icon ?: when (variant) {
         YatraModalVariant.CONFIRMATION -> Icons.Rounded.HelpOutline
@@ -126,6 +132,15 @@ fun YatraModalDialog(
         YatraModalVariant.LEARNING_TIP -> Icons.Rounded.AutoAwesome
         YatraModalVariant.ACHIEVEMENT -> Icons.Rounded.EmojiEvents
     }
+    val isDark = YatraColors.isDark
+    val headerWash = Brush.verticalGradient(
+        colors = listOf(
+            accentColor.copy(alpha = if (isDark) 0.20f else 0.12f),
+            accentColor.copy(alpha = if (isDark) 0.05f else 0.02f),
+            Color.Transparent
+        )
+    )
+    val dialogShape = RoundedCornerShape(YatraRadius.dialog)
 
     Dialog(
         onDismissRequest = { if (dismissible) onDismissRequest() },
@@ -138,177 +153,222 @@ fun YatraModalDialog(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = YatraSpacing.xl, vertical = YatraSpacing.md),
+                .padding(horizontal = YatraSpacing.lg, vertical = YatraSpacing.md),
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                shape = RoundedCornerShape(YatraRadius.dialog),
+                shape = dialogShape,
                 color = YatraColors.elevatedSurface,
-                border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                border = BorderStroke(
+                    width = YatraStroke.hairline,
+                    color = if (isDark) YatraColors.borderStrong.copy(alpha = 0.72f) else accentColor.copy(alpha = 0.20f)
+                ),
                 shadowElevation = YatraElevation.modal,
                 modifier = modifier
                     .fillMaxWidth()
-                    .widthIn(max = 440.dp)
+                    .widthIn(max = 450.dp)
                     .graphicsLayer {
                         scaleX = scale.value
                         scaleY = scale.value
                         this.alpha = alpha.value
                     }
             ) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    // Thin tonal signature rule across the top of the paper
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    // Header zone with subtle atmospheric wash + top accent rule
                     Box(
                         modifier = Modifier
-                            .align(Alignment.TopCenter)
                             .fillMaxWidth()
-                            .height(3.dp)
-                            .background(accentColor.copy(alpha = 0.80f))
-                    )
-                    if (dismissible) {
-                        YatraCircularIconButton(
-                            icon = Icons.Rounded.Close,
-                            contentDescription = "Close dialog",
-                            onClick = onDismissRequest,
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            borderColor = Color.Transparent,
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(top = YatraSpacing.sm, end = YatraSpacing.sm)
-                        )
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                start = YatraSpacing.xl,
-                                end = YatraSpacing.xl,
-                                top = YatraSpacing.xl,
-                                bottom = YatraSpacing.lg
-                            ),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .background(headerWash)
                     ) {
-                        // Calm semantic icon container
                         Box(
                             modifier = Modifier
-                                .size(54.dp)
-                                .clip(RoundedCornerShape(YatraRadius.chip))
-                                .background(emblemBg),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = resolvedIcon,
-                                contentDescription = null,
-                                tint = accentColor,
-                                modifier = Modifier.size(25.dp)
-                            )
-                        }
-
-                        if (!badgeText.isNullOrBlank()) {
-                            Spacer(Modifier.height(YatraSpacing.sm))
-                            YatraPillBadge(
-                                text = badgeText,
-                                containerColor = emblemBg,
-                                contentColor = accentColor
-                            )
-                        }
-
-                        Spacer(Modifier.height(YatraSpacing.md))
-
-                        Text(
-                            text = title,
-                            fontFamily = EditorialSerif,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 26.sp,
-                            lineHeight = 31.sp,
-                            letterSpacing = (-0.2).sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(
+                                            accentColor.copy(alpha = 0.55f),
+                                            accentColor,
+                                            accentColor.copy(alpha = 0.55f)
+                                        )
+                                    )
+                                )
                         )
 
-                        if (!subtitleGu.isNullOrBlank()) {
-                            Spacer(Modifier.height(YatraSpacing.xxs))
-                            GujaratiText(
-                                text = subtitleGu,
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
+                        if (dismissible) {
+                            YatraCircularIconButton(
+                                icon = Icons.Rounded.Close,
+                                contentDescription = "Close dialog",
+                                onClick = onDismissRequest,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = if (isDark) 0.55f else 0.85f),
+                                borderColor = YatraColors.hairlineBorder,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 12.dp, end = 12.dp)
                             )
                         }
-
-                        Spacer(Modifier.height(YatraSpacing.md))
 
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(max = 360.dp)
-                                .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(YatraSpacing.sm),
-                            content = body
-                        )
-
-                        if (confirmText != null || dismissText != null) {
-                            Spacer(Modifier.height(YatraSpacing.lg))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(YatraSpacing.sm),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                if (dismissText != null) {
-                                    YatraSecondaryButton(
-                                        text = dismissText,
-                                        onClick = onDismissAction ?: onDismissRequest,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .let { m -> if (dismissTestTag != null) m.testTag(dismissTestTag) else m }
+                                .padding(
+                                    start = YatraSpacing.xl,
+                                    end = YatraSpacing.xl,
+                                    top = 26.dp,
+                                    bottom = YatraSpacing.md
+                                ),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            // Double-bezel semantic icon medallion
+                            Box(
+                                modifier = Modifier
+                                    .graphicsLayer {
+                                        scaleX = badgePop.value
+                                        scaleY = badgePop.value
+                                    }
+                                    .size(64.dp)
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(accentColor.copy(alpha = if (isDark) 0.16f else 0.10f))
+                                    .border(
+                                        width = 1.dp,
+                                        color = accentColor.copy(alpha = 0.28f),
+                                        shape = RoundedCornerShape(18.dp)
                                     )
-                                }
-                                if (confirmText != null && onConfirm != null) {
-                                    val confirmModifier = Modifier
+                                    .padding(5.dp)
+                                    .clip(RoundedCornerShape(13.dp))
+                                    .background(emblemBg),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = resolvedIcon,
+                                    contentDescription = null,
+                                    tint = accentColor,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+
+                            if (!badgeText.isNullOrBlank()) {
+                                Spacer(Modifier.height(12.dp))
+                                YatraPillBadge(
+                                    text = badgeText.uppercase(),
+                                    containerColor = emblemBg,
+                                    contentColor = accentColor,
+                                    borderColor = accentColor.copy(alpha = 0.26f)
+                                )
+                            }
+
+                            Spacer(Modifier.height(12.dp))
+
+                            Text(
+                                text = title,
+                                fontFamily = EditorialSerif,
+                                fontWeight = FontWeight.Normal,
+                                fontSize = 25.sp,
+                                lineHeight = 30.sp,
+                                letterSpacing = (-0.25).sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.semantics { heading() }
+                            )
+
+                            if (!subtitleGu.isNullOrBlank()) {
+                                Spacer(Modifier.height(4.dp))
+                                GujaratiText(
+                                    text = subtitleGu,
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+
+                    // Scrollable body
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 360.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(
+                                start = YatraSpacing.xl,
+                                end = YatraSpacing.xl,
+                                top = YatraSpacing.xs,
+                                bottom = YatraSpacing.lg
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(YatraSpacing.sm),
+                        content = body
+                    )
+
+                    // Grounded action footer
+                    if (confirmText != null || dismissText != null) {
+                        HorizontalDivider(color = YatraColors.hairlineBorder.copy(alpha = 0.85f))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    YatraColors.mutedSurface.copy(alpha = if (isDark) 0.40f else 0.55f)
+                                )
+                                .padding(horizontal = YatraSpacing.lg, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(YatraSpacing.sm),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (dismissText != null) {
+                                YatraSecondaryButton(
+                                    text = dismissText,
+                                    onClick = onDismissAction ?: onDismissRequest,
+                                    height = YatraLayout.buttonHeightCompact,
+                                    modifier = Modifier
                                         .weight(1f)
-                                        .let { m -> if (confirmTestTag != null) m.testTag(confirmTestTag) else m }
-                                    when (variant) {
-                                        YatraModalVariant.DESTRUCTIVE, YatraModalVariant.ERROR -> {
-                                            YatraDestructiveButton(
-                                                text = confirmText,
-                                                onClick = onConfirm,
-                                                enabled = confirmEnabled,
-                                                loading = confirmLoading,
-                                                softTint = false,
-                                                height = YatraLayout.buttonHeightCompact,
-                                                modifier = confirmModifier
-                                            )
-                                        }
-                                        YatraModalVariant.SUCCESS -> {
-                                            YatraSuccessButton(
-                                                text = confirmText,
-                                                onClick = onConfirm,
-                                                enabled = confirmEnabled,
-                                                loading = confirmLoading,
-                                                height = YatraLayout.buttonHeightCompact,
-                                                modifier = confirmModifier
-                                            )
-                                        }
-                                        YatraModalVariant.ACHIEVEMENT -> {
-                                            YatraAccentButton(
-                                                text = confirmText,
-                                                onClick = onConfirm,
-                                                enabled = confirmEnabled,
-                                                loading = confirmLoading,
-                                                height = YatraLayout.buttonHeightCompact,
-                                                modifier = confirmModifier
-                                            )
-                                        }
-                                        else -> {
-                                            YatraPrimaryButton(
-                                                text = confirmText,
-                                                onClick = onConfirm,
-                                                enabled = confirmEnabled,
-                                                loading = confirmLoading,
-                                                height = YatraLayout.buttonHeightCompact,
-                                                modifier = confirmModifier
-                                            )
-                                        }
+                                        .let { m -> if (dismissTestTag != null) m.testTag(dismissTestTag) else m }
+                                )
+                            }
+                            if (confirmText != null && onConfirm != null) {
+                                val confirmModifier = Modifier
+                                    .weight(1f)
+                                    .let { m -> if (confirmTestTag != null) m.testTag(confirmTestTag) else m }
+                                when (variant) {
+                                    YatraModalVariant.DESTRUCTIVE, YatraModalVariant.ERROR -> {
+                                        YatraDestructiveButton(
+                                            text = confirmText,
+                                            onClick = onConfirm,
+                                            enabled = confirmEnabled,
+                                            loading = confirmLoading,
+                                            softTint = false,
+                                            height = YatraLayout.buttonHeightCompact,
+                                            modifier = confirmModifier
+                                        )
+                                    }
+                                    YatraModalVariant.SUCCESS -> {
+                                        YatraSuccessButton(
+                                            text = confirmText,
+                                            onClick = onConfirm,
+                                            enabled = confirmEnabled,
+                                            loading = confirmLoading,
+                                            height = YatraLayout.buttonHeightCompact,
+                                            modifier = confirmModifier
+                                        )
+                                    }
+                                    YatraModalVariant.ACHIEVEMENT -> {
+                                        YatraAccentButton(
+                                            text = confirmText,
+                                            onClick = onConfirm,
+                                            enabled = confirmEnabled,
+                                            loading = confirmLoading,
+                                            height = YatraLayout.buttonHeightCompact,
+                                            modifier = confirmModifier
+                                        )
+                                    }
+                                    else -> {
+                                        YatraPrimaryButton(
+                                            text = confirmText,
+                                            onClick = onConfirm,
+                                            enabled = confirmEnabled,
+                                            loading = confirmLoading,
+                                            height = YatraLayout.buttonHeightCompact,
+                                            modifier = confirmModifier
+                                        )
                                     }
                                 }
                             }
@@ -321,11 +381,8 @@ fun YatraModalDialog(
 }
 
 /**
- * Standard blocking-error popup: destructive emblem, plain-language message,
- * one clear recovery action. Use for auth expiry, failures that need a
- * decision, and destructive confirmations belong in [YatraModalVariant.DESTRUCTIVE].
- * Transient results should use a snackbar instead; field errors use
- * [YatraInlineError] at the point of failure.
+ * Standard blocking-error popup: destructive medallion, plain-language message,
+ * one clear recovery action.
  */
 @Composable
 fun YatraErrorDialog(
@@ -345,19 +402,27 @@ fun YatraErrorDialog(
         modifier = modifier,
         subtitleGu = subtitleGu,
         variant = YatraModalVariant.ERROR,
+        badgeText = "Action Needed",
         confirmText = confirmText,
         onConfirm = onConfirm ?: onDismissRequest,
         confirmTestTag = confirmTestTag,
         dismissText = dismissText
     ) {
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = YatraSpacing.sm)
-        )
+        Surface(
+            shape = RoundedCornerShape(YatraRadius.field),
+            color = YatraColors.destructiveContainer.copy(alpha = 0.6f),
+            border = BorderStroke(YatraStroke.hairline, YatraColors.destructive.copy(alpha = 0.22f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = YatraColors.onDestructiveContainer,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = YatraSpacing.md, vertical = YatraSpacing.sm)
+            )
+        }
     }
 }

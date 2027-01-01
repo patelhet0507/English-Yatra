@@ -526,7 +526,8 @@ fun NotificationHistoryScreen(
             onDismissRequest = { showClearConfirm = false },
             title = "Clear Notification History?",
             subtitleGu = "બધો નોટિફિકેશન ઇતિહાસ દૂર થઈ જશે.",
-            variant = YatraModalVariant.CONFIRMATION,
+            variant = YatraModalVariant.DESTRUCTIVE,
+            badgeText = "Destructive Action",
             icon = Icons.Outlined.DeleteOutline,
             confirmText = "Clear",
             onConfirm = {
@@ -535,11 +536,19 @@ fun NotificationHistoryScreen(
             },
             dismissText = "Cancel"
         ) {
-            Text(
-                text = "This removes your logged notification history from this device and your account. Your preferences and schedule stay unchanged.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Surface(
+                shape = RoundedCornerShape(YatraRadius.field),
+                color = YatraColors.destructiveContainer.copy(alpha = 0.55f),
+                border = BorderStroke(YatraStroke.hairline, YatraColors.destructive.copy(alpha = 0.24f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "This removes your logged notification history from this device and your account. Your preferences and schedule stay unchanged.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = YatraColors.onDestructiveContainer,
+                    modifier = Modifier.padding(14.dp)
+                )
+            }
         }
     }
 
@@ -549,6 +558,7 @@ fun NotificationHistoryScreen(
             title = "Send AI Coach Note to All Users?",
             subtitleGu = "બધા જ યુઝર્સને આ AI કોચ નોટિફિકેશન મોકલવાની પુષ્ટિ કરો.",
             variant = YatraModalVariant.CONFIRMATION,
+            badgeText = "Broadcast Preview",
             icon = Icons.Rounded.Send,
             confirmText = "Send to All",
             onConfirm = {
@@ -557,17 +567,29 @@ fun NotificationHistoryScreen(
             },
             dismissText = "Cancel"
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = coachItem.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = coachItem.body,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Surface(
+                shape = RoundedCornerShape(YatraRadius.field),
+                color = YatraColors.mutedSurface,
+                border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    YatraEyebrow("Notification preview")
+                    Text(
+                        text = coachItem.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = coachItem.body,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }

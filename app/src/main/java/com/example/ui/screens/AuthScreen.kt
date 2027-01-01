@@ -490,6 +490,7 @@ private fun AuthContentColumn(
 
         if (errorMsg != null) {
             YatraNoticeBanner(
+                eyebrow = "Sign-in issue",
                 title = "Couldn't sign you in",
                 message = errorMsg,
                 tone = com.example.ui.components.YatraBannerTone.DANGER,

@@ -50,6 +50,7 @@ import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -1142,42 +1143,23 @@ private fun OfflinePacksList(
                 item(key = "offline_sync_queue_$refreshKey") {
                     val pendingQueue = remember(refreshKey, context) { LocalLearningStore.getSyncQueue(context) }
                     val isOnline = remember(refreshKey, context) { LocalLearningStore.isOnline(context) }
-                    Surface(
-                        shape = RoundedCornerShape(YatraRadius.card),
-                        color = if (pendingQueue.isEmpty()) YatraColors.mutedSurface else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                        border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
-                        modifier = Modifier.fillMaxWidth().testTag("offline_sync_queue_card")
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = if (pendingQueue.isEmpty()) "XP Sync Queue · Up to date" else "${pendingQueue.size} offline XP item${if (pendingQueue.size == 1) "" else "s"} waiting",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = if (isOnline) "Online — queued progress syncs automatically." else "Offline — earned XP is saved safely on device.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            if (pendingQueue.isNotEmpty()) {
-                                YatraSecondaryButton(
-                                    text = "Sync now",
-                                    enabled = isOnline,
-                                    onClick = onSyncQueueNow,
-                                    modifier = Modifier.testTag("offline_sync_now_button")
-                                )
-                            }
-                        }
+                    val tone = when {
+                        pendingQueue.isEmpty() -> com.example.ui.components.YatraBannerTone.SUCCESS
+                        isOnline -> com.example.ui.components.YatraBannerTone.WARM
+                        else -> com.example.ui.components.YatraBannerTone.INFO
                     }
+                    com.example.ui.components.YatraNoticeBanner(
+                        eyebrow = if (isOnline) "Online sync" else "Offline safe",
+                        title = if (pendingQueue.isEmpty()) "XP Sync Queue · Up to date"
+                        else "${pendingQueue.size} offline XP item${if (pendingQueue.size == 1) "" else "s"} waiting",
+                        message = if (isOnline) "Online — queued progress syncs automatically."
+                        else "Offline — earned XP is saved safely on device.",
+                        icon = if (pendingQueue.isEmpty()) Icons.Rounded.CheckCircle else Icons.Rounded.Sync,
+                        tone = tone,
+                        actionLabel = if (pendingQueue.isNotEmpty() && isOnline) "Sync now" else null,
+                        onAction = if (pendingQueue.isNotEmpty() && isOnline) onSyncQueueNow else null,
+                        modifier = Modifier.testTag("offline_sync_queue_card")
+                    )
                 }
                 if (useTwoCol) {
                     val pairs = snapshots.chunked(2)

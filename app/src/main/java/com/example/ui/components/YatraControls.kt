@@ -453,14 +453,15 @@ fun YatraSwitchRow(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BANNERS
+// BANNERS & SNACKBARS
 // ─────────────────────────────────────────────────────────────────────────────
 
 enum class YatraBannerTone { INFO, WARM, SUCCESS, DANGER }
 
 /**
- * Compact editorial notice strip used for streak nudges, updates, warnings
- * and inline tips. Hairline bordered, tonal wash, single clear action.
+ * Machined editorial notice strip used for streak nudges, updates, warnings
+ * and inline tips. Features a leading semantic rail, subtle tonal gradient wash,
+ * crisp icon medallion, optional eyebrow & dismiss button, and 48dp action pill.
  */
 @Composable
 fun YatraNoticeBanner(
@@ -469,22 +470,32 @@ fun YatraNoticeBanner(
     message: String? = null,
     icon: ImageVector? = null,
     tone: YatraBannerTone = YatraBannerTone.INFO,
+    eyebrow: String? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
-    onClick: (() -> Unit)? = null
+    onClick: (() -> Unit)? = null,
+    onDismiss: (() -> Unit)? = null
 ) {
     val scheme = MaterialTheme.colorScheme
+    val isDark = YatraColors.isDark
     val (container, accent) = when (tone) {
-        YatraBannerTone.INFO -> YatraColors.tealWash to MaterialTheme.colorScheme.tertiary
+        YatraBannerTone.INFO -> YatraColors.tealWash to scheme.tertiary
         YatraBannerTone.WARM -> YatraColors.clayWash to scheme.secondary
         YatraBannerTone.SUCCESS -> YatraColors.successContainer to YatraColors.success
         YatraBannerTone.DANGER -> YatraColors.destructiveContainer to YatraColors.destructive
     }
+    val gradientWash = androidx.compose.ui.graphics.Brush.horizontalGradient(
+        colors = listOf(
+            container.copy(alpha = if (isDark) 0.96f else 1f),
+            androidx.compose.ui.graphics.lerp(container, YatraColors.elevatedSurface, if (isDark) 0.25f else 0.45f)
+        )
+    )
     val interaction = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(YatraRadius.card)
     Surface(
-        shape = RoundedCornerShape(YatraRadius.card),
-        color = container,
-        border = BorderStroke(YatraStroke.hairline, accent.copy(alpha = 0.22f)),
+        shape = shape,
+        color = Color.Transparent,
+        border = BorderStroke(YatraStroke.hairline, accent.copy(alpha = if (isDark) 0.36f else 0.24f)),
         shadowElevation = 0.dp,
         modifier = modifier
             .fillMaxWidth()
@@ -496,57 +507,115 @@ fun YatraNoticeBanner(
                 } else Modifier
             )
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(gradientWash)
         ) {
-            if (icon != null) {
+            // Crisp leading semantic rail
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .matchParentSize()
+            ) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(YatraRadius.stamp))
-                        .background(accent.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
-                }
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = scheme.onSurface
+                        .fillMaxHeight()
+                        .width(4.dp)
+                        .background(accent)
                 )
-                if (!message.isNullOrBlank()) {
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
-            val effectiveAction = onAction ?: onClick
-            if (actionLabel != null && effectiveAction != null) {
-                Surface(
-                    onClick = effectiveAction,
-                    shape = RoundedCornerShape(YatraRadius.stamp),
-                    color = accent.copy(alpha = 0.14f),
-                    border = BorderStroke(YatraStroke.hairline, accent.copy(alpha = 0.30f)),
-                    modifier = Modifier.heightIn(min = YatraLayout.minTouchTarget)
-                ) {
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = 16.dp,
+                        end = if (onDismiss != null) 6.dp else 14.dp,
+                        top = 12.dp,
+                        bottom = 12.dp
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (icon != null) {
                     Box(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(YatraRadius.chip))
+                            .background(accent.copy(alpha = if (isDark) 0.22f else 0.14f))
+                            .border(
+                                width = 1.dp,
+                                color = accent.copy(alpha = 0.26f),
+                                shape = RoundedCornerShape(YatraRadius.chip)
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
+                        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
+                    }
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (!eyebrow.isNullOrBlank()) {
                         Text(
-                            text = actionLabel,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
+                            text = eyebrow.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 10.sp,
+                            letterSpacing = 1.0.sp,
+                            fontWeight = FontWeight.Bold,
                             color = accent,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = scheme.onSurface
+                    )
+                    if (!message.isNullOrBlank()) {
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                val effectiveAction = onAction ?: onClick
+                if (actionLabel != null && effectiveAction != null) {
+                    Surface(
+                        onClick = effectiveAction,
+                        shape = RoundedCornerShape(YatraRadius.chip),
+                        color = accent,
+                        shadowElevation = 0.dp,
+                        modifier = Modifier.heightIn(min = YatraLayout.minTouchTarget)
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = actionLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isDark && tone != YatraBannerTone.DANGER) Color(0xFF0B1120) else Color.White,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                if (onDismiss != null) {
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(YatraLayout.minTouchTarget)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Dismiss notice",
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -556,42 +625,175 @@ fun YatraNoticeBanner(
 }
 
 /**
- * Inline field/quiz error shown at the point of failure: destructive icon +
- * text on a clay-red wash. Never the only signal — always paired with words.
- * For blocking errors use [YatraErrorDialog]; for transient results use a snackbar.
+ * Inline field/quiz error shown at the point of failure: destructive rail,
+ * icon medallion + crisp copy, optional action/retry and dismiss.
  */
 @Composable
 fun YatraInlineError(
     message: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    onDismiss: (() -> Unit)? = null
 ) {
     if (message.isBlank()) return
+    val accent = YatraColors.destructive
     Surface(
-        shape = RoundedCornerShape(YatraRadius.chip),
+        shape = RoundedCornerShape(YatraRadius.field),
         color = YatraColors.destructiveContainer,
-        border = BorderStroke(YatraStroke.hairline, YatraColors.destructive.copy(alpha = 0.28f)),
+        border = BorderStroke(YatraStroke.hairline, accent.copy(alpha = 0.30f)),
         shadowElevation = 0.dp,
         modifier = modifier.fillMaxWidth()
     ) {
-        Row(
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .matchParentSize()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .width(3.5.dp)
+                        .background(accent)
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(start = 14.dp, end = if (onDismiss != null) 4.dp else 12.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(accent.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ErrorOutline,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = YatraColors.onDestructiveContainer,
+                    modifier = Modifier.weight(1f)
+                )
+                if (actionLabel != null && onAction != null) {
+                    Surface(
+                        onClick = onAction,
+                        shape = RoundedCornerShape(YatraRadius.xs),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(YatraStroke.hairline, accent.copy(alpha = 0.35f)),
+                        modifier = Modifier.heightIn(min = YatraLayout.minTouchTarget)
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = actionLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = YatraColors.onDestructiveContainer,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                if (onDismiss != null) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(YatraLayout.minTouchTarget)) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Dismiss error",
+                            tint = YatraColors.onDestructiveContainer,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Cohesive app-wide floating snackbar matching the bold emerald/slate EdTech design.
+ */
+@Composable
+fun YatraSnackbarHost(
+    hostState: androidx.compose.material3.SnackbarHostState,
+    modifier: Modifier = Modifier
+) {
+    val isDark = YatraColors.isDark
+    val container = if (isDark) YatraColors.elevatedSurface else YatraColors.heroSurface
+    val content = if (isDark) MaterialTheme.colorScheme.onSurface else YatraColors.onHeroSurface
+    val border = if (isDark) YatraColors.borderStrong else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+    val accentDot = if (isDark) MaterialTheme.colorScheme.primary else YatraColors.heroAccent
+
+    androidx.compose.material3.SnackbarHost(
+        hostState = hostState,
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+    ) { data ->
+        Surface(
+            shape = RoundedCornerShape(YatraRadius.card),
+            color = container,
+            border = BorderStroke(YatraStroke.hairline, border),
+            shadowElevation = 8.dp,
             modifier = Modifier
-                .heightIn(min = 48.dp)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                .fillMaxWidth()
+                .widthIn(max = 520.dp)
         ) {
-            Icon(
-                imageVector = Icons.Rounded.ErrorOutline,
-                contentDescription = null,
-                tint = YatraColors.destructive,
-                modifier = Modifier.size(20.dp)
-            )
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodySmall,
-                color = YatraColors.onDestructiveContainer,
-                modifier = Modifier.weight(1f)
-            )
+            Row(
+                modifier = Modifier
+                    .heightIn(min = 52.dp)
+                    .padding(start = 16.dp, end = if (data.visuals.actionLabel != null) 8.dp else 16.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(accentDot)
+                )
+                Text(
+                    text = data.visuals.message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = content,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                data.visuals.actionLabel?.let { label ->
+                    Surface(
+                        onClick = { data.performAction() },
+                        shape = RoundedCornerShape(YatraRadius.stamp),
+                        color = accentDot.copy(alpha = 0.18f),
+                        modifier = Modifier.heightIn(min = YatraLayout.minTouchTarget)
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = accentDot,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
