@@ -2,7 +2,9 @@ package com.example
 
 import com.example.core.AppCheckProviderMode
 import com.example.core.formatAiUserError
+import com.example.core.inferAppCheckRootCause
 import com.example.core.isLikelyAppCheckError
+import com.example.core.isNonRetryableAppCheckFailure
 import com.example.core.resolveAppCheckProviderMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -92,5 +94,29 @@ class AppCheckInitTest {
 
         val fallbackMsg = formatAiUserError(RuntimeException(""), fallback = "Try again soon.")
         assertEquals("Try again soon.", fallbackMsg)
+    }
+
+    @Test
+    fun `isNonRetryableAppCheckFailure flags 403 attestation and rate-limit errors`() {
+        assertTrue(isNonRetryableAppCheckFailure(RuntimeException("Error returned from API. code: 403 body: App attestation failed.")))
+        assertTrue(isNonRetryableAppCheckFailure(RuntimeException("Too many attempts.")))
+        assertFalse(isNonRetryableAppCheckFailure(RuntimeException("Firebase App Check token is invalid.")))
+        assertFalse(isNonRetryableAppCheckFailure(RuntimeException("Network timeout")))
+        assertFalse(isNonRetryableAppCheckFailure(null))
+    }
+
+    @Test
+    fun `inferAppCheckRootCause pinpoints RECAPTCHA 403 release signing mismatch`() {
+        val cause = inferAppCheckRootCause(
+            mode = AppCheckProviderMode.RECAPTCHA,
+            hasDebugSecret = false,
+            tokenProbe = "FAILED: FirebaseException: Error returned from API. code: 403 body: App attestation failed.",
+            triggerChain = null,
+            packageName = "com.aistudio.englishyatra.kxmpzq",
+            maskedSiteKey = "6LeFP08uAA...u151"
+        )
+        assertTrue(cause.contains("Signing SHA-1 & SHA-256"))
+        assertTrue(cause.contains("6LeFP08uAA...u151"))
+        assertTrue(cause.contains("com.aistudio.englishyatra.kxmpzq"))
     }
 }

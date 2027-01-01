@@ -267,7 +267,7 @@ object AiNotificationEngine {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (!isLikelyAppCheckError(e)) throw e
+            if (!isLikelyAppCheckError(e) || isNonRetryableAppCheckFailure(e)) throw e
             val refreshed = refreshAppCheckToken(forceRefresh = true)
             if (!refreshed) throw e
             block()

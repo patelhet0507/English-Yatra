@@ -2,6 +2,8 @@ package com.example.core
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Base64
 import android.util.Log
 import com.example.BuildConfig
@@ -9,6 +11,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.recaptcha.RecaptchaAppCheckProviderFactory
+import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
@@ -31,6 +34,29 @@ private var appCheckProviderInstalled = false
 
 @Volatile
 private var lastConfiguredMode: AppCheckProviderMode? = null
+
+private const val HARD_FAILURE_COOLDOWN_MS = 60_000L
+
+@Volatile
+private var lastHardFailureAtMs: Long = 0L
+
+@Volatile
+private var lastHardFailureSummary: String? = null
+
+internal fun recordHardAppCheckFailure(summary: String) {
+    lastHardFailureAtMs = System.currentTimeMillis()
+    lastHardFailureSummary = summary
+}
+
+internal fun clearHardAppCheckFailure() {
+    lastHardFailureAtMs = 0L
+    lastHardFailureSummary = null
+}
+
+private fun isInHardFailureCooldown(): Boolean {
+    val at = lastHardFailureAtMs
+    return at > 0L && (System.currentTimeMillis() - at) < HARD_FAILURE_COOLDOWN_MS
+}
 
 /**
  * Pure provider selection helper so build-variant behavior is directly unit-testable.
@@ -179,14 +205,22 @@ private fun resolveRecaptchaSiteKey(context: Context): String? {
 
 /**
  * Forces a single App Check token refresh via the active provider (never bypasses enforcement).
- * Returns true if a non-blank token was returned.
+ * Skips repeated forced calls during a short cooldown after hard attestation/rate-limit errors
+ * so failing devices do not get locked into Firebase's "Too many attempts." throttle.
  */
 suspend fun refreshAppCheckToken(forceRefresh: Boolean = true): Boolean {
+    if (forceRefresh && isInHardFailureCooldown()) {
+        Log.w(TAG, "Skipping App Check force-refresh during cooldown after hard failure.")
+        return false
+    }
     return try {
         val result = FirebaseAppCheck.getInstance()
             .getAppCheckToken(forceRefresh)
             .await()
-        val ok = result.token.isNotBlank()
+        val ok = result.token.isNotBlank() && result.token.split(".").size == 3
+        if (ok) {
+            clearHardAppCheckFailure()
+        }
         if (BuildConfig.DEBUG) {
             Log.d(TAG, "App Check token refresh completed (valid=$ok, mode=$lastConfiguredMode)")
         }
@@ -194,6 +228,9 @@ suspend fun refreshAppCheckToken(forceRefresh: Boolean = true): Boolean {
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
+        if (isNonRetryableAppCheckFailure(e)) {
+            recordHardAppCheckFailure(formatExceptionChain(e))
+        }
         Log.e(TAG, "App Check token refresh failed", e)
         false
     }
@@ -259,44 +296,67 @@ suspend fun buildAppCheckDiagnosticReport(
     val timestamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
         .format(java.util.Date())
     val triggerChain = triggerError?.let { formatExceptionChain(it) }
+    val (signingSha1, signingSha256) = getSigningCertificateFingerprints(context)
+    val shouldSkipLiveProbe = triggerError != null &&
+        (isNonRetryableAppCheckFailure(triggerError) || isInHardFailureCooldown())
 
-    val tokenProbeLine = try {
-        val result = FirebaseAppCheck.getInstance()
-            .getAppCheckToken(true)
-            .await()
-        val token = result.token
-        val parts = token.split(".")
-        when {
-            token.isBlank() -> "FAILED: Empty token returned by FirebaseAppCheck"
-            parts.size == 1 -> {
-                val decoded = runCatching {
-                    String(Base64.decode(token, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING))
-                }.getOrNull()
-                val errDetail = runCatching { JSONObject(decoded.orEmpty()).optString("error") }.getOrNull()
-                if (!errDetail.isNullOrBlank()) {
-                    "FAILED (SDK placeholder error): $errDetail"
-                } else {
-                    "FAILED (non-JWT token returned, len=${token.length})"
-                }
-            }
-            parts.size == 3 -> {
-                val minsLeft = ((result.expireTimeMillis - System.currentTimeMillis()) / 60_000L).coerceAtLeast(0L)
-                "OK (valid JWT issued, ~${minsLeft}m TTL)"
-            }
-            else -> "FAILED (unexpected token format: parts=${parts.size}, len=${token.length})"
+    val tokenProbeLine = if (shouldSkipLiveProbe) {
+        val cached = lastHardFailureSummary?.takeIf { it.isNotBlank() }
+        if (cached != null) {
+            "SKIPPED (cooldown active to avoid rate-limiting; last failure: $cached)"
+        } else {
+            "SKIPPED (non-retryable App Check failure; tap Run Check to probe again)"
         }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        "FAILED: ${formatExceptionChain(e)}"
+    } else {
+        try {
+            val result = FirebaseAppCheck.getInstance()
+                .getAppCheckToken(true)
+                .await()
+            val token = result.token
+            val parts = token.split(".")
+            when {
+                token.isBlank() -> "FAILED: Empty token returned by FirebaseAppCheck"
+                parts.size == 1 -> {
+                    val decoded = runCatching {
+                        String(Base64.decode(token, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING))
+                    }.getOrNull()
+                    val errDetail = runCatching { JSONObject(decoded.orEmpty()).optString("error") }.getOrNull()
+                    if (!errDetail.isNullOrBlank()) {
+                        val line = "FAILED (SDK placeholder error): $errDetail"
+                        if ("403" in errDetail || "attestation" in errDetail.lowercase() || "too many attempts" in errDetail.lowercase()) {
+                            recordHardAppCheckFailure(errDetail)
+                        }
+                        line
+                    } else {
+                        "FAILED (non-JWT token returned, len=${token.length})"
+                    }
+                }
+                parts.size == 3 -> {
+                    clearHardAppCheckFailure()
+                    val minsLeft = ((result.expireTimeMillis - System.currentTimeMillis()) / 60_000L).coerceAtLeast(0L)
+                    "OK (valid JWT issued, ~${minsLeft}m TTL)"
+                }
+                else -> "FAILED (unexpected token format: parts=${parts.size}, len=${token.length})"
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val chain = formatExceptionChain(e)
+            if (isNonRetryableAppCheckFailure(e)) {
+                recordHardAppCheckFailure(chain)
+            }
+            "FAILED: $chain"
+        }
     }
 
+    val maskedSiteKey = siteKey?.let { "${it.take(10)}...${it.takeLast(4)}" } ?: "MISSING"
     val likelyCause = inferAppCheckRootCause(
         mode = mode,
         hasDebugSecret = hasDebugSecret,
         tokenProbe = tokenProbeLine,
         triggerChain = triggerChain,
-        packageName = context.packageName
+        packageName = context.packageName,
+        maskedSiteKey = maskedSiteKey
     )
 
     return buildString {
@@ -305,9 +365,11 @@ suspend fun buildAppCheckDiagnosticReport(
         appendLine("Feature: $featureLabel")
         appendLine("Device: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} • Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})")
         appendLine("App: ${context.packageName} • $buildLabel v${BuildConfig.VERSION_NAME} (#${BuildConfig.VERSION_CODE})")
+        appendLine("Signing SHA-1: $signingSha1")
+        appendLine("Signing SHA-256: $signingSha256")
         appendLine("Firebase Project: ${opts?.projectId ?: "none"} | AppId: ${opts?.applicationId?.takeLast(14) ?: "none"}")
         appendLine("Provider Mode: $mode")
-        appendLine("reCAPTCHA Key: ${siteKey?.let { "${it.take(10)}...${it.takeLast(4)}" } ?: "MISSING"}")
+        appendLine("reCAPTCHA Key: $maskedSiteKey")
         if (BuildConfig.DEBUG) {
             appendLine("Debug Secret Cached: ${if (hasDebugSecret) "YES" else "NO"}")
         }
@@ -317,6 +379,32 @@ suspend fun buildAppCheckDiagnosticReport(
         }
         append("Likely Cause: $likelyCause")
     }
+}
+
+@Suppress("DEPRECATION")
+private fun getSigningCertificateFingerprints(context: Context): Pair<String, String> {
+    return runCatching {
+        val pm = context.packageManager
+        val certBytes: ByteArray? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            val signingInfo = info.signingInfo
+            val sig = if (signingInfo?.hasMultipleSigners() == true) {
+                signingInfo.apkContentsSigners?.firstOrNull()
+            } else {
+                signingInfo?.signingCertificateHistory?.firstOrNull()
+            }
+            sig?.toByteArray()
+        } else {
+            val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
+            info.signatures?.firstOrNull()?.toByteArray()
+        }
+        if (certBytes == null) return@runCatching "UNAVAILABLE" to "UNAVAILABLE"
+        val sha1 = MessageDigest.getInstance("SHA-1").digest(certBytes)
+            .joinToString(":") { "%02X".format(it) }
+        val sha256 = MessageDigest.getInstance("SHA-256").digest(certBytes)
+            .joinToString(":") { "%02X".format(it) }
+        sha1 to sha256
+    }.getOrElse { "UNAVAILABLE" to "UNAVAILABLE" }
 }
 
 /**
@@ -339,12 +427,13 @@ fun formatExceptionChain(throwable: Throwable?, maxDepth: Int = 5): String {
     return parts.joinToString(" -> ")
 }
 
-private fun inferAppCheckRootCause(
+internal fun inferAppCheckRootCause(
     mode: AppCheckProviderMode,
     hasDebugSecret: Boolean,
     tokenProbe: String,
     triggerChain: String?,
-    packageName: String
+    packageName: String,
+    maskedSiteKey: String = "reCAPTCHA key"
 ): String {
     val combined = "${tokenProbe}\n${triggerChain.orEmpty()}".lowercase()
     return when {
@@ -353,9 +442,11 @@ private fun inferAppCheckRootCause(
         "unable to resolve host" in combined || "unknownhostexception" in combined || "network" in combined || "timed out" in combined ->
             "Device could not reach Firebase App Check servers. Check internet/DNS/VPN/firewall and retry."
         "too many attempts" in combined ->
-            "App Check temporarily rate-limited this device (too many failed token requests). Wait a few minutes before retrying."
+            "App Check temporarily rate-limited this device after repeated failed token requests (typically caused by 403 App attestation failed). Wait 5-15 minutes, then verify the Signing SHA-1 & SHA-256 above in Firebase Console."
         mode == AppCheckProviderMode.DEBUG && (!hasDebugSecret || "placeholder error" in combined || "403" in combined || "attestation" in combined || "token is invalid" in combined) ->
             "DEBUG build token is not registered or was rejected by Firebase App Check. Copy this device's debug token (Admin > App Check) and add it in Firebase Console > App Check > Manage debug tokens."
+        mode == AppCheckProviderMode.RECAPTCHA && ("app attestation failed" in combined || ("403" in combined && "attestation" in combined)) ->
+            "reCAPTCHA Enterprise rejected this RELEASE APK's attestation for $packageName (HTTP 403). Add the Signing SHA-1 & SHA-256 above in Firebase Console > Project Settings > Your apps > $packageName, and confirm reCAPTCHA Enterprise key $maskedSiteKey is registered for $packageName in Firebase Console > App Check > Apps."
         "recaptcha" in combined || "site key" in combined || "invalid key" in combined || "package" in combined && "mismatch" in combined ->
             "reCAPTCHA Enterprise rejected attestation for $packageName. Verify the Android site key package name and SHA-256 certificate in Google Cloud / Firebase Console > App Check."
         "403" in combined || "permission_denied" in combined || "unauthenticated" in combined || "attestation" in combined || "app check" in combined ->
@@ -371,6 +462,29 @@ private fun inferAppCheckRootCause(
         else ->
             "Inspect Token Probe and Request Error above for the exact SDK error message."
     }
+}
+
+/**
+ * Returns true when retrying App Check immediately would only fail again or trigger
+ * Firebase's "Too many attempts." rate limiter (e.g., HTTP 403 attestation rejection).
+ */
+fun isNonRetryableAppCheckFailure(throwable: Throwable?): Boolean {
+    var cur = throwable
+    var depth = 0
+    while (cur != null && depth < 5) {
+        val msg = cur.message.orEmpty().lowercase()
+        if (
+            "too many attempts" in msg ||
+            "app attestation failed" in msg ||
+            ("code: 403" in msg && ("attestation" in msg || "app check" in msg || "appcheck" in msg)) ||
+            "403 body: app attestation" in msg
+        ) {
+            return true
+        }
+        cur = cur.cause
+        depth++
+    }
+    return false
 }
 
 /**

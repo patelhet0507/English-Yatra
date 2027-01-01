@@ -15,6 +15,7 @@ import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import com.google.firebase.ai.type.thinkingConfig
 import com.example.core.isLikelyAppCheckError
+import com.example.core.isNonRetryableAppCheckFailure
 import com.example.core.refreshAppCheckToken
 import com.example.data.model.CourseLevel
 import com.example.data.model.GeneratedLevelRecord
@@ -169,7 +170,7 @@ class GeminiTutorRepository {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (!isLikelyAppCheckError(e)) throw e
+            if (!isLikelyAppCheckError(e) || isNonRetryableAppCheckFailure(e)) throw e
             Log.w(TAG, "App Check attestation failed; attempting one forced token refresh.", e)
             val refreshed = refreshAppCheckToken(forceRefresh = true)
             if (!refreshed) {

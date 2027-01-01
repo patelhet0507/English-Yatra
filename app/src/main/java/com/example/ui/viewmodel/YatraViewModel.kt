@@ -19,6 +19,7 @@ import com.example.core.SmartNotificationScheduler
 import com.example.core.formatAiUserError
 import com.example.core.isCurrentUserAdmin
 import com.example.core.isLikelyAppCheckError
+import com.example.core.isNonRetryableAppCheckFailure
 import com.example.core.refreshAppCheckToken
 import com.example.data.curriculum.AssessmentsAndBadgesData
 import com.example.data.curriculum.CurriculumCatalog
@@ -1142,7 +1143,7 @@ class YatraViewModel(
                 val res = try {
                     model.generateContent(prompt)
                 } catch (e: Exception) {
-                    if (!isLikelyAppCheckError(e)) throw e
+                    if (!isLikelyAppCheckError(e) || isNonRetryableAppCheckFailure(e)) throw e
                     val refreshed = refreshAppCheckToken(forceRefresh = true)
                     if (!refreshed) throw e
                     model.generateContent(prompt)
