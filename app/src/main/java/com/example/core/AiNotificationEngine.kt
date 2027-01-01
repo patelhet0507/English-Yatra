@@ -210,7 +210,13 @@ object AiNotificationEngine {
             if (parsed.isEmpty()) {
                 val fb = buildFallbackBatch(snapshot, enabledCategories, dayKey)
                 SmartNotificationScheduler.saveCachedQueue(context, fb, fingerprint)
-                AiBatchResult(fb, usedAi = false, modelName = "", errorMessage = "AI returned no valid items; using safe fallback.")
+                AiBatchResult(
+                    notifications = fb,
+                    usedAi = false,
+                    modelName = "",
+                    errorMessage = "AI returned no valid items; using safe fallback.",
+                    errorDetails = "Model: $COACH_MODEL_NAME\nIssue: Response contained no valid JSON notification items.\nRaw Length: ${jsonStr.length} chars"
+                )
             } else {
                 SmartNotificationScheduler.saveCachedQueue(context, parsed, fingerprint)
                 AiBatchResult(parsed, usedAi = true, modelName = COACH_MODEL_NAME)
@@ -219,14 +225,39 @@ object AiNotificationEngine {
             Log.w(AI_NOTIF_TAG, "AI coach notification generation timed out; using fallback", e)
             val fb = buildFallbackBatch(snapshot, enabledCategories, dayKey)
             SmartNotificationScheduler.saveCachedQueue(context, fb, fingerprint)
-            AiBatchResult(fb, usedAi = false, modelName = "", errorMessage = "AI timed out; saved fallback coach messages.")
+            AiBatchResult(
+                notifications = fb,
+                usedAi = false,
+                modelName = "",
+                errorMessage = "AI timed out; saved fallback coach messages.",
+                errorDetails = "Model: $COACH_MODEL_NAME\nIssue: Request exceeded ${COACH_TIMEOUT_MS / 1000}s timeout.\nException: ${formatExceptionChain(e)}"
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(AI_NOTIF_TAG, "AI coach notification generation failed; using fallback", e)
             val fb = buildFallbackBatch(snapshot, enabledCategories, dayKey)
             SmartNotificationScheduler.saveCachedQueue(context, fb, fingerprint)
-            AiBatchResult(fb, usedAi = false, modelName = "", errorMessage = formatAiUserError(e, fallback = "AI coach unavailable right now."))
+            val details = if (isLikelyAppCheckError(e)) {
+                runCatching {
+                    buildAppCheckDiagnosticReport(
+                        context = context,
+                        triggerError = e,
+                        featureLabel = "AI Coach Notifications ($COACH_MODEL_NAME)"
+                    )
+                }.getOrElse {
+                    "App Check diagnostic failed: ${formatExceptionChain(it)}\nOriginal error: ${formatExceptionChain(e)}"
+                }
+            } else {
+                "=== English Yatra AI Coach Error ===\nModel: $COACH_MODEL_NAME\nError: ${formatExceptionChain(e)}"
+            }
+            AiBatchResult(
+                notifications = fb,
+                usedAi = false,
+                modelName = "",
+                errorMessage = formatAiUserError(e, fallback = "AI coach unavailable right now."),
+                errorDetails = details
+            )
         }
     }
 

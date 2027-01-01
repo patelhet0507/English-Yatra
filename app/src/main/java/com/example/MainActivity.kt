@@ -322,6 +322,8 @@ private fun AuthenticatedYatraApp(
     val aiNotifQueue by yatraViewModel.aiNotifQueue.collectAsStateWithLifecycle()
     val isRefreshingAiQueue by yatraViewModel.isRefreshingAiQueue.collectAsStateWithLifecycle()
     val aiQueueNotice by yatraViewModel.aiQueueNotice.collectAsStateWithLifecycle()
+    val aiQueueErrorDetails by yatraViewModel.aiQueueErrorDetails.collectAsStateWithLifecycle()
+    val isRunningAppCheckCheck by yatraViewModel.isRunningAppCheckCheck.collectAsStateWithLifecycle()
     val adminCampaignsState by yatraViewModel.adminNotificationCampaignsState.collectAsStateWithLifecycle()
     val adminCampaigns = (adminCampaignsState as? DataUiState.Success)?.data ?: emptyList()
 
@@ -853,8 +855,13 @@ private fun AuthenticatedYatraApp(
                                             hasLearnedHabit = SmartNotificationScheduler.hasLearnedHabit(context),
                                             isRefreshingAi = isRefreshingAiQueue,
                                             aiNotice = aiQueueNotice,
+                                            aiErrorDetails = aiQueueErrorDetails,
+                                            isRunningAppCheckCheck = isRunningAppCheckCheck,
                                             onRefreshAiQueue = {
                                                 yatraViewModel.refreshAiNotificationQueue(context, forceRefresh = true)
+                                            },
+                                            onRunAppCheckDiagnostic = {
+                                                yatraViewModel.runLiveAppCheckDiagnostic(context)
                                             },
                                             onPreviewCoachAlert = {
                                                 yatraViewModel.sendAiCoachPreview(context)

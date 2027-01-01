@@ -234,51 +234,142 @@ fun getAppCheckModeSummary(context: Context): String {
  * Forces an App Check token fetch and inspects whether Firebase returned a real JWT
  * or a placeholder error token (never exposes the raw valid JWT itself).
  */
-suspend fun diagnoseAppCheckForAdmin(context: Context): String {
-    if (FirebaseApp.getApps(context).isEmpty()) {
-        FirebaseApp.initializeApp(context)
+suspend fun diagnoseAppCheckForAdmin(context: Context): String =
+    buildAppCheckDiagnosticReport(context, triggerError = null)
+
+/**
+ * Builds a copy-ready diagnostic report pinpointing exactly why Firebase App Check
+ * (or an AI request protected by it) failed. Never exposes a valid raw JWT.
+ */
+suspend fun buildAppCheckDiagnosticReport(
+    context: Context,
+    triggerError: Throwable? = null,
+    featureLabel: String = "AI Coach Notifications"
+): String {
+    runCatching {
+        if (FirebaseApp.getApps(context).isEmpty()) {
+            FirebaseApp.initializeApp(context)
+        }
     }
     val opts = runCatching { FirebaseApp.getInstance().options }.getOrNull()
     val siteKey = resolveRecaptchaSiteKey(context)
-    val header = buildString {
-        appendLine("Pkg: ${context.packageName} | Mode: ${if (BuildConfig.DEBUG) "DEBUG" else "RELEASE"} v${BuildConfig.VERSION_NAME} (#${BuildConfig.VERSION_CODE})")
-        appendLine("Firebase Project: ${opts?.projectId ?: "none"} | AppId: ${opts?.applicationId?.takeLast(14) ?: "none"}")
-        appendLine("reCAPTCHA Site Key: ${siteKey?.let { "${it.take(10)}...${it.takeLast(4)}" } ?: "MISSING"}")
-    }.trimEnd()
+    val mode = resolveAppCheckProviderMode(BuildConfig.DEBUG, siteKey)
+    val buildLabel = if (BuildConfig.DEBUG) "DEBUG" else "RELEASE"
+    val hasDebugSecret = if (BuildConfig.DEBUG) hasPersistedDebugSecret(context) else false
+    val timestamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+        .format(java.util.Date())
+    val triggerChain = triggerError?.let { formatExceptionChain(it) }
 
-    return try {
+    val tokenProbeLine = try {
         val result = FirebaseAppCheck.getInstance()
             .getAppCheckToken(true)
             .await()
         val token = result.token
         val parts = token.split(".")
-        if (parts.size == 1 && token.isNotBlank()) {
-            // Firebase App Check SDK encodes provider failures as Base64 JSON {"error":"..."}
-            val decoded = runCatching {
-                String(Base64.decode(token, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING))
-            }.getOrNull()
-            val errDetail = runCatching { JSONObject(decoded.orEmpty()).optString("error") }.getOrNull()
-            if (!errDetail.isNullOrBlank()) {
-                "$header\nFAILED (SDK placeholder error): $errDetail"
-            } else {
-                "$header\nFAILED (non-JWT token returned, len=${token.length})"
+        when {
+            token.isBlank() -> "FAILED: Empty token returned by FirebaseAppCheck"
+            parts.size == 1 -> {
+                val decoded = runCatching {
+                    String(Base64.decode(token, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING))
+                }.getOrNull()
+                val errDetail = runCatching { JSONObject(decoded.orEmpty()).optString("error") }.getOrNull()
+                if (!errDetail.isNullOrBlank()) {
+                    "FAILED (SDK placeholder error): $errDetail"
+                } else {
+                    "FAILED (non-JWT token returned, len=${token.length})"
+                }
             }
-        } else if (parts.size == 3) {
-            val minsLeft = ((result.expireTimeMillis - System.currentTimeMillis()) / 60_000L).coerceAtLeast(0L)
-            "$header\nOK: Valid App Check JWT issued (~${minsLeft}m TTL). If AI still fails, verify Firebase Console > App Check > Apps has reCAPTCHA Enterprise registered for ${context.packageName}."
-        } else {
-            "$header\nFAILED: Unexpected token format (parts=${parts.size}, len=${token.length})"
+            parts.size == 3 -> {
+                val minsLeft = ((result.expireTimeMillis - System.currentTimeMillis()) / 60_000L).coerceAtLeast(0L)
+                "OK (valid JWT issued, ~${minsLeft}m TTL)"
+            }
+            else -> "FAILED (unexpected token format: parts=${parts.size}, len=${token.length})"
         }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        val causeMsg = e.cause?.localizedMessage?.takeIf { it.isNotBlank() }
-        val detail = if (causeMsg != null && causeMsg != e.localizedMessage) {
-            "FAILED (${e.javaClass.simpleName}): ${e.localizedMessage} | Cause: $causeMsg"
-        } else {
-            "FAILED (${e.javaClass.simpleName}): ${e.localizedMessage ?: "Unknown error"}"
+        "FAILED: ${formatExceptionChain(e)}"
+    }
+
+    val likelyCause = inferAppCheckRootCause(
+        mode = mode,
+        hasDebugSecret = hasDebugSecret,
+        tokenProbe = tokenProbeLine,
+        triggerChain = triggerChain,
+        packageName = context.packageName
+    )
+
+    return buildString {
+        appendLine("=== English Yatra App Check Diagnostic ===")
+        appendLine("Time: $timestamp")
+        appendLine("Feature: $featureLabel")
+        appendLine("Device: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} • Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})")
+        appendLine("App: ${context.packageName} • $buildLabel v${BuildConfig.VERSION_NAME} (#${BuildConfig.VERSION_CODE})")
+        appendLine("Firebase Project: ${opts?.projectId ?: "none"} | AppId: ${opts?.applicationId?.takeLast(14) ?: "none"}")
+        appendLine("Provider Mode: $mode")
+        appendLine("reCAPTCHA Key: ${siteKey?.let { "${it.take(10)}...${it.takeLast(4)}" } ?: "MISSING"}")
+        if (BuildConfig.DEBUG) {
+            appendLine("Debug Secret Cached: ${if (hasDebugSecret) "YES" else "NO"}")
         }
-        "$header\n$detail"
+        appendLine("Token Probe: $tokenProbeLine")
+        if (!triggerChain.isNullOrBlank()) {
+            appendLine("Request Error: $triggerChain")
+        }
+        append("Likely Cause: $likelyCause")
+    }
+}
+
+/**
+ * Formats a concise, copy-ready exception chain without leaking valid tokens.
+ */
+fun formatExceptionChain(throwable: Throwable?, maxDepth: Int = 5): String {
+    if (throwable == null) return "Unknown error"
+    val parts = mutableListOf<String>()
+    var cur: Throwable? = throwable
+    var depth = 0
+    while (cur != null && depth < maxDepth) {
+        val rawMsg = cur.localizedMessage?.trim()
+            ?.replace(Regex("eyJ[A-Za-z0-9_-]{12,}\\.[A-Za-z0-9_-]{12,}\\.[A-Za-z0-9_-]{12,}"), "[JWT_REDACTED]")
+            ?.take(240)
+        val entry = if (!rawMsg.isNullOrBlank()) "${cur.javaClass.simpleName}: $rawMsg" else cur.javaClass.simpleName
+        if (parts.none { it == entry }) parts.add(entry)
+        cur = cur.cause
+        depth++
+    }
+    return parts.joinToString(" -> ")
+}
+
+private fun inferAppCheckRootCause(
+    mode: AppCheckProviderMode,
+    hasDebugSecret: Boolean,
+    tokenProbe: String,
+    triggerChain: String?,
+    packageName: String
+): String {
+    val combined = "${tokenProbe}\n${triggerChain.orEmpty()}".lowercase()
+    return when {
+        mode == AppCheckProviderMode.MISSING_RECAPTCHA_KEY ->
+            "Release build is missing a valid recaptcha_site_key string resource (or still uses the placeholder). Add a valid Android reCAPTCHA Enterprise site key and rebuild."
+        "unable to resolve host" in combined || "unknownhostexception" in combined || "network" in combined || "timed out" in combined ->
+            "Device could not reach Firebase App Check servers. Check internet/DNS/VPN/firewall and retry."
+        "too many attempts" in combined ->
+            "App Check temporarily rate-limited this device (too many failed token requests). Wait a few minutes before retrying."
+        mode == AppCheckProviderMode.DEBUG && (!hasDebugSecret || "placeholder error" in combined || "403" in combined || "attestation" in combined || "token is invalid" in combined) ->
+            "DEBUG build token is not registered or was rejected by Firebase App Check. Copy this device's debug token (Admin > App Check) and add it in Firebase Console > App Check > Manage debug tokens."
+        "recaptcha" in combined || "site key" in combined || "invalid key" in combined || "package" in combined && "mismatch" in combined ->
+            "reCAPTCHA Enterprise rejected attestation for $packageName. Verify the Android site key package name and SHA-256 certificate in Google Cloud / Firebase Console > App Check."
+        "403" in combined || "permission_denied" in combined || "unauthenticated" in combined || "attestation" in combined || "app check" in combined ->
+            if (tokenProbe.startsWith("OK")) {
+                "Device obtained a valid JWT, so the server rejected the API call. Check Firebase Console > App Check > Apps registration for $packageName and verify Firebase AI Logic / API enforcement settings."
+            } else {
+                "Firebase App Check failed to issue a valid token. Verify the exact error line above in Firebase Console > App Check > Apps for $packageName."
+            }
+        tokenProbe.startsWith("OK") && !triggerChain.isNullOrBlank() ->
+            "App Check token succeeded locally, so the failure happened during the AI backend call — check Request Error above."
+        tokenProbe.startsWith("OK") ->
+            "App Check token probe succeeded with no error."
+        else ->
+            "Inspect Token Probe and Request Error above for the exact SDK error message."
     }
 }
 

@@ -255,5 +255,6 @@ data class AiBatchResult(
     val usedAi: Boolean,
     val modelName: String,
     val errorMessage: String? = null,
+    val errorDetails: String? = null,
     val fromCache: Boolean = false
 )

@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,9 +44,13 @@ import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +58,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,14 +68,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import com.example.core.ADMIN_EMAIL
 import com.example.core.CoachNotificationCategory
 import com.example.core.GeneratedCoachNotification
@@ -126,7 +138,10 @@ fun NotificationHistoryScreen(
     hasLearnedHabit: Boolean,
     isRefreshingAi: Boolean,
     aiNotice: String?,
+    aiErrorDetails: String? = null,
+    isRunningAppCheckCheck: Boolean = false,
     onRefreshAiQueue: () -> Unit,
+    onRunAppCheckDiagnostic: () -> Unit = {},
     onPreviewCoachAlert: () -> Unit,
     onSendCoachToAll: (GeneratedCoachNotification) -> Unit = {},
     onOpenItem: (LocalNotifHistoryItem) -> Unit,
@@ -372,28 +387,31 @@ fun NotificationHistoryScreen(
                                         modifier = Modifier.testTag("notif_preview_coach_button")
                                     )
                                 }
-                                if (!aiNotice.isNullOrBlank()) {
+                                val isFailureNotice = !aiErrorDetails.isNullOrBlank() ||
+                                    aiNotice.orEmpty().contains("failed", ignoreCase = true) ||
+                                    aiNotice.orEmpty().contains("app check", ignoreCase = true) ||
+                                    aiNotice.orEmpty().contains("unavailable", ignoreCase = true) ||
+                                    aiNotice.orEmpty().contains("timed out", ignoreCase = true)
+                                if (!aiNotice.isNullOrBlank() || !aiErrorDetails.isNullOrBlank()) {
+                                    NotificationDiagnosticCard(
+                                        notice = aiNotice,
+                                        errorDetails = aiErrorDetails,
+                                        isFailure = isFailureNotice,
+                                        isRunningCheck = isRunningAppCheckCheck,
+                                        onRunCheck = onRunAppCheckDiagnostic
+                                    )
+                                } else {
                                     Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(YatraRadius.chip))
-                                            .background(YatraColors.infoContainer)
-                                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.Top
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.End
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Info,
-                                            contentDescription = null,
-                                            tint = YatraColors.info,
-                                            modifier = Modifier
-                                                .padding(top = 2.dp)
-                                                .size(15.dp)
-                                        )
-                                        Text(
-                                            text = aiNotice,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = YatraColors.onInfoContainer
+                                        YatraSecondaryButton(
+                                            text = if (isRunningAppCheckCheck) "Checking..." else "Check App Check",
+                                            onClick = onRunAppCheckDiagnostic,
+                                            loading = isRunningAppCheckCheck,
+                                            leadingIcon = Icons.Rounded.VerifiedUser,
+                                            height = 48.dp,
+                                            modifier = Modifier.testTag("notif_check_appcheck_button")
                                         )
                                     }
                                 }
@@ -1075,4 +1093,189 @@ private fun categoryIcon(category: CoachNotificationCategory): ImageVector = whe
     CoachNotificationCategory.FEATURE -> Icons.Outlined.AutoAwesome
     CoachNotificationCategory.RELEASE -> Icons.Outlined.NewReleases
     CoachNotificationCategory.ANNOUNCEMENT -> Icons.Outlined.Campaign
+}
+
+@Composable
+private fun NotificationDiagnosticCard(
+    notice: String?,
+    errorDetails: String?,
+    isFailure: Boolean,
+    isRunningCheck: Boolean,
+    onRunCheck: () -> Unit
+) {
+    val context = LocalContext.current
+    var copied by remember(errorDetails, notice) { mutableStateOf(false) }
+
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(2500L)
+            copied = false
+        }
+    }
+
+    val isProbeOk = !errorDetails.isNullOrBlank() && "Token Probe: OK" in errorDetails && !isFailure
+    val accent = when {
+        isProbeOk -> YatraColors.success
+        isFailure -> YatraColors.destructive
+        else -> YatraColors.info
+    }
+    val container = when {
+        isProbeOk -> YatraColors.successContainer
+        isFailure -> YatraColors.destructiveContainer
+        else -> YatraColors.infoContainer
+    }
+    val onContainer = when {
+        isProbeOk -> YatraColors.onSuccessContainer
+        isFailure -> YatraColors.onDestructiveContainer
+        else -> YatraColors.onInfoContainer
+    }
+    val copyPayload = remember(notice, errorDetails) {
+        buildString {
+            if (!errorDetails.isNullOrBlank()) {
+                append(errorDetails.trim())
+            } else if (!notice.isNullOrBlank()) {
+                append("AI Coach Status: ").append(notice.trim())
+            }
+        }
+    }
+
+    Surface(
+        shape = RoundedCornerShape(YatraRadius.card),
+        color = container,
+        border = BorderStroke(YatraStroke.hairline, accent.copy(alpha = 0.30f)),
+        shadowElevation = 0.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("notif_diagnostic_card")
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .matchParentSize()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .width(4.dp)
+                        .background(accent)
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(YatraRadius.stamp))
+                            .background(accent.copy(alpha = 0.14f))
+                            .border(1.dp, accent.copy(alpha = 0.25f), RoundedCornerShape(YatraRadius.stamp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = when {
+                                isProbeOk -> Icons.Rounded.VerifiedUser
+                                isFailure -> Icons.Rounded.ErrorOutline
+                                else -> Icons.Outlined.Info
+                            },
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = when {
+                                isProbeOk -> "APP CHECK PROBE OK"
+                                isFailure -> "APP CHECK / AI DIAGNOSTIC"
+                                else -> "AI COACH STATUS"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 10.sp,
+                            letterSpacing = 1.0.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = accent
+                        )
+                        if (!notice.isNullOrBlank()) {
+                            Text(
+                                text = notice,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = onContainer
+                            )
+                        }
+                    }
+                }
+
+                if (!errorDetails.isNullOrBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(YatraRadius.field),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(YatraStroke.hairline, accent.copy(alpha = 0.22f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = errorDetails,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp)
+                                .testTag("notif_diagnostic_details_text")
+                        )
+                    }
+                }
+
+                if (isFailure || !errorDetails.isNullOrBlank()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        YatraPrimaryButton(
+                            text = if (copied) "Copied!" else "Copy Report",
+                            leadingIcon = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
+                            onClick = {
+                                val cm = context.getSystemService(ClipboardManager::class.java)
+                                cm?.setPrimaryClip(ClipData.newPlainText("English Yatra App Check Diagnostic", copyPayload))
+                                copied = true
+                                Toast.makeText(context, "Diagnostic report copied", Toast.LENGTH_SHORT).show()
+                            },
+                            height = 48.dp,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("notif_copy_diagnostic_button")
+                        )
+                        YatraSecondaryButton(
+                            text = if (isRunningCheck) "Checking..." else "Run Check",
+                            leadingIcon = Icons.Rounded.VerifiedUser,
+                            loading = isRunningCheck,
+                            onClick = onRunCheck,
+                            height = 48.dp,
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            borderColor = accent.copy(alpha = 0.35f),
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("notif_rerun_appcheck_button")
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

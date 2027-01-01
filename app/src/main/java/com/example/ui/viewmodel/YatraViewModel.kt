@@ -160,6 +160,12 @@ class YatraViewModel(
     private val _aiQueueNotice = MutableStateFlow<String?>(null)
     val aiQueueNotice: StateFlow<String?> = _aiQueueNotice.asStateFlow()
 
+    private val _aiQueueErrorDetails = MutableStateFlow<String?>(null)
+    val aiQueueErrorDetails: StateFlow<String?> = _aiQueueErrorDetails.asStateFlow()
+
+    private val _isRunningAppCheckCheck = MutableStateFlow(false)
+    val isRunningAppCheckCheck: StateFlow<Boolean> = _isRunningAppCheckCheck.asStateFlow()
+
     val mergedNotificationHistory: StateFlow<List<LocalNotifHistoryItem>> = combine(
         notificationHistoryState,
         _localNotifHistory
@@ -649,6 +655,7 @@ class YatraViewModel(
         viewModelScope.launch {
             _isRefreshingAiQueue.value = true
             _aiQueueNotice.value = null
+            _aiQueueErrorDetails.value = null
             try {
                 val result = AiNotificationEngine.generateOrGetBatch(
                     context = context,
@@ -659,6 +666,7 @@ class YatraViewModel(
                 _aiNotifQueue.value = result.notifications
                 _localNotifHistory.value = SmartNotificationScheduler.getHistory(context)
                 SmartNotificationScheduler.scheduleNextSmartCoachAlert(context, settings.copy(preferredStudyHour = learnedHour))
+                _aiQueueErrorDetails.value = result.errorDetails
                 _aiQueueNotice.value = when {
                     result.fromCache -> "Using today's cached personalized queue to save cost."
                     result.usedAi -> "Fresh personalized coach messages generated with ${result.modelName}."
@@ -667,6 +675,32 @@ class YatraViewModel(
                 }
             } finally {
                 _isRefreshingAiQueue.value = false
+            }
+        }
+    }
+
+    fun runLiveAppCheckDiagnostic(context: Context) {
+        if (_isRunningAppCheckCheck.value) return
+        viewModelScope.launch {
+            _isRunningAppCheckCheck.value = true
+            try {
+                val report = com.example.core.buildAppCheckDiagnosticReport(
+                    context = context,
+                    triggerError = null,
+                    featureLabel = "Live App Check Probe (Notifications)"
+                )
+                _aiQueueErrorDetails.value = report
+                if (_aiQueueNotice.value.isNullOrBlank()) {
+                    _aiQueueNotice.value = if ("Token Probe: OK" in report) {
+                        "App Check token probe succeeded locally."
+                    } else {
+                        "App Check diagnostic found an issue."
+                    }
+                }
+            } catch (e: Exception) {
+                _aiQueueErrorDetails.value = "Diagnostic failed: ${com.example.core.formatExceptionChain(e)}"
+            } finally {
+                _isRunningAppCheckCheck.value = false
             }
         }
     }
