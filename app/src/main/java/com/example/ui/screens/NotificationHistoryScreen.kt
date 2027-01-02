@@ -93,6 +93,8 @@ import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraCircularIconButton
 import com.example.ui.components.YatraEyebrow
 import com.example.ui.components.YatraFilterChip
+import com.example.ui.components.YatraActionSheet
+import com.example.ui.components.YatraActionSheetAction
 import com.example.ui.components.YatraModalDialog
 import com.example.ui.components.YatraModalVariant
 import com.example.ui.components.YatraPillBadge
@@ -540,34 +542,24 @@ fun NotificationHistoryScreen(
     }
 
     if (showClearConfirm) {
-        YatraModalDialog(
+        YatraActionSheet(
             onDismissRequest = { showClearConfirm = false },
             title = "Clear Notification History?",
             subtitleGu = "બધો નોટિફિકેશન ઇતિહાસ દૂર થઈ જશે.",
-            variant = YatraModalVariant.DESTRUCTIVE,
-            badgeText = "Destructive Action",
-            icon = Icons.Outlined.DeleteOutline,
-            confirmText = "Clear",
-            onConfirm = {
-                showClearConfirm = false
-                onClearHistory()
-            },
-            dismissText = "Cancel"
-        ) {
-            Surface(
-                shape = RoundedCornerShape(YatraRadius.field),
-                color = YatraColors.destructiveContainer.copy(alpha = 0.55f),
-                border = BorderStroke(YatraStroke.hairline, YatraColors.destructive.copy(alpha = 0.24f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "This removes your logged notification history from this device and your account. Your preferences and schedule stay unchanged.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = YatraColors.onDestructiveContainer,
-                    modifier = Modifier.padding(14.dp)
+            message = "This removes your logged notification history from this device and your account. Your preferences and schedule stay unchanged.",
+            actions = listOf(
+                YatraActionSheetAction(
+                    label = "Clear History",
+                    icon = Icons.Outlined.DeleteOutline,
+                    destructive = true,
+                    onClick = {
+                        showClearConfirm = false
+                        onClearHistory()
+                    }
                 )
-            }
-        }
+            ),
+            cancelText = "Cancel"
+        )
     }
 
     pendingSendAllCoachItem?.let { coachItem ->

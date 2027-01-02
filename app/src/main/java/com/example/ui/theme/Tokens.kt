@@ -42,6 +42,7 @@ object YatraElevation {
     val card = 0.dp
     val raised = 2.dp
     val hero = 6.dp
+    val modalSoft = 8.dp
     val modal = 12.dp
 }
 

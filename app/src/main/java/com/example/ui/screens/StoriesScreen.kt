@@ -78,6 +78,7 @@ import com.example.ui.components.ImmersiveAudioWaveform
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.SpeakerIconButton
 import com.example.ui.components.YatraAtmosphericBackground
+import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraCircularIconButton
 import com.example.ui.components.YatraEyebrow
 import com.example.ui.components.YatraFilterChip
@@ -699,15 +700,13 @@ private fun StoryReader(
                 YatraRouteRule()
 
                 // Audio edition transport
-                Surface(
-                    shape = RoundedCornerShape(YatraRadius.card),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
-                    shadowElevation = 0.dp,
+                YatraCard(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    borderColor = YatraColors.hairlineBorder,
+                    contentPadding = PaddingValues(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(YatraSpacing.sm)
                     ) {
                         Row(
@@ -855,15 +854,13 @@ private fun StoryReader(
                 }
 
                 // Moral note on clay wash
-                Surface(
-                    shape = RoundedCornerShape(YatraRadius.card),
-                    color = YatraColors.clayWash,
-                    border = BorderStroke(YatraStroke.hairline, MaterialTheme.colorScheme.secondary.copy(alpha = 0.20f)),
-                    shadowElevation = 0.dp,
+                YatraCard(
+                    containerColor = YatraColors.clayWash,
+                    borderColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.20f),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         YatraEyebrow("Moral of the story", color = MaterialTheme.colorScheme.secondary)
@@ -1045,15 +1042,13 @@ private fun StoryReader(
                             .testTag("story_complete_button")
                     )
                 } else {
-                    Surface(
-                        shape = RoundedCornerShape(YatraRadius.card),
-                        color = YatraColors.successContainer,
-                        border = BorderStroke(YatraStroke.hairline, YatraColors.success.copy(alpha = 0.5f)),
-                        shadowElevation = 0.dp,
+                    YatraCard(
+                        containerColor = YatraColors.successContainer,
+                        borderColor = YatraColors.success.copy(alpha = 0.5f),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(YatraSpacing.sm)
                         ) {

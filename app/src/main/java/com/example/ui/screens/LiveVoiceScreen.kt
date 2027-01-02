@@ -70,6 +70,7 @@ import com.example.ui.components.EditorialTypingDots
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraEyebrow
+import com.example.ui.components.YatraFloatingButton
 import com.example.ui.components.YatraInlineError
 import com.example.ui.components.YatraPrimaryButton
 import com.example.ui.components.YatraSecondaryButton
@@ -428,24 +429,18 @@ fun LiveVoiceScreen(
                             .padding(bottom = 16.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Surface(
+                        YatraFloatingButton(
+                            icon = if (isListening) Icons.Rounded.Stop else Icons.Rounded.Mic,
+                            contentDescription = if (isListening) "Stop listening" else "Tap to speak",
                             onClick = onMicTap,
-                            shape = CircleShape,
-                            color = if (isListening) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                            containerColor = if (isListening) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            iconSize = 30.dp,
+                            size = 68.dp,
                             modifier = Modifier
-                                .size(68.dp)
                                 .scale(pulseScale)
                                 .testTag("live_voice_mic_button")
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (isListening) Icons.Rounded.Stop else Icons.Rounded.Mic,
-                                    contentDescription = if (isListening) "Stop listening" else "Tap to speak",
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(30.dp)
-                                )
-                            }
-                        }
+                        )
                     }
                     GujaratiText(
                         text = if (isListening) "સાંભળી રહ્યો છું... પૂરું થાય એટલે ફરી ટેપ કરો" else "બોલવા માટે માઈક ટેપ કરો — અંગ્રેજીમાં જવાબ આપો",

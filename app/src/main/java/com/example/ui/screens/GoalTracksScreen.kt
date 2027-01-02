@@ -49,7 +49,10 @@ import com.example.core.LocalLearningStore
 import com.example.core.rememberTtsManager
 import com.example.data.curriculum.LearningHubCatalog
 import com.example.ui.components.GujaratiText
+import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.YatraAtmosphericBackground
+import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraCircularIconButton
 import com.example.ui.components.YatraEyebrow
 import com.example.ui.components.YatraPrimaryButton
 import com.example.ui.components.YatraStamp
@@ -170,14 +173,13 @@ fun GoalTracksScreen(
 
                     // Active track progress header
                     item {
-                        Surface(
-                            shape = RoundedCornerShape(YatraRadius.card),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(YatraStroke.hairline, YatraColors.borderStrong),
+                        YatraCard(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            borderColor = YatraColors.borderStrong,
+                            contentPadding = PaddingValues(16.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
-                                modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Row(
@@ -199,14 +201,12 @@ fun GoalTracksScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                LinearProgressIndicator(
-                                    progress = { progress },
+                                AnimatedProgressBar(
+                                    progress = progress,
                                     color = trackAccent,
                                     trackColor = trackAccent.copy(alpha = 0.16f),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(8.dp)
-                                        .clip(RoundedCornerShape(4.dp))
+                                    height = 8.dp,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                             }
                         }
@@ -215,20 +215,16 @@ fun GoalTracksScreen(
                     items(activeTrack.steps, key = { it.id }) { step ->
                         val isDone = step.id in completedSteps
                         val isExpanded = expandedStepId == step.id || expandedStepId == null && step.id == activeTrack.steps.firstOrNull { it.id !in completedSteps }?.id
-                        Surface(
+                        YatraCard(
                             onClick = { expandedStepId = if (isExpanded) "" else step.id },
-                            shape = RoundedCornerShape(YatraRadius.card),
-                            color = if (isDone) YatraColors.mutedSurface else MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(
-                                YatraStroke.hairline,
-                                if (isDone) YatraColors.success.copy(alpha = 0.45f) else YatraColors.hairlineBorder
-                            ),
+                            containerColor = if (isDone) YatraColors.mutedSurface else MaterialTheme.colorScheme.surface,
+                            borderColor = if (isDone) YatraColors.success.copy(alpha = 0.45f) else YatraColors.hairlineBorder,
+                            contentPadding = PaddingValues(16.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("track_step_${step.id}")
                         ) {
                             Column(
-                                modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Row(
@@ -296,16 +292,13 @@ fun GoalTracksScreen(
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
                                             }
-                                            IconButton(
+                                            YatraCircularIconButton(
+                                                icon = Icons.Rounded.VolumeUp,
+                                                contentDescription = "Listen to power phrase",
                                                 onClick = { tts.speakWithAccent(step.keyPhrase, "en-IN", 0.92f) },
+                                                tint = trackAccent,
                                                 modifier = Modifier.testTag("track_tts_${step.id}")
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.VolumeUp,
-                                                    contentDescription = "Listen to power phrase",
-                                                    tint = trackAccent
-                                                )
-                                            }
+                                            )
                                         }
                                         Text(
                                             text = "Practice task: ${step.prompt}",

@@ -74,6 +74,8 @@ import com.example.ui.components.GujaratiText
 import com.example.ui.components.MitraAvatar
 import com.example.ui.components.SpeakerIconButton
 import com.example.ui.components.YatraAtmosphericBackground
+import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraCircularIconButton
 import com.example.ui.components.YatraEyebrow
 import com.example.ui.components.YatraFilterChip
 import com.example.ui.components.YatraGhostButton
@@ -723,27 +725,17 @@ private fun TutorComposer(
                         ),
                         modifier = Modifier.weight(1f).testTag("tutor_chat_input")
                     )
-                    IconButton(
+                    YatraCircularIconButton(
+                        icon = Icons.AutoMirrored.Rounded.Send,
+                        contentDescription = "Send message",
                         onClick = onSend,
                         enabled = canSend,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(YatraRadius.button))
-                            .background(if (canSend) scheme.primary else YatraColors.mutedSurface)
-                            .border(
-                                width = YatraStroke.hairline,
-                                color = if (canSend) Color.Transparent else YatraColors.hairlineBorder,
-                                shape = RoundedCornerShape(YatraRadius.button)
-                            )
-                            .testTag("tutor_send_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.Send,
-                            contentDescription = "Send message",
-                            tint = if (canSend) scheme.onPrimary else YatraColors.onSurfaceMuted,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                        tint = if (canSend) scheme.onPrimary else YatraColors.onSurfaceMuted,
+                        containerColor = if (canSend) scheme.primary else YatraColors.mutedSurface,
+                        borderColor = if (canSend) Color.Transparent else YatraColors.hairlineBorder,
+                        iconSize = 20.dp,
+                        modifier = Modifier.testTag("tutor_send_button")
+                    )
                 }
             }
         }
@@ -924,18 +916,13 @@ private fun TranslationResultCard(
     result: TranslationEvaluation,
     onSpeak: (String) -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(YatraRadius.card),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            YatraStroke.hairline,
-            if (result.isCorrect) YatraColors.success.copy(alpha = 0.45f) else YatraColors.hairlineBorder
-        ),
-        shadowElevation = 0.dp,
+    YatraCard(
+        containerColor = MaterialTheme.colorScheme.surface,
+        borderColor = if (result.isCorrect) YatraColors.success.copy(alpha = 0.45f) else YatraColors.hairlineBorder,
+        contentPadding = PaddingValues(16.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(

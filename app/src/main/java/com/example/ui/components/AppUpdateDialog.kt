@@ -154,6 +154,7 @@ fun AppUpdateDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 460.dp)
+                    .heightIn(max = 680.dp)
                     .graphicsLayer {
                         scaleX = scale.value
                         scaleY = scale.value

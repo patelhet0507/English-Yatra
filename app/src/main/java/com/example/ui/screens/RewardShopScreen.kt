@@ -51,6 +51,7 @@ import com.example.ui.components.GujaratiText
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.UserAvatar
 import com.example.ui.components.YatraAtmosphericBackground
+import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraEyebrow
 import com.example.ui.components.YatraPrimaryButton
 import com.example.ui.components.YatraSecondaryButton
@@ -443,11 +444,6 @@ private fun ShopItemCard(
     }
 
     val cardColor = if (equipped) YatraColors.successContainer else MaterialTheme.colorScheme.surface
-    val cardBorder = if (equipped) {
-        BorderStroke(YatraStroke.selected, YatraColors.success)
-    } else {
-        BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder)
-    }
     val titleColor = if (equipped) YatraColors.onSuccessContainer else MaterialTheme.colorScheme.onSurface
     val bodyColor = if (equipped) {
         YatraColors.onSuccessContainer.copy(alpha = 0.82f)
@@ -459,19 +455,17 @@ private fun ShopItemCard(
     val tileColor = if (equipped) MaterialTheme.colorScheme.surface else wash
     val priceColor = if (canAfford) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
 
-    Surface(
-        shape = RoundedCornerShape(YatraRadius.card),
-        color = cardColor,
-        border = cardBorder,
-        shadowElevation = 0.dp,
+    YatraCard(
+        containerColor = cardColor,
+        borderColor = if (equipped) YatraColors.success else YatraColors.hairlineBorder,
+        borderWidth = if (equipped) YatraStroke.selected else YatraStroke.hairline,
+        contentPadding = PaddingValues(16.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("shop_item_${item.id}")
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(

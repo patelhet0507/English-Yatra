@@ -603,7 +603,7 @@ fun PricingScreen(
             )
 
             BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                val useTwoCol = maxWidth >= 700.dp
+                val useTwoCol = maxWidth >= 680.dp
                 Column(
                     modifier = Modifier
                         .widthIn(max = if (useTwoCol) YatraLayout.maxWideWidth else YatraLayout.maxContentWidth)
@@ -872,16 +872,15 @@ private fun ProPlanCard(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Surface(
+            YatraCard(
                 shape = RoundedCornerShape(YatraRadius.field),
-                color = YatraColors.onHeroSurface.copy(alpha = 0.08f),
-                border = BorderStroke(YatraStroke.hairline, YatraColors.heroAccent.copy(alpha = 0.45f)),
+                containerColor = YatraColors.onHeroSurface.copy(alpha = 0.08f),
+                borderColor = YatraColors.heroAccent.copy(alpha = 0.45f),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Row(

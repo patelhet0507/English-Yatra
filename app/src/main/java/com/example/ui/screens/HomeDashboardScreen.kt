@@ -17,11 +17,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -52,6 +55,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -121,6 +125,7 @@ import com.example.ui.theme.TabularMetricStyle
 import com.example.ui.theme.YatraColors
 import com.example.ui.theme.YatraElevation
 import com.example.ui.theme.YatraLayout
+import com.example.ui.theme.YatraMotionTokens
 import com.example.ui.theme.YatraRadius
 import com.example.ui.theme.YatraStroke
 import java.text.SimpleDateFormat
@@ -231,12 +236,19 @@ fun HomeDashboardScreen(
     val recentMistakes = remember(profile.lastActiveDate, profile.xp) {
         LocalLearningStore.getRecentMistakes(context)
     }
+    // Hero parallax: journal drifts at a fraction of scroll rate (draw-phase
+    // read inside graphicsLayer — scrolling never recomposes the hero).
+    val homeListState = rememberLazyListState()
+    val heroScrollPx by remember(homeListState) {
+        derivedStateOf { homeListState.firstVisibleItemScrollOffset.toFloat() }
+    }
 
     YatraAtmosphericBackground {
         BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             YatraRouteBackdrop(modifier = Modifier.fillMaxSize())
             val isWide = maxWidth >= 720.dp
             LazyColumn(
+                state = homeListState,
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = if (isWide) YatraLayout.maxWideWidth else YatraLayout.maxContentWidth),
@@ -417,17 +429,25 @@ fun HomeDashboardScreen(
                             ) {
                                 val heroText = YatraColors.onHeroSurface
                                 val heroMuted = YatraColors.onHeroSurfaceMuted
-                                // Restrained 3D journal tucked into the top-right of the cover
-                                OpenJournal3D(
-                                    openProgress = 0.94f,
-                                    size = 104.dp,
-                                    pageColor = YatraColors.onHeroSurface.copy(alpha = 0.14f),
-                                    accentColor = YatraColors.heroAccent.copy(alpha = 0.55f),
-                                    ambientTiltDegrees = -10f,
+                                // Restrained 3D journal tucked into the top-right of the cover,
+                                // drifting at half scroll rate (parallax, draw-phase only)
+                                Box(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
                                         .padding(top = 14.dp, end = 10.dp)
-                                )
+                                        .graphicsLayer {
+                                            translationY = (heroScrollPx * 0.06f)
+                                                .coerceIn(0f, YatraMotionTokens.HeroParallaxRange * density * 0.5f)
+                                        }
+                                ) {
+                                    OpenJournal3D(
+                                        openProgress = 0.94f,
+                                        size = 104.dp,
+                                        pageColor = YatraColors.onHeroSurface.copy(alpha = 0.14f),
+                                        accentColor = YatraColors.heroAccent.copy(alpha = 0.55f),
+                                        ambientTiltDegrees = -10f
+                                    )
+                                }
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -521,6 +541,8 @@ fun HomeDashboardScreen(
                             }
 
                             // Passport metrics strip (streak · XP · gems · hearts)
+                            // Intentional overlap: the strip straddles the hero's
+                            // bottom edge (visual offset only; layout stays put).
                             GamificationStatsStrip(
                                 streakDays = profile.streakDays,
                                 xp = profile.xp,
@@ -528,7 +550,8 @@ fun HomeDashboardScreen(
                                 hearts = profile.hearts,
                                 onStreakClick = { onOpenRoute("settings") },
                                 onGemsClick = { onOpenRoute("shop") },
-                                onHeartsClick = onRefillHearts
+                                onHeartsClick = onRefillHearts,
+                                modifier = Modifier.offset(y = (-18).dp)
                             )
                         }
                     }

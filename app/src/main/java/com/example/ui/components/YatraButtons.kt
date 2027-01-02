@@ -252,6 +252,80 @@ fun YatraGhostButton(
     }
 }
 
+/**
+ * Tertiary (gray-fill) button: the quiet middle tier between outlined
+ * secondary and ghost. Muted well fill, no border — used for dialog
+ * dismiss actions and low-emphasis confirmations.
+ */
+@Composable
+fun YatraTertiaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    leadingIcon: ImageVector? = null,
+    trailingIcon: ImageVector? = null,
+    height: Dp = YatraLayout.buttonHeightCompact,
+    fontSize: TextUnit = 14.sp,
+    containerColor: Color = YatraColors.mutedSurface,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface
+) {
+    YatraPrimaryButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        loading = loading,
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        height = height,
+        fontSize = fontSize,
+        containerColor = containerColor,
+        contentColor = contentColor
+    )
+}
+
+/**
+ * Floating circular action button (voice, compose, capture): raised
+ * circular surface with spring press feedback and a 48dp touch floor.
+ * Callers may chain extra modifiers (pulse scale, testTag) via [modifier].
+ */
+@Composable
+fun YatraFloatingButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    tint: Color = MaterialTheme.colorScheme.onPrimary,
+    containerColor: Color = MaterialTheme.colorScheme.primary,
+    iconSize: Dp = 26.dp,
+    size: Dp = 64.dp
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interactionSource,
+        shape = CircleShape,
+        color = containerColor,
+        shadowElevation = YatraElevation.raised,
+        modifier = modifier
+            .size(size.coerceAtLeast(YatraLayout.minTouchTarget))
+            .tactilePressScale(interactionSource, pressedScale = 0.94f, enabled = enabled)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(iconSize)
+            )
+        }
+    }
+}
+
 @Composable
 fun YatraDestructiveButton(
     text: String,
@@ -293,6 +367,9 @@ fun YatraCircularIconButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Surface(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interactionSource,
         shape = RoundedCornerShape(YatraRadius.chip),
         color = containerColor,
         border = BorderStroke(YatraStroke.hairline, borderColor),
@@ -301,11 +378,7 @@ fun YatraCircularIconButton(
             .size(size.coerceAtLeast(YatraLayout.minTouchTarget))
             .tactilePressScale(interactionSource, pressedScale = 0.95f, enabled = enabled)
     ) {
-        IconButton(
-            onClick = onClick,
-            enabled = enabled,
-            interactionSource = interactionSource
-        ) {
+        Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,

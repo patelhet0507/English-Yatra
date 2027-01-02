@@ -96,6 +96,7 @@ import com.example.ui.components.GujaratiText
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.SpeakerIconButton
 import com.example.ui.components.YatraAtmosphericBackground
+import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraCircularIconButton
 import com.example.ui.components.YatraEmptyState
 import com.example.ui.components.YatraEyebrow
@@ -103,6 +104,7 @@ import com.example.ui.components.YatraMotion
 import com.example.ui.components.YatraPrimaryButton
 import com.example.ui.components.YatraRouteRule
 import com.example.ui.components.YatraSecondaryButton
+import com.example.ui.components.YatraSegmentedControl
 import com.example.ui.components.YatraStamp
 import com.example.ui.components.YatraTextField
 import com.example.ui.components.YatraTopBar
@@ -221,15 +223,14 @@ fun CertificatesScreen(
                         },
                         label = "certificate_preview_transition"
                     ) { bmp ->
-                        Surface(
+                        YatraCard(
                             shape = RoundedCornerShape(YatraRadius.hero),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
-                            shadowElevation = 0.dp,
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            borderColor = YatraColors.hairlineBorder,
+                            contentPadding = PaddingValues(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
-                                modifier = Modifier.padding(10.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Image(
@@ -265,15 +266,13 @@ fun CertificatesScreen(
                     }
 
                     // Seal emblem + card title + meta line
-                    Surface(
-                        shape = RoundedCornerShape(YatraRadius.card),
-                        color = YatraColors.mutedSurface,
-                        border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
-                        shadowElevation = 0.dp,
+                    YatraCard(
+                        containerColor = YatraColors.mutedSurface,
+                        borderColor = YatraColors.hairlineBorder,
+                        contentPadding = PaddingValues(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
@@ -382,66 +381,12 @@ private fun CertificateModeSwitch(
     cardMode: Int,
     onSelect: (Int) -> Unit
 ) {
-    val options = listOf("Level Certificate" to 0, "Streak Card" to 1)
-    Surface(
-        shape = RoundedCornerShape(YatraRadius.chip),
-        color = YatraColors.mutedSurface,
-        border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
-        shadowElevation = 0.dp,
+    YatraSegmentedControl(
+        options = listOf("Level Certificate", "Streak Card"),
+        selectedIndex = cardMode,
+        onSelect = onSelect,
         modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            options.forEach { (label, index) ->
-                val selected = cardMode == index
-                val container by animateColorAsState(
-                    targetValue = if (selected) MaterialTheme.colorScheme.primary else YatraColors.mutedSurface,
-                    animationSpec = tween(YatraMotion.DurationFast),
-                    label = "cert_mode_container"
-                )
-                val content by animateColorAsState(
-                    targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                    animationSpec = tween(YatraMotion.DurationFast),
-                    label = "cert_mode_content"
-                )
-                val interaction = remember { MutableInteractionSource() }
-                Surface(
-                    onClick = { onSelect(index) },
-                    interactionSource = interaction,
-                    shape = RoundedCornerShape(YatraRadius.xs),
-                    color = container,
-                    contentColor = content,
-                    border = if (selected) null else BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
-                    shadowElevation = 0.dp,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = YatraLayout.minTouchTarget)
-                        .tactilePressScale(interaction, pressedScale = 0.97f)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = content,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-        }
-    }
+    )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -554,11 +499,10 @@ fun StudyCirclesScreen(
 
                     if (activeCircle == null) {
                         item(key = "circles_forms") {
-                            Surface(
-                                shape = RoundedCornerShape(YatraRadius.card),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
-                                shadowElevation = 0.dp,
+                            YatraCard(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                borderColor = YatraColors.hairlineBorder,
+                                contentPadding = PaddingValues(0.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -1324,18 +1268,13 @@ private fun OfflinePackCard(
     val activeUi = downloadUi
     val isInProgress = activeUi != null && activeUi.stage != PackDownloadStage.COMPLETE
 
-    Surface(
-        shape = RoundedCornerShape(YatraRadius.card),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            YatraStroke.hairline,
-            if (isInProgress) YatraColors.learningProgress.copy(alpha = 0.45f) else YatraColors.hairlineBorder
-        ),
-        shadowElevation = 0.dp,
+    YatraCard(
+        containerColor = MaterialTheme.colorScheme.surface,
+        borderColor = if (isInProgress) YatraColors.learningProgress.copy(alpha = 0.45f) else YatraColors.hairlineBorder,
+        contentPadding = PaddingValues(16.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(

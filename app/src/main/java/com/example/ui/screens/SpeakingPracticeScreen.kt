@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -75,6 +76,7 @@ import com.example.ui.components.GujaratiText
 import com.example.ui.components.ImmersiveAudioWaveform
 import com.example.ui.components.YatraAccentButton
 import com.example.ui.components.YatraAtmosphericBackground
+import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraBannerTone
 import com.example.ui.components.YatraEyebrow
 import com.example.ui.components.YatraMotion
@@ -280,16 +282,15 @@ fun SpeakingPracticeScreen(
                     },
                     label = "speaking_prompt_transition"
                 ) { _ ->
-                    Surface(
+                    YatraCard(
                         shape = RoundedCornerShape(YatraRadius.hero),
-                        color = YatraColors.heroSurface,
-                        shadowElevation = 0.dp,
+                        containerColor = YatraColors.heroSurface,
+                        borderColor = Color.Transparent,
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 20.dp, vertical = 20.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(YatraSpacing.sm)
                         ) {
                             Row(
@@ -520,15 +521,13 @@ fun SpeakingPracticeScreen(
                         accuracy >= 40 -> "A few words were missed. Tap Slow 0.65x and try again."
                         else -> "Try once more, pausing slightly between words."
                     }
-                    Surface(
-                        shape = RoundedCornerShape(YatraRadius.card),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
-                        shadowElevation = 0.dp,
+                    YatraCard(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        borderColor = YatraColors.hairlineBorder,
+                        contentPadding = PaddingValues(18.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
-                            modifier = Modifier.padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(YatraSpacing.sm)
                         ) {
                             Row(

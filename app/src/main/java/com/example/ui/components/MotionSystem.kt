@@ -17,6 +17,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -70,7 +71,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -125,17 +130,26 @@ fun rememberPrefersReducedMotion(): Boolean {
 }
 
 /**
- * Clean archival paper canvas — zero glowing blobs or distracting background washes.
+ * Layered canvas for every screen: a barely-there vertical wash from the
+ * grouped background down to the sunken tone, so content sits in a field
+ * with depth instead of on flat paint. Opt-in route art (YatraRouteBackdrop)
+ * layers on top of this per screen.
  */
 @Composable
 fun YatraAtmosphericBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val backdropBrush = Brush.verticalGradient(
+        colors = listOf(
+            MaterialTheme.colorScheme.background,
+            YatraColors.surfaceSunken
+        )
+    )
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(backdropBrush),
         content = content
     )
 }
@@ -165,7 +179,8 @@ fun Modifier.tactilePressScale(
  * Lightweight GPU-accelerated shimmer sweep for skeleton placeholders and active AI states.
  */
 fun Modifier.shimmerPlaceholder(
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    sharedTransition: androidx.compose.animation.core.InfiniteTransition? = null
 ): Modifier = composed {
     val reducedMotion = rememberPrefersReducedMotion()
     val baseColor = MaterialTheme.colorScheme.surfaceVariant
@@ -173,7 +188,9 @@ fun Modifier.shimmerPlaceholder(
     if (!enabled || reducedMotion) {
         background(baseColor.copy(alpha = 0.72f))
     } else {
-        val transition = rememberInfiniteTransition(label = "yatra_shimmer")
+        // One shared clock per skeleton container when provided — a dozen
+        // independent infinite transitions otherwise (battery/composition).
+        val transition = sharedTransition ?: rememberInfiniteTransition(label = "yatra_shimmer")
         val offsetX by transition.animateFloat(
             initialValue = -400f,
             targetValue = 1200f,
@@ -391,6 +408,9 @@ fun AnimatedProgressBar(
             .height(height)
             .clip(RoundedCornerShape(50))
             .background(trackColor)
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(animatedProgress, 0f..1f)
+            }
     ) {
         if (animatedProgress > 0f) {
             Box(
@@ -581,12 +601,13 @@ fun DashboardSkeletonLoading(
 @Composable
 fun YatraSkeletonBox(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(YatraRadius.card)
+    shape: Shape = RoundedCornerShape(YatraRadius.card),
+    sharedTransition: androidx.compose.animation.core.InfiniteTransition? = null
 ) {
     Box(
         modifier = modifier
             .clip(shape)
-            .shimmerPlaceholder()
+            .shimmerPlaceholder(sharedTransition = sharedTransition)
             .clearAndSetSemantics { }
     )
 }
@@ -598,6 +619,7 @@ fun YatraListSkeleton(
     rows: Int = 5,
     rowHeight: Dp = 84.dp
 ) {
+    val shimmerTransition = androidx.compose.animation.core.rememberInfiniteTransition(label = "yatra_list_shimmer")
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -608,7 +630,8 @@ fun YatraListSkeleton(
             YatraSkeletonBox(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(rowHeight)
+                    .height(rowHeight),
+                sharedTransition = shimmerTransition
             )
         }
     }
@@ -619,6 +642,7 @@ fun YatraListSkeleton(
 fun YatraCardSkeleton(
     modifier: Modifier = Modifier
 ) {
+    val shimmerTransition = androidx.compose.animation.core.rememberInfiniteTransition(label = "yatra_card_shimmer")
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -629,24 +653,28 @@ fun YatraCardSkeleton(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(168.dp),
-            shape = RoundedCornerShape(YatraRadius.hero)
+            shape = RoundedCornerShape(YatraRadius.hero),
+            sharedTransition = shimmerTransition
         )
         YatraSkeletonBox(
             modifier = Modifier
                 .fillMaxWidth(0.72f)
                 .height(20.dp),
-            shape = RoundedCornerShape(YatraRadius.stamp)
+            shape = RoundedCornerShape(YatraRadius.stamp),
+            sharedTransition = shimmerTransition
         )
         YatraSkeletonBox(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(96.dp)
+                .height(96.dp),
+            sharedTransition = shimmerTransition
         )
         YatraSkeletonBox(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(YatraLayout.buttonHeightPrimary),
-            shape = RoundedCornerShape(YatraRadius.button)
+            shape = RoundedCornerShape(YatraRadius.button),
+            sharedTransition = shimmerTransition
         )
     }
 }
@@ -670,11 +698,22 @@ fun YatraLoadingIndicator(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(36.dp),
-            color = color,
-            strokeWidth = 3.dp
-        )
+        if (reducedMotion) {
+            // Static ring: no perpetual spin under reduced motion,
+            // but keep an accessible loading announcement.
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .border(3.dp, color, CircleShape)
+                    .semantics { contentDescription = "Loading" }
+            )
+        } else {
+            CircularProgressIndicator(
+                modifier = Modifier.size(36.dp),
+                color = color,
+                strokeWidth = 3.dp
+            )
+        }
         if (!message.isNullOrBlank()) {
             Text(
                 text = message,
@@ -731,6 +770,20 @@ fun YatraRouteBackdrop(
             color = hairline.copy(alpha = 0.5f),
             radius = w.coerceAtMost(h) * 0.16f,
             center = Offset(w * 0.78f, h * 0.52f)
+        )
+        // Ambient glow behind the route's destination (radial falloff, drawn once)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colorStops = arrayOf(
+                    0.0f to routeColor.copy(alpha = 0.18f),
+                    0.42f to routeColor.copy(alpha = 0.10f),
+                    1.0f to Color.Transparent
+                ),
+                center = Offset(w * 0.86f, h * 0.14f),
+                radius = w.coerceAtMost(h) * 0.55f
+            ),
+            center = Offset(w * 0.86f, h * 0.14f),
+            radius = w.coerceAtMost(h) * 0.55f
         )
         // Dashed journey route rising from lower-left to upper-right
         val route = Path().apply {

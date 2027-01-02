@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -548,6 +549,36 @@ private fun LexiconReviewTab(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 312.dp),
                         contentAlignment = Alignment.Center
                     ) {
+                        // Deck peeks: two resting card-backs under the active card
+                        // so the swipe deck reads as a physical stack.
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 300.dp)
+                                .padding(horizontal = 34.dp)
+                                .offset(y = 22.dp)
+                                .graphicsLayer {
+                                    rotationZ = 2f
+                                    scaleX = 0.93f
+                                    scaleY = 0.93f
+                                }
+                                .clip(RoundedCornerShape(YatraRadius.hero))
+                                .background(YatraColors.surfaceSunken)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 300.dp)
+                                .padding(horizontal = 17.dp)
+                                .offset(y = 11.dp)
+                                .graphicsLayer {
+                                    rotationZ = -2f
+                                    scaleX = 0.965f
+                                    scaleY = 0.965f
+                                }
+                                .clip(RoundedCornerShape(YatraRadius.hero))
+                                .background(YatraColors.mutedSurface)
+                        )
                         Surface(
                             onClick = { onShowAnswerChange(!showAnswer) },
                             shape = RoundedCornerShape(YatraRadius.hero),

@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -238,7 +240,7 @@ fun YatraConfirmationSheet(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(YatraSpacing.sm)
         ) {
-            YatraSecondaryButton(
+            YatraTertiaryButton(
                 text = dismissText,
                 onClick = onDismissRequest,
                 enabled = !confirmLoading,
@@ -263,6 +265,120 @@ fun YatraConfirmationSheet(
                     modifier = Modifier.weight(1f)
                 )
             }
+        }
+    }
+}
+
+/** One row in a [YatraActionSheet]: label, optional icon, destructive styling. */
+data class YatraActionSheetAction(
+    val label: String,
+    val icon: ImageVector? = null,
+    val destructive: Boolean = false,
+    val onClick: () -> Unit
+)
+
+/**
+ * iOS-style action sheet: grouped actions in one inset card (icon well,
+ * label, hairline separators inset to text start) with the cancel action
+ * as a separate tertiary pill below. For choices tied to a user action
+ * (clear, share, sort) — never for system errors (use YatraErrorDialog)
+ * or multi-field forms (use YatraModalDialog).
+ */
+@Composable
+fun YatraActionSheet(
+    onDismissRequest: () -> Unit,
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitleGu: String? = null,
+    message: String? = null,
+    actions: List<YatraActionSheetAction>,
+    cancelText: String? = "Cancel"
+) {
+    YatraBottomSheet(
+        onDismissRequest = onDismissRequest,
+        title = title,
+        modifier = modifier,
+        subtitleGu = subtitleGu
+    ) {
+        if (!message.isNullOrBlank()) {
+            Surface(
+                shape = RoundedCornerShape(YatraRadius.field),
+                color = YatraColors.mutedSurface,
+                border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = YatraSpacing.md, vertical = YatraSpacing.sm)
+                )
+            }
+            Spacer(Modifier.height(YatraSpacing.xs))
+        }
+        Surface(
+            shape = RoundedCornerShape(YatraRadius.card),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                actions.forEachIndexed { index, action ->
+                    val tint = if (action.destructive) {
+                        YatraColors.destructive
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .clickable(role = Role.Button, onClick = action.onClick)
+                            .padding(horizontal = YatraSpacing.md, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (action.icon != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(RoundedCornerShape(YatraRadius.stamp))
+                                    .background(tint.copy(alpha = 0.12f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = action.icon,
+                                    contentDescription = null,
+                                    tint = tint,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = action.label,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (action.destructive) YatraColors.destructive else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (index < actions.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = YatraSpacing.md),
+                            thickness = YatraStroke.hairline,
+                            color = YatraColors.hairlineBorder
+                        )
+                    }
+                }
+            }
+        }
+        if (!cancelText.isNullOrBlank()) {
+            Spacer(Modifier.height(YatraSpacing.sm))
+            YatraTertiaryButton(
+                text = cancelText,
+                onClick = onDismissRequest,
+                height = YatraLayout.buttonHeightCompact,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

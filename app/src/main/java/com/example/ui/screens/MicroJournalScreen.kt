@@ -44,6 +44,8 @@ import com.example.data.repository.GeminiCoachExtras
 import com.example.data.repository.JournalPolishResult
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.YatraAtmosphericBackground
+import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraIllustratedEmptyState
 import com.example.ui.components.YatraEyebrow
 import com.example.ui.components.YatraPrimaryButton
 import com.example.ui.components.YatraSecondaryButton
@@ -94,14 +96,13 @@ fun MicroJournalScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     item {
-                        Surface(
-                            shape = RoundedCornerShape(YatraRadius.card),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                        YatraCard(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            borderColor = YatraColors.hairlineBorder,
+                            contentPadding = PaddingValues(16.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
-                                modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 YatraEyebrow("Today's reflection · ${DateUtils.todayKey()}")
@@ -122,15 +123,10 @@ fun MicroJournalScreen(
                                     placeholder = "e.g., Today I went to office late because traffic was very heavy...",
                                     singleLine = false,
                                     minLines = 4,
+                                    isError = !errorMsg.isNullOrBlank(),
+                                    supportingText = errorMsg?.takeIf { it.isNotBlank() },
                                     modifier = Modifier.fillMaxWidth().testTag("journal_input")
                                 )
-                                if (!errorMsg.isNullOrBlank()) {
-                                    Text(
-                                        text = errorMsg.orEmpty(),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                }
                                 YatraPrimaryButton(
                                     text = "Polish my entry",
                                     loading = isPolishing,
@@ -177,14 +173,13 @@ fun MicroJournalScreen(
                     val res = latestResult
                     if (res != null) {
                         item {
-                            Surface(
-                                shape = RoundedCornerShape(YatraRadius.card),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(YatraStroke.hairline, YatraColors.borderStrong),
+                            YatraCard(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                borderColor = YatraColors.borderStrong,
+                                contentPadding = PaddingValues(16.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(16.dp),
                                     verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     YatraEyebrow("Instant AI rewrite")
@@ -234,14 +229,13 @@ fun MicroJournalScreen(
                             YatraEyebrow("Past journal entries (${history.size})")
                         }
                         items(history, key = { it.id }) { item ->
-                            Surface(
-                                shape = RoundedCornerShape(YatraRadius.card),
-                                color = YatraColors.mutedSurface,
-                                border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                            YatraCard(
+                                containerColor = YatraColors.mutedSurface,
+                                borderColor = YatraColors.hairlineBorder,
+                                contentPadding = PaddingValues(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(14.dp),
                                     verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     Text(item.dateKey, style = MaterialTheme.typography.labelSmall, color = YatraColors.onSurfaceMuted)
@@ -249,6 +243,14 @@ fun MicroJournalScreen(
                                     Text("Original: ${item.original}", style = MaterialTheme.typography.bodySmall, color = YatraColors.onSurfaceMuted)
                                 }
                             }
+                        }
+                    }
+                    if (history.isEmpty() && latestResult == null) {
+                        item {
+                            YatraIllustratedEmptyState(
+                                title = "Your first entry awaits",
+                                subtitleGu = "આજની નોંધ લખીને શરૂઆત કરો"
+                            )
                         }
                     }
                     item { Spacer(Modifier.height(16.dp)) }

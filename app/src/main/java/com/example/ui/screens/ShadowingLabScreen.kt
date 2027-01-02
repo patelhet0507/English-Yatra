@@ -55,6 +55,9 @@ import com.example.core.rememberTtsManager
 import com.example.data.curriculum.LearningHubCatalog
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.YatraAtmosphericBackground
+import com.example.ui.components.YatraBannerTone
+import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraNoticeBanner
 import com.example.ui.components.YatraEyebrow
 import com.example.ui.components.YatraPrimaryButton
 import com.example.ui.components.YatraSecondaryButton
@@ -180,14 +183,13 @@ fun ShadowingLabScreen(
                         )
                     }
                     item {
-                        Surface(
-                            shape = RoundedCornerShape(YatraRadius.card),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                        YatraCard(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            borderColor = YatraColors.hairlineBorder,
+                            contentPadding = PaddingValues(16.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
-                                modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 YatraEyebrow("Dialogue · ${dialogue.contextTag}")
@@ -239,10 +241,9 @@ fun ShadowingLabScreen(
                     }
                     if (!statusError.isNullOrBlank()) {
                         item {
-                            Text(
-                                text = statusError.orEmpty(),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
+                            YatraNoticeBanner(
+                                title = statusError.orEmpty(),
+                                tone = YatraBannerTone.DANGER
                             )
                         }
                     }
@@ -250,14 +251,13 @@ fun ShadowingLabScreen(
                         val key = "${dialogue.id}_$idx"
                         val score = scores[key]
                         val spoken = spokenMap[key]
-                        Surface(
-                            shape = RoundedCornerShape(YatraRadius.card),
-                            color = if (activePlayingLine == idx) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                        YatraCard(
+                            containerColor = if (activePlayingLine == idx) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surface,
+                            borderColor = YatraColors.hairlineBorder,
+                            contentPadding = PaddingValues(14.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
-                                modifier = Modifier.padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Row(

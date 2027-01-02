@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -153,6 +154,7 @@ fun YatraModalDialog(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .imePadding()
                 .padding(horizontal = YatraSpacing.lg, vertical = YatraSpacing.md),
             contentAlignment = Alignment.Center
         ) {
@@ -264,7 +266,7 @@ fun YatraModalDialog(
                             Text(
                                 text = title,
                                 fontFamily = EditorialSerif,
-                                fontWeight = FontWeight.Normal,
+                                fontWeight = FontWeight.SemiBold,
                                 fontSize = 25.sp,
                                 lineHeight = 30.sp,
                                 letterSpacing = (-0.25).sp,
@@ -315,7 +317,7 @@ fun YatraModalDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (dismissText != null) {
-                                YatraSecondaryButton(
+                                YatraTertiaryButton(
                                     text = dismissText,
                                     onClick = onDismissAction ?: onDismissRequest,
                                     height = YatraLayout.buttonHeightCompact,

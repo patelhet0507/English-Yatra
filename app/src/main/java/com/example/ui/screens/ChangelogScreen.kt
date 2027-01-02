@@ -38,14 +38,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.NewReleases
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -70,6 +67,7 @@ import com.example.ui.components.GujaratiText
 import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraEmptyState
 import com.example.ui.components.YatraEyebrow
+import com.example.ui.components.YatraFilterChip
 import com.example.ui.components.YatraMotion
 import com.example.ui.components.YatraRouteRule
 import com.example.ui.components.YatraStamp
@@ -187,43 +185,24 @@ fun ChangelogScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         item {
-                            FilterChip(
+                            YatraFilterChip(
+                                text = "All",
                                 selected = selectedCategory == null,
                                 onClick = { selectedCategory = null },
-                                label = { Text("All") },
-                                modifier = Modifier.minimumInteractiveComponentSize(),
-                                shape = RoundedCornerShape(YatraRadius.chip),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = MaterialTheme.colorScheme.surface,
-                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
                         items(ChangelogCategory.entries) { category ->
                             val active = selectedCategory == category
                             val style = changelogCategoryStyle(category)
-                            FilterChip(
+                            YatraFilterChip(
+                                text = category.label,
                                 selected = active,
                                 onClick = { selectedCategory = if (active) null else category },
-                                label = { Text(category.label) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = style.icon,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                },
-                                modifier = Modifier.minimumInteractiveComponentSize(),
-                                shape = RoundedCornerShape(YatraRadius.chip),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = MaterialTheme.colorScheme.surface,
-                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    selectedContainerColor = style.containerColor,
-                                    selectedLabelColor = style.contentColor,
-                                    selectedLeadingIconColor = style.contentColor
-                                )
+                                leadingIcon = style.icon,
+                                selectedContainerColor = style.containerColor,
+                                selectedContentColor = style.contentColor
                             )
                         }
                     }

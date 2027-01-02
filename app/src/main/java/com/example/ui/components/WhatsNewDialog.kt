@@ -146,9 +146,9 @@ fun WhatsNewDialog(
             enter = if (reducedMotion) {
                 fadeIn(tween(0))
             } else {
-                fadeIn(tween(240)) + scaleIn(
+                fadeIn(tween(YatraMotion.DurationFast)) + scaleIn(
                     animationSpec = YatraMotion.SnappySpring,
-                    initialScale = 0.92f
+                    initialScale = 0.91f
                 )
             }
         ) {

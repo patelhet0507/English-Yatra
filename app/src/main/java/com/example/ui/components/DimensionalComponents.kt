@@ -632,7 +632,11 @@ fun ImmersiveAudioWaveform(
             }
             val barHeight by animateFloatAsState(
                 targetValue = (maxHeight.value * waveFactor).coerceAtLeast(5f),
-                animationSpec = tween(durationMillis = if (audioLevel > 0.05f) 85 else 240),
+                animationSpec = if (reducedMotion) {
+                    tween(0)
+                } else {
+                    tween(durationMillis = if (audioLevel > 0.05f) 85 else 240)
+                },
                 label = "wave_bar_$i"
             )
             Box(
@@ -833,7 +837,11 @@ fun YatraGuideMascot(
     Canvas(
         modifier = modifier
             .size(size)
-            .graphicsLayer { translationY = (bob + hop.value) * density }
+            .graphicsLayer {
+                translationY = (bob + hop.value) * density
+                // Playful lean into the hop (max ~4° at hop apex).
+                rotationZ = hop.value * 0.35f
+            }
             .then(tapModifier)
             .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
     ) {
@@ -841,11 +849,12 @@ fun YatraGuideMascot(
         val h = this.size.height
         val u = w / 100f
 
-        // Ground shadow
+        // Ground shadow (shrinks/fades as the mascot lifts on bob/hop)
+        val lift = (-(bob + hop.value)).coerceIn(0f, 16f)
         drawOval(
-            color = accentColor.copy(alpha = 0.16f),
-            topLeft = Offset(w * 0.22f, h * 0.86f),
-            size = Size(w * 0.56f, h * 0.08f)
+            color = accentColor.copy(alpha = (0.16f - lift * 0.006f).coerceAtLeast(0.06f)),
+            topLeft = Offset(w * (0.22f + lift * 0.006f), h * 0.86f),
+            size = Size(w * 0.56f * (1f - lift * 0.012f), h * 0.08f)
         )
         // Tail feathers (terracotta, lower-left)
         withTransform({ rotate(-24f, Offset(w * 0.30f, h * 0.74f)) }) {

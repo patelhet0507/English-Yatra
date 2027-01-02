@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.YatraColors
+import com.example.ui.theme.YatraElevation
 import com.example.ui.theme.YatraLayout
 import com.example.ui.theme.YatraRadius
 import com.example.ui.theme.YatraStroke
@@ -65,12 +66,17 @@ fun YatraBottomNavBar(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
+    // Floating dock: elevated surface with rounded top corners lifts the
+    // bar off the canvas; the scaffold reserves its height as before.
+    Surface(
+        shape = RoundedCornerShape(topStart = YatraRadius.hero, topEnd = YatraRadius.hero),
+        color = YatraColors.elevatedSurface,
+        shadowElevation = YatraElevation.raised,
+        modifier = modifier.fillMaxWidth()
     ) {
-        HorizontalDivider(color = YatraColors.hairlineBorder)
+    Column(
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -89,6 +95,7 @@ fun YatraBottomNavBar(
                 )
             }
         }
+    }
     }
 }
 

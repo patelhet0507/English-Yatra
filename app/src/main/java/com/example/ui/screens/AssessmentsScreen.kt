@@ -658,6 +658,7 @@ private fun AssessmentQuizRunner(
                                 .data(R.drawable.img_trophy_celebration)
                                 .crossfade(true)
                                 .build(),
+                            placeholder = painterResource(id = R.drawable.img_trophy_celebration),
                             contentDescription = "Assessment celebration banner",
                             contentScale = ContentScale.Crop,
                             modifier = trophyModifier

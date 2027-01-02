@@ -44,6 +44,7 @@ import com.example.data.curriculum.DuelQuestion
 import com.example.data.curriculum.LearningHubCatalog
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.YatraAtmosphericBackground
+import com.example.ui.components.YatraCard
 import com.example.ui.components.YatraEyebrow
 import com.example.ui.components.YatraPrimaryButton
 import com.example.ui.components.YatraSecondaryButton
@@ -126,14 +127,13 @@ fun CircleDuelScreen(
                     when (phase) {
                         DuelPhase.INTRO -> {
                             item {
-                                Surface(
-                                    shape = RoundedCornerShape(YatraRadius.card),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(YatraStroke.hairline, YatraColors.borderStrong),
+                                YatraCard(
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    borderColor = YatraColors.borderStrong,
+                                    contentPadding = PaddingValues(22.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(
-                                        modifier = Modifier.padding(22.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
@@ -166,14 +166,13 @@ fun CircleDuelScreen(
                         DuelPhase.PLAYING -> {
                             val current = questions[qIdx % questions.size]
                             item {
-                                Surface(
-                                    shape = RoundedCornerShape(YatraRadius.card),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+                                YatraCard(
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    borderColor = YatraColors.hairlineBorder,
+                                    contentPadding = PaddingValues(14.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(
-                                        modifier = Modifier.padding(14.dp),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         Row(
@@ -212,21 +211,18 @@ fun CircleDuelScreen(
 
                             item {
                                 val shuffledOptions = remember(current.id, qIdx) { current.options.shuffled() }
-                                Surface(
-                                    shape = RoundedCornerShape(YatraRadius.card),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(
-                                        1.5.dp,
-                                        when (lastAnswerRight) {
-                                            true -> YatraColors.success
-                                            false -> MaterialTheme.colorScheme.error
-                                            null -> YatraColors.borderStrong
-                                        }
-                                    ),
+                                YatraCard(
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    borderColor = when (lastAnswerRight) {
+                                        true -> YatraColors.success
+                                        false -> MaterialTheme.colorScheme.error
+                                        null -> YatraColors.borderStrong
+                                    },
+                                    borderWidth = YatraStroke.emphasis,
+                                    contentPadding = PaddingValues(18.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(
-                                        modifier = Modifier.padding(18.dp),
                                         verticalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
                                         YatraEyebrow(current.tag)
@@ -280,14 +276,14 @@ fun CircleDuelScreen(
 
                         DuelPhase.SUMMARY -> {
                             item {
-                                Surface(
-                                    shape = RoundedCornerShape(YatraRadius.card),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                                YatraCard(
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                                    borderWidth = YatraStroke.emphasis,
+                                    contentPadding = PaddingValues(22.dp),
                                     modifier = Modifier.fillMaxWidth().testTag("duel_summary_card")
                                 ) {
                                     Column(
-                                        modifier = Modifier.padding(22.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {

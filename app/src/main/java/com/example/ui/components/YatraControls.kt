@@ -50,7 +50,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -228,10 +230,14 @@ fun YatraSegmentedControl(
                             .width(itemWidth)
                             .heightIn(min = YatraLayout.segmentedHeight)
                             .clip(RoundedCornerShape(YatraRadius.xs))
-                            .clickable(
+                            .selectable(
+                                selected = selected,
+                                onClick = { onSelect(index) },
+                                role = Role.RadioButton,
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = LocalIndication.current
-                            ) { onSelect(index) }
+                            )
+                            .semantics { this.selected = selected }
                             .padding(horizontal = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -257,17 +263,19 @@ fun YatraFilterChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    selectedContainerColor: Color? = null,
+    selectedContentColor: Color? = null
 ) {
     val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val container by animateColorAsState(
-        targetValue = if (selected) scheme.primary else scheme.surface,
+        targetValue = if (selected) (selectedContainerColor ?: scheme.primary) else scheme.surface,
         animationSpec = tween(YatraMotion.DurationFast),
         label = "chip_container"
     )
     val content by animateColorAsState(
-        targetValue = if (selected) scheme.onPrimary else scheme.onSurface,
+        targetValue = if (selected) (selectedContentColor ?: scheme.onPrimary) else scheme.onSurface,
         animationSpec = tween(YatraMotion.DurationFast),
         label = "chip_content"
     )
@@ -749,7 +757,7 @@ fun YatraSnackbarHost(
             shape = RoundedCornerShape(YatraRadius.card),
             color = container,
             border = BorderStroke(YatraStroke.hairline, border),
-            shadowElevation = 8.dp,
+            shadowElevation = YatraElevation.modalSoft,
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 520.dp)

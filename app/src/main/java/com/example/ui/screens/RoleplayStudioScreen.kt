@@ -69,6 +69,8 @@ import com.example.core.rememberTtsManager
 import com.example.data.curriculum.RoleplayScenario
 import com.example.data.curriculum.StoriesAndClinicData
 import com.example.ui.components.EditorialTypingDots
+import com.example.ui.components.YatraCard
+import com.example.ui.components.YatraCircularIconButton
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.ImmersiveAudioWaveform
 import com.example.ui.components.SpeakerIconButton
@@ -588,7 +590,9 @@ fun RoleplayStudioScreen(
                         verticalAlignment = Alignment.Bottom,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Surface(
+                        YatraCircularIconButton(
+                            icon = if (isListening) Icons.Rounded.Stop else Icons.Rounded.Mic,
+                            contentDescription = if (isListening) "Stop recording" else "Speak reply",
                             onClick = {
                                 if (isListening) {
                                     micStatus = "Finishing recording..."
@@ -598,26 +602,12 @@ fun RoleplayStudioScreen(
                                     if (granted) startRoleplayMic() else micPermission.launch(Manifest.permission.RECORD_AUDIO)
                                 }
                             },
-                            shape = RoundedCornerShape(YatraRadius.chip),
-                            color = if (isListening) YatraColors.destructive else YatraColors.mutedSurface,
-                            border = BorderStroke(
-                                YatraStroke.hairline,
-                                if (isListening) YatraColors.destructive else YatraColors.hairlineBorder
-                            ),
-                            shadowElevation = 0.dp,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("roleplay_mic_button")
-                        ) {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (isListening) Icons.Rounded.Stop else Icons.Rounded.Mic,
-                                    contentDescription = if (isListening) "Stop recording" else "Speak reply",
-                                    tint = if (isListening) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(21.dp)
-                                )
-                            }
-                        }
+                            tint = if (isListening) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onSurface,
+                            containerColor = if (isListening) YatraColors.destructive else YatraColors.mutedSurface,
+                            borderColor = if (isListening) YatraColors.destructive else YatraColors.hairlineBorder,
+                            iconSize = 21.dp,
+                            modifier = Modifier.testTag("roleplay_mic_button")
+                        )
                         OutlinedTextField(
                             value = inputText,
                             onValueChange = { inputText = it },
@@ -648,7 +638,9 @@ fun RoleplayStudioScreen(
                                 .testTag("roleplay_input")
                         )
                         val canSend = !isLoading && inputText.isNotBlank()
-                        Surface(
+                        YatraCircularIconButton(
+                            icon = Icons.AutoMirrored.Rounded.Send,
+                            contentDescription = "Send reply",
                             onClick = {
                                 if (inputText.isNotBlank()) {
                                     smartViewModel.sendRoleplayTurn(scenario.partnerRole, inputText)
@@ -656,26 +648,12 @@ fun RoleplayStudioScreen(
                                 }
                             },
                             enabled = canSend,
-                            shape = RoundedCornerShape(YatraRadius.chip),
-                            color = if (canSend) MaterialTheme.colorScheme.primary else YatraColors.mutedSurface,
-                            border = BorderStroke(
-                                YatraStroke.hairline,
-                                if (canSend) MaterialTheme.colorScheme.primary else YatraColors.hairlineBorder
-                            ),
-                            shadowElevation = 0.dp,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("roleplay_send_button")
-                        ) {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.Send,
-                                    contentDescription = "Send reply",
-                                    tint = if (canSend) MaterialTheme.colorScheme.onPrimary else YatraColors.onSurfaceMuted,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
+                            tint = if (canSend) MaterialTheme.colorScheme.onPrimary else YatraColors.onSurfaceMuted,
+                            containerColor = if (canSend) MaterialTheme.colorScheme.primary else YatraColors.mutedSurface,
+                            borderColor = if (canSend) MaterialTheme.colorScheme.primary else YatraColors.hairlineBorder,
+                            iconSize = 20.dp,
+                            modifier = Modifier.testTag("roleplay_send_button")
+                        )
                     }
                 }
             }
@@ -701,18 +679,14 @@ private fun RoleplayPlaybill(
         2 -> YatraColors.sageWash to scheme.primary
         else -> YatraColors.tealWash to scheme.tertiary
     }
-    val interaction = remember { MutableInteractionSource() }
-    Surface(
+    YatraCard(
         onClick = onStart,
-        interactionSource = interaction,
-        shape = RoundedCornerShape(YatraRadius.card),
-        color = scheme.surface,
-        border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
-        shadowElevation = 0.dp,
+        containerColor = scheme.surface,
+        borderColor = YatraColors.hairlineBorder,
+        contentPadding = PaddingValues(0.dp),
         modifier = modifier
             .fillMaxWidth()
             .testTag("roleplay_card_${sc.id}")
-            .tactilePressScale(interaction, pressedScale = 0.985f)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Playbill header band
