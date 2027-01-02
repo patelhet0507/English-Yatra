@@ -1328,7 +1328,7 @@ private fun ManualChapter(
             Text(
                 text = title,
                 fontFamily = EditorialSerif,
-                fontWeight = FontWeight.Normal,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 25.sp,
                 lineHeight = 29.sp,
                 letterSpacing = (-0.2).sp,

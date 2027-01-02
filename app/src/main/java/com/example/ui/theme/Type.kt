@@ -50,44 +50,44 @@ val Typography = Typography(
     displayLarge = TextStyle(
         fontFamily = EditorialSerif,
         fontWeight = FontWeight.Bold,
-        fontSize = 42.sp,
-        lineHeight = 46.sp,
-        letterSpacing = (-0.6).sp
+        fontSize = 34.sp,
+        lineHeight = 41.sp,
+        letterSpacing = 0.4.sp
     ),
     displayMedium = TextStyle(
         fontFamily = EditorialSerif,
         fontWeight = FontWeight.Bold,
-        fontSize = 34.sp,
-        lineHeight = 39.sp,
-        letterSpacing = (-0.4).sp
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
+        letterSpacing = 0.38.sp
     ),
     displaySmall = TextStyle(
         fontFamily = EditorialSerif,
         fontWeight = FontWeight.Bold,
-        fontSize = 29.sp,
-        lineHeight = 34.sp,
-        letterSpacing = (-0.3).sp
+        fontSize = 24.sp,
+        lineHeight = 30.sp,
+        letterSpacing = 0.sp
     ),
     headlineLarge = TextStyle(
         fontFamily = EditorialSerif,
         fontWeight = FontWeight.Bold,
-        fontSize = 27.sp,
-        lineHeight = 33.sp,
-        letterSpacing = (-0.25).sp
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+        letterSpacing = (-0.26).sp
     ),
     headlineMedium = TextStyle(
         fontFamily = EditorialSerif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 23.sp,
-        lineHeight = 29.sp,
-        letterSpacing = (-0.2).sp
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 20.sp,
+        lineHeight = 25.sp,
+        letterSpacing = (-0.45).sp
     ),
     headlineSmall = TextStyle(
         fontFamily = PlusJakartaSans,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
-        letterSpacing = (-0.15).sp
+        fontSize = 17.sp,
+        lineHeight = 22.sp,
+        letterSpacing = (-0.43).sp
     ),
     titleLarge = TextStyle(
         fontFamily = PlusJakartaSans,

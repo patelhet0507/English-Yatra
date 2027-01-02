@@ -51,6 +51,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -276,7 +278,9 @@ fun YatraFilterChip(
         shape = RoundedCornerShape(YatraRadius.stamp),
         color = container,
         border = BorderStroke(YatraStroke.hairline, if (selected) Color.Transparent else YatraColors.hairlineBorder),
-        modifier = modifier.tactilePressScale(interaction, pressedScale = 0.96f, enabled = enabled)
+        modifier = modifier
+            .tactilePressScale(interaction, pressedScale = 0.96f, enabled = enabled)
+            .semantics { this.selected = selected }
     ) {
         Row(
             modifier = Modifier

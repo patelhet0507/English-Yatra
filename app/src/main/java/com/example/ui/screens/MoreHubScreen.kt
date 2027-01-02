@@ -539,7 +539,7 @@ private fun EditorialHubSection(
                 Text(
                     text = title,
                     fontFamily = EditorialSerif,
-                    fontWeight = FontWeight.Normal,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = 24.sp,
                     lineHeight = 28.sp,
                     letterSpacing = (-0.2).sp,
@@ -604,7 +604,7 @@ private fun IndexEntryRow(
                 fontFamily = EditorialSerif,
                 fontSize = 19.sp,
                 lineHeight = 22.sp,
-                fontWeight = FontWeight.Normal,
+                fontWeight = FontWeight.SemiBold,
                 color = if (item.accent) scheme.secondary else YatraColors.onSurfaceMuted,
                 modifier = Modifier.width(26.dp),
                 maxLines = 1
@@ -662,6 +662,7 @@ private fun IndexEntryRow(
             )
         }
         HorizontalDivider(
+            modifier = Modifier.padding(start = 36.dp),
             thickness = YatraStroke.hairline,
             color = YatraColors.hairlineBorder
         )

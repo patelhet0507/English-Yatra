@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -48,6 +49,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -58,7 +61,9 @@ import com.example.ui.components.GujaratiText
 import com.example.ui.components.StreakLogoMood
 import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraEyebrow
+import com.example.ui.components.YatraAnimatedCheck
 import com.example.ui.components.YatraGuideMascot
+import com.example.ui.components.YatraMascotBubble
 import com.example.ui.components.YatraRouteBackdrop
 import com.example.ui.components.YatraFilterChip
 import com.example.ui.components.YatraMotion
@@ -158,10 +163,15 @@ fun OnboardingScreen(
                                 animationSpec = tween(YatraMotion.DurationStandard),
                                 label = "onboarding_segment"
                             )
+                            val segmentHeight by animateDpAsState(
+                                targetValue = if (current) 6.dp else 4.dp,
+                                animationSpec = tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase),
+                                label = "onboarding_segment_height"
+                            )
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(4.dp)
+                                    .height(segmentHeight)
                                     .clip(RoundedCornerShape(50))
                                     .background(color)
                             )
@@ -231,25 +241,11 @@ fun OnboardingScreen(
                     ) {
                         when (currentStep) {
                             0 -> {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    YatraGuideMascot(size = 64.dp, description = "Yatra guide")
-                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text(
-                                            text = "Namaste! I will travel with you.",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        GujaratiText(
-                                            text = "નમસ્તે! હું તમારો યાત્રા સાથી છું.",
-                                            fontSize = 12.5.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
+                                YatraMascotBubble(
+                                    text = "Namaste! I will travel with you.",
+                                    subtitleGu = "નમસ્તે! હું તમારો યાત્રા સાથી છું.",
+                                    mascotSize = 64.dp
+                                )
                                 Spacer(Modifier.height(4.dp))
                                 YatraTextField(
                                     value = name,
@@ -404,19 +400,25 @@ fun OnboardingScreen(
                                                 )
                                                 GujaratiText(pair.second, fontSize = 12.5.sp)
                                             }
-                                            Row(verticalAlignment = Alignment.Bottom) {
-                                                Text(
-                                                    text = mins.toString().padStart(2, '0'),
-                                                    fontFamily = EditorialSerif,
-                                                    fontSize = 30.sp,
-                                                    color = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                                Text(
-                                                    text = " min",
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.padding(bottom = 6.dp)
-                                                )
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                Row(verticalAlignment = Alignment.Bottom) {
+                                                    Text(
+                                                        text = mins.toString().padStart(2, '0'),
+                                                        fontFamily = EditorialSerif,
+                                                        fontSize = 30.sp,
+                                                        color = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                    Text(
+                                                        text = " min",
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.padding(bottom = 6.dp)
+                                                    )
+                                                }
+                                                SelectionMark(selected)
                                             }
                                         }
                                     }
@@ -510,11 +512,12 @@ private fun SelectionMark(selected: Boolean) {
         contentAlignment = Alignment.Center
     ) {
         if (selected) {
-            Icon(
-                Icons.Rounded.Check,
-                contentDescription = "Selected",
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(14.dp)
+            YatraAnimatedCheck(
+                color = MaterialTheme.colorScheme.onPrimary,
+                strokeWidth = 2.5.dp,
+                modifier = Modifier
+                    .size(14.dp)
+                    .semantics { contentDescription = "Selected" }
             )
         }
     }

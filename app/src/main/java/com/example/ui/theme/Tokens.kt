@@ -19,37 +19,37 @@ object YatraSpacing {
 
 object YatraRadius {
     val xs = 8.dp
-    val stamp = 10.dp
+    val stamp = 8.dp
     val chip = 12.dp
-    val field = 14.dp
-    val button = 16.dp
-    val card = 20.dp
-    val hero = 24.dp
-    val dialog = 24.dp
-    val sheet = 28.dp
+    val field = 12.dp
+    val button = 14.dp
+    val card = 16.dp
+    val hero = 20.dp
+    val dialog = 20.dp
+    val sheet = 24.dp
 }
 
 object YatraStroke {
-    val hairline = 1.5.dp
-    val emphasis = 2.dp
+    val hairline = 1.dp
+    val emphasis = 1.5.dp
     val selected = 2.dp
-    val rule = 2.5.dp
+    val rule = 1.5.dp
 }
 
 object YatraElevation {
     val flat = 0.dp
     val subtle = 0.dp
-    val card = 1.dp
-    val raised = 4.dp
-    val hero = 10.dp
-    val modal = 16.dp
+    val card = 0.dp
+    val raised = 2.dp
+    val hero = 6.dp
+    val modal = 12.dp
 }
 
 object YatraLayout {
     val maxNarrowWidth = 560.dp
     val maxContentWidth = 680.dp
     val maxWideWidth = 960.dp
-    val screenHorizontal = 20.dp
+    val screenHorizontal = 16.dp
     val minTouchTarget = 48.dp
     val buttonHeightCompact = 48.dp
     val buttonHeightPrimary = 52.dp

@@ -33,7 +33,6 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -67,9 +66,11 @@ import com.example.core.VoiceMetrics
 import com.example.core.formatAiUserError
 import com.example.core.rememberTtsManager
 import com.example.data.repository.GeminiCoachExtras
+import com.example.ui.components.EditorialTypingDots
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraEyebrow
+import com.example.ui.components.YatraInlineError
 import com.example.ui.components.YatraPrimaryButton
 import com.example.ui.components.YatraSecondaryButton
 import com.example.ui.components.YatraTextField
@@ -368,7 +369,7 @@ fun LiveVoiceScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.padding(vertical = 4.dp)
                                 ) {
-                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    EditorialTypingDots()
                                     Text("Mitra is thinking...", style = MaterialTheme.typography.bodySmall, color = YatraColors.onSurfaceMuted)
                                 }
                             }
@@ -376,12 +377,9 @@ fun LiveVoiceScreen(
                     }
 
                     if (!errorMsg.isNullOrBlank()) {
-                        Text(
-                            text = errorMsg.orEmpty(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                        YatraInlineError(
+                            message = errorMsg.orEmpty(),
+                            modifier = Modifier.padding(vertical = 6.dp)
                         )
                     }
 

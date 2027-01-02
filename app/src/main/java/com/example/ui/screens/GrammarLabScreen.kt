@@ -25,8 +25,6 @@ import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,6 +49,8 @@ import com.example.data.curriculum.LearningHubCatalog
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraEyebrow
+import com.example.ui.components.YatraIllustratedEmptyState
+import com.example.ui.components.YatraFilterChip
 import com.example.ui.components.YatraPrimaryButton
 import com.example.ui.components.YatraSecondaryButton
 import com.example.ui.components.YatraSegmentedControl
@@ -142,14 +142,10 @@ fun GrammarLabScreen(
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(categories, key = { it }) { cat ->
                                     val selected = cat == selectedCategory
-                                    FilterChip(
+                                    YatraFilterChip(
+                                        text = cat,
                                         selected = selected,
                                         onClick = { selectedCategory = cat },
-                                        label = { Text(cat) },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                        ),
                                         modifier = Modifier.testTag("grammar_cat_$cat")
                                     )
                                 }
@@ -158,19 +154,15 @@ fun GrammarLabScreen(
 
                         if (filteredEntries.isEmpty()) {
                             item {
-                                Surface(
-                                    shape = RoundedCornerShape(YatraRadius.card),
-                                    color = YatraColors.mutedSurface,
-                                    border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(
-                                        text = "No matching grammar rules found. Try clearing your search.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(16.dp)
-                                    )
-                                }
+                                YatraIllustratedEmptyState(
+                                    title = "No matching rules yet",
+                                    subtitleGu = "બીજો શબ્દ અજમાવો — શોધ સાફ કરો",
+                                    actionLabel = "Clear search",
+                                    onAction = {
+                                        searchQuery = ""
+                                        selectedCategory = "All"
+                                    }
+                                )
                             }
                         } else {
                             items(filteredEntries, key = { it.id }) { entry ->

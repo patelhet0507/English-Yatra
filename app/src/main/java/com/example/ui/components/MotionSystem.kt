@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -797,6 +798,91 @@ fun YatraGradientSurface(
             .background(yatraHeroGradientBrush()),
         content = content
     )
+}
+
+/**
+ * Self-drawing checkmark: the stroke draws itself in with a short ease when
+ * composed (selection, success, completion). Reduced motion renders the
+ * finished check instantly. Pure Canvas — no asset, no icon font needed.
+ */
+@Composable
+fun YatraAnimatedCheck(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.primary,
+    strokeWidth: Dp = 2.5.dp
+) {
+    val reducedMotion = rememberPrefersReducedMotion()
+    val progress = remember { Animatable(if (reducedMotion) 1f else 0f) }
+    LaunchedEffect(reducedMotion) {
+        if (reducedMotion) {
+            progress.snapTo(1f)
+        } else {
+            progress.snapTo(0f)
+            progress.animateTo(1f, tween(320, easing = FastOutSlowInEasing))
+        }
+    }
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val checkPath = Path().apply {
+            moveTo(w * 0.16f, h * 0.54f)
+            lineTo(w * 0.42f, h * 0.78f)
+            lineTo(w * 0.86f, h * 0.26f)
+        }
+        val measure = PathMeasure().apply { setPath(checkPath, false) }
+        val drawn = Path()
+        measure.getSegment(0f, measure.length * progress.value, drawn, true)
+        drawPath(
+            path = drawn,
+            color = color,
+            style = Stroke(width = strokeWidth.toPx(), cap = StrokeCap.Round)
+        )
+    }
+}
+
+/**
+ * Illustrated empty state led by the guide mascot: for search-no-results,
+ * empty libraries and first-run lists. One clear recovery action only.
+ */
+@Composable
+fun YatraIllustratedEmptyState(
+    title: String,
+    subtitleGu: String,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 28.dp, horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        YatraGuideMascot(size = 88.dp)
+        Text(
+            text = title,
+            fontFamily = EditorialSerif,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 22.sp,
+            lineHeight = 27.sp,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center
+        )
+        GujaratiText(
+            text = subtitleGu,
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (actionLabel != null && onAction != null) {
+            Spacer(Modifier.height(6.dp))
+            YatraSecondaryButton(
+                text = actionLabel,
+                onClick = onAction
+            )
+        }
+    }
 }
 
 /**

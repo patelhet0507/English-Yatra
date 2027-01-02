@@ -101,6 +101,7 @@ import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraBannerTone
 import com.example.ui.components.YatraCircularIconButton
 import com.example.ui.components.YatraEyebrow
+import com.example.ui.components.YatraAnimatedCountText
 import com.example.ui.components.YatraFlipCard
 import com.example.ui.components.YatraGuideMascot
 import com.example.ui.components.YatraRouteBackdrop
@@ -118,6 +119,7 @@ import com.example.ui.theme.EditorialSerif
 import com.example.ui.theme.ReadingSerif
 import com.example.ui.theme.TabularMetricStyle
 import com.example.ui.theme.YatraColors
+import com.example.ui.theme.YatraElevation
 import com.example.ui.theme.YatraLayout
 import com.example.ui.theme.YatraRadius
 import com.example.ui.theme.YatraStroke
@@ -332,9 +334,10 @@ fun HomeDashboardScreen(
                                 Text(
                                     text = "$greetingWord, $firstName.",
                                     fontFamily = EditorialSerif,
-                                    fontSize = 36.sp,
-                                    lineHeight = 40.sp,
-                                    letterSpacing = (-0.45).sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 34.sp,
+                                    lineHeight = 41.sp,
+                                    letterSpacing = 0.4.sp,
                                     color = MaterialTheme.colorScheme.onBackground,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -347,7 +350,10 @@ fun HomeDashboardScreen(
                                 )
                             }
                             Spacer(Modifier.width(12.dp))
-                            YatraGuideMascot(size = 52.dp)
+                            YatraGuideMascot(
+                                size = 52.dp,
+                                onTap = { onOpenRoute("settings") }
+                            )
                             Spacer(Modifier.width(10.dp))
                             UserAvatar(
                                 photoUrl = profile.photoUrl,
@@ -404,7 +410,7 @@ fun HomeDashboardScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             DimensionalTiltSurface(
                                 shape = RoundedCornerShape(YatraRadius.hero),
-                                elevation = 10.dp,
+                                elevation = YatraElevation.hero,
                                 maxTiltDegrees = 4f,
                                 onClick = { onContinueLesson(nextLesson) },
                                 modifier = Modifier.fillMaxWidth()
@@ -439,9 +445,10 @@ fun HomeDashboardScreen(
                                         Text(
                                             text = nextLesson.title,
                                             fontFamily = EditorialSerif,
-                                            fontSize = 30.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 28.sp,
                                             lineHeight = 34.sp,
-                                            letterSpacing = (-0.3).sp,
+                                            letterSpacing = 0.38.sp,
                                             color = heroText,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis,
@@ -1343,10 +1350,11 @@ private fun WeeklyProgressPanel(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                WeeklyMetric(value = "$weeklyXpTotal", label = "XP earned", modifier = Modifier.weight(1f))
-                WeeklyMetric(value = "$weeklyActiveDays/7", label = "Active days", modifier = Modifier.weight(1f))
+                WeeklyMetric(value = "$weeklyXpTotal", countValue = weeklyXpTotal, label = "XP earned", modifier = Modifier.weight(1f))
+                WeeklyMetric(value = "$weeklyActiveDays/7", countValue = weeklyActiveDays.toLong(), countSuffix = "/7", label = "Active days", modifier = Modifier.weight(1f))
                 WeeklyMetric(
                     value = if (weeklyActiveDays > 0) "${weeklyXpTotal / weeklyActiveDays}" else "0",
+                    countValue = if (weeklyActiveDays > 0) weeklyXpTotal / weeklyActiveDays else 0L,
                     label = "Avg / active day",
                     modifier = Modifier.weight(1f)
                 )
@@ -1358,15 +1366,32 @@ private fun WeeklyProgressPanel(
 }
 
 @Composable
-private fun WeeklyMetric(value: String, label: String, modifier: Modifier = Modifier) {
+private fun WeeklyMetric(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+    countValue: Long? = null,
+    countSuffix: String = ""
+) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Text(
-            text = value,
-            fontFamily = EditorialSerif,
-            fontSize = 25.sp,
-            lineHeight = 28.sp,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        if (countValue != null) {
+            YatraAnimatedCountText(
+                value = countValue,
+                suffix = countSuffix,
+                serif = true,
+                fontSize = 25.sp,
+                lineHeight = 28.sp,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        } else {
+            Text(
+                text = value,
+                fontFamily = EditorialSerif,
+                fontSize = 25.sp,
+                lineHeight = 28.sp,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
         Text(
             text = label.uppercase(),
             style = MaterialTheme.typography.labelSmall,
@@ -1407,12 +1432,20 @@ private fun QuickActionCell(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = title,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(YatraRadius.chip))
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(19.dp)
+            )
+        }
         Text(
             title,
             style = MaterialTheme.typography.labelMedium,

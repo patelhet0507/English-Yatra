@@ -245,6 +245,7 @@ private fun CompactCoverPlate() {
                     Text(
                         text = "English Yatra",
                         fontFamily = EditorialSerif,
+                        fontWeight = FontWeight.SemiBold,
                         fontSize = 23.sp,
                         lineHeight = 26.sp,
                         color = YatraColors.onHeroSurface
@@ -261,6 +262,7 @@ private fun CompactCoverPlate() {
                 Text(
                     text = "ગુજરાતીથી અંગ્રેજી સુધીની શાંત યાત્રા",
                     fontFamily = EditorialSerif,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = 28.sp,
                     lineHeight = 34.sp,
                     letterSpacing = (-0.2).sp,
@@ -317,6 +319,7 @@ private fun JournalCoverPanel(modifier: Modifier = Modifier) {
                     Text(
                         text = "English Yatra",
                         fontFamily = EditorialSerif,
+                        fontWeight = FontWeight.SemiBold,
                         fontSize = 24.sp,
                         lineHeight = 27.sp,
                         color = YatraColors.onHeroSurface

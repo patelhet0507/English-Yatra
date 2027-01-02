@@ -862,7 +862,7 @@ private fun AchievementBadgeCard(
                 DimensionalTrophyMedallion(
                     emoji = badge.emoji,
                     unlocked = isUnlocked,
-                    size = 54.dp,
+                    size = 60.dp,
                     interactive = isUnlocked
                 )
                 Column(
@@ -872,6 +872,7 @@ private fun AchievementBadgeCard(
                     Text(
                         text = badge.title,
                         fontFamily = EditorialSerif,
+                        fontWeight = FontWeight.SemiBold,
                         fontSize = 21.sp,
                         lineHeight = 25.sp,
                         color = MaterialTheme.colorScheme.onSurface,

@@ -11,6 +11,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,9 +21,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -61,6 +65,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.YatraColors
+import com.example.ui.theme.YatraElevation
+import com.example.ui.theme.YatraRadius
+import com.example.ui.theme.YatraStroke
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
@@ -786,7 +793,8 @@ fun YatraGuideMascot(
     bodyColor: Color = MaterialTheme.colorScheme.primary,
     bellyColor: Color = YatraColors.onHeroSurface,
     accentColor: Color = MaterialTheme.colorScheme.secondary,
-    description: String? = null
+    description: String? = null,
+    onTap: (() -> Unit)? = null
 ) {
     val reducedMotion = rememberPrefersReducedMotion()
     val density = LocalDensity.current.density
@@ -805,10 +813,28 @@ fun YatraGuideMascot(
             label = "mascot_bob_y"
         )
     }
+    // Interactive hop: a tap makes the guide jump once (spring), then settle.
+    // Reduced motion skips the hop entirely and just fires the callback.
+    val hop = remember { Animatable(0f) }
+    val hopScope = rememberCoroutineScope()
+    val tapModifier = if (onTap != null) {
+        Modifier.clickable {
+            if (!reducedMotion) {
+                hopScope.launch {
+                    hop.animateTo(-12f, YatraMotion.BouncySpring)
+                    hop.animateTo(0f, YatraMotion.GentleSpring)
+                }
+            }
+            onTap.invoke()
+        }
+    } else {
+        Modifier
+    }
     Canvas(
         modifier = modifier
             .size(size)
-            .graphicsLayer { translationY = bob * density }
+            .graphicsLayer { translationY = (bob + hop.value) * density }
+            .then(tapModifier)
             .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
     ) {
         val w = this.size.width
@@ -927,5 +953,57 @@ fun YatraGuideMascot(
             strokeWidth = 3f * u,
             cap = StrokeCap.Round
         )
+    }
+}
+
+/**
+ * Guide speech bubble: mascot beside a paper bubble with a squared
+ * top-start corner (the "tail" side). Used for onboarding reactions,
+ * empty-state guidance and coach nudges — one voice, everywhere.
+ */
+@Composable
+fun YatraMascotBubble(
+    text: String,
+    modifier: Modifier = Modifier,
+    subtitleGu: String? = null,
+    mascotSize: Dp = 54.dp,
+    onMascotTap: (() -> Unit)? = null
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        YatraGuideMascot(size = mascotSize, onTap = onMascotTap)
+        Surface(
+            shape = RoundedCornerShape(
+                topStart = YatraRadius.xs,
+                topEnd = YatraRadius.card,
+                bottomStart = YatraRadius.card,
+                bottomEnd = YatraRadius.card
+            ),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(YatraStroke.hairline, YatraColors.hairlineBorder),
+            shadowElevation = YatraElevation.raised,
+            modifier = Modifier.weight(1f)
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (!subtitleGu.isNullOrBlank()) {
+                    GujaratiText(
+                        text = subtitleGu,
+                        fontSize = 12.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
     }
 }

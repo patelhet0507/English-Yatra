@@ -132,6 +132,7 @@ private fun NavBarCell(
                 interactionSource = interaction,
                 indication = null
             )
+            .tactilePressScale(interaction, pressedScale = 0.94f)
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -151,7 +152,7 @@ private fun NavBarCell(
                         scaleY = capsuleScale
                         alpha = capsuleAlpha
                     }
-                    .clip(RoundedCornerShape(YatraRadius.stamp))
+                    .clip(RoundedCornerShape(50))
                     .background(scheme.primaryContainer)
             )
             Icon(
@@ -250,6 +251,7 @@ fun YatraNavRail(
                                 interactionSource = interaction,
                                 indication = null
                             )
+                            .tactilePressScale(interaction, pressedScale = 0.94f)
                             .padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(3.dp)
@@ -266,7 +268,7 @@ fun YatraNavRail(
                                         scaleX = capsuleScale
                                         scaleY = capsuleScale
                                     }
-                                    .clip(RoundedCornerShape(YatraRadius.stamp))
+                                    .clip(RoundedCornerShape(50))
                                     .background(scheme.primaryContainer)
                             )
                             Icon(

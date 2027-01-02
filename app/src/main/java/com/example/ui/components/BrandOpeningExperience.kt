@@ -282,7 +282,7 @@ fun BrandOpeningOverlay(
                     fontSize = 46.sp,
                     lineHeight = 50.sp,
                     letterSpacing = (-0.5).sp,
-                    color = Color(0xFFF7F2E7),
+                    color = Color(0xFFF2F2F7),
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(4.dp))

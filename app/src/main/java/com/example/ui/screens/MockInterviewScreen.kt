@@ -29,8 +29,6 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,6 +64,7 @@ import com.example.data.repository.InterviewScorecard
 import com.example.ui.components.GujaratiText
 import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraEyebrow
+import com.example.ui.components.YatraFilterChip
 import com.example.ui.components.YatraPrimaryButton
 import com.example.ui.components.YatraSecondaryButton
 import com.example.ui.components.YatraStamp
@@ -235,7 +234,8 @@ fun MockInterviewScreen(
                     item {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(interviewRoles, key = { it.id }) { role ->
-                                FilterChip(
+                                YatraFilterChip(
+                                    text = role.label,
                                     selected = role.id == selectedRole.id,
                                     onClick = {
                                         selectedRole = role
@@ -245,11 +245,6 @@ fun MockInterviewScreen(
                                         secondsLeft = 90
                                         timerRunning = false
                                     },
-                                    label = { Text(role.label) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                    ),
                                     modifier = Modifier.testTag("interview_role_${role.id}")
                                 )
                             }

@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -72,6 +76,7 @@ import com.example.ui.components.YatraEyebrow
 import com.example.ui.components.YatraNoticeBanner
 import com.example.ui.components.YatraPrimaryButton
 import com.example.ui.components.YatraRouteRule
+import com.example.ui.components.rememberPrefersReducedMotion
 import com.example.ui.components.tactilePressScale
 import com.example.ui.theme.EditorialSerif
 import com.example.ui.theme.TabularMetricStyle
@@ -392,12 +397,12 @@ fun LearningPathScreen(
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
-                                .width(32.dp)
+                                .width(38.dp)
                                 .fillMaxHeight()
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .width(1.5.dp)
+                                    .width(2.5.dp)
                                     .height(14.dp)
                                     .background(
                                         when {
@@ -407,9 +412,27 @@ fun LearningPathScreen(
                                         }
                                     )
                             )
+                            // Current-node pulse: gentle scale breath, only while
+                            // this lesson is the active next step (reduced-motion safe).
+                            val nodeReducedMotion = rememberPrefersReducedMotion()
+                            val nodePulse = remember(lesson.id) { Animatable(1f) }
+                            LaunchedEffect(isCurrentNext, nodeReducedMotion) {
+                                if (isCurrentNext && !nodeReducedMotion) {
+                                    while (true) {
+                                        nodePulse.animateTo(1.14f, tween(650, easing = FastOutSlowInEasing))
+                                        nodePulse.animateTo(1f, tween(650, easing = FastOutSlowInEasing))
+                                    }
+                                } else {
+                                    nodePulse.snapTo(1f)
+                                }
+                            }
                             Box(
                                 modifier = Modifier
-                                    .size(30.dp)
+                                    .size(36.dp)
+                                    .graphicsLayer {
+                                        scaleX = nodePulse.value
+                                        scaleY = nodePulse.value
+                                    }
                                     .clip(CircleShape)
                                     .background(
                                         when {
@@ -419,8 +442,12 @@ fun LearningPathScreen(
                                         }
                                     )
                                     .border(
-                                        width = if (isCompleted || isCurrentNext) 0.dp else 1.dp,
-                                        color = YatraColors.hairlineBorder,
+                                        width = when {
+                                            isCurrentNext -> 2.dp
+                                            isCompleted -> 0.dp
+                                            else -> 1.dp
+                                        },
+                                        color = if (isCurrentNext) MaterialTheme.colorScheme.primary else YatraColors.hairlineBorder,
                                         shape = CircleShape
                                     ),
                                 contentAlignment = Alignment.Center
@@ -430,25 +457,25 @@ fun LearningPathScreen(
                                         Icons.Rounded.Check,
                                         contentDescription = "Completed",
                                         tint = YatraColors.onSuccess,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                     isCurrentNext -> Icon(
                                         Icons.Rounded.PlayArrow,
                                         contentDescription = "Current lesson",
                                         tint = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                     else -> Icon(
                                         Icons.Rounded.Lock,
                                         contentDescription = "Locked",
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(13.dp)
+                                        modifier = Modifier.size(15.dp)
                                     )
                                 }
                             }
                             Box(
                                 modifier = Modifier
-                                    .width(1.5.dp)
+                                    .width(2.5.dp)
                                     .weight(1f)
                                     .background(
                                         when {
