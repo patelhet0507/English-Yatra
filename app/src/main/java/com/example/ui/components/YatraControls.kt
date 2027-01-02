@@ -61,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.YatraColors
+import com.example.ui.theme.YatraElevation
 import com.example.ui.theme.YatraLayout
 import com.example.ui.theme.YatraRadius
 import com.example.ui.theme.YatraStroke

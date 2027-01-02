@@ -64,6 +64,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.ForestNight
 import com.example.ui.theme.YatraColors
 import com.example.ui.theme.YatraElevation
 import com.example.ui.theme.YatraRadius
@@ -198,7 +199,7 @@ fun OpenJournal3D(
     modifier: Modifier = Modifier,
     size: Dp = 148.dp,
     coverColor: Color = YatraColors.heroSurface,
-    coverDarkColor: Color = YatraColors.onHeroSurface,
+    coverDarkColor: Color = ForestNight,
     pageColor: Color = YatraColors.onHeroSurface,
     accentColor: Color = YatraColors.heroAccent,
     ambientTiltDegrees: Float = 0f
@@ -267,7 +268,7 @@ fun OpenJournal3D(
                     val lh = this.size.height - inset * 0.9f
                     if (lw > 0f && lh > 0f) {
                         drawRoundRect(
-                            color = onHeroSurface,
+                            color = pageColor.copy(alpha = 0.72f + (0.06f * (layers - i))),
                             topLeft = Offset(inset * 0.35f, inset * 0.4f),
                             size = Size(lw, lh),
                             cornerRadius = CornerRadius(r * 0.7f, r * 0.7f)
@@ -282,9 +283,9 @@ fun OpenJournal3D(
                     drawRoundRect(
                         brush = Brush.linearGradient(
                             colors = listOf(
-                                onHeroSurface,
+                                Color(0xFFFFFDFA),
                                 pageColor,
-                                onHeroSurface
+                                Color(0xFFE5DED1)
                             ),
                             start = Offset(0f, 0f),
                             end = Offset(this.size.width, 0f)
@@ -295,7 +296,7 @@ fun OpenJournal3D(
                     )
                 }
                 // Editorial ruled lines & tiny terracotta journey path inside page
-                val lineColor = onHeroSurface
+                val lineColor = Color(0xFF1C1C1E).copy(alpha = 0.14f)
                 for (line in 0..4) {
                     val y = this.size.height * (0.28f + line * 0.105f)
                     drawLine(
@@ -373,7 +374,7 @@ fun OpenJournal3D(
                     // Subtle rim highlight
                     drawRoundRect(
                         brush = Brush.linearGradient(
-                            listOf(onHeroSurface, Color.Transparent)
+                            listOf(onHeroSurface.copy(alpha = 0.28f), Color.Transparent)
                         ),
                         cornerRadius = CornerRadius(r, r),
                         style = Stroke(width = 1.dp.toPx())
@@ -399,7 +400,7 @@ fun OpenJournal3D(
                         size = Size(4.5.dp.toPx(), this.size.height * 0.88f)
                     )
                     // Soft editorial lines
-                    val lineColor = onHeroSurface
+                    val lineColor = Color(0xFF1C1C1E).copy(alpha = 0.14f)
                     for (line in 0..3) {
                         val y = this.size.height * (0.34f + line * 0.11f)
                         drawLine(

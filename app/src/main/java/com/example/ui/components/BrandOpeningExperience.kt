@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -25,10 +24,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -43,10 +45,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.EditorialSerif
+import com.example.ui.theme.ForestNight
 import com.example.ui.theme.TealPrimaryDark
 import com.example.ui.theme.YatraColors
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val INTRO_PREFS = "yatra_launch_prefs"
 private const val KEY_SEEN_INTRO = "has_seen_rich_intro"
@@ -65,9 +70,9 @@ fun BrandOpeningOverlay(
     onFinished: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val reducedMotion = rememberPrefersReducedMotion()
-    val prefs = remember(context) { context.getSharedPreferences(INTRO_PREFS, Context.MODE_PRIVATE) }
-    val isFirstLaunch = remember(prefs) { !prefs.getBoolean(KEY_SEEN_INTRO, false) }
+    var isFirstLaunch by remember { mutableStateOf(false) }
 
     val bookOpenProgress = remember { Animatable(if (reducedMotion) 1f else 0f) }
     val bookLift = remember { Animatable(if (reducedMotion) 0f else 28f) }
@@ -77,35 +82,57 @@ fun BrandOpeningOverlay(
     val exitAlpha = remember { Animatable(1f) }
     var dismissed by remember { mutableStateOf(false) }
 
+    val markIntroSeen: () -> Unit = {
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                context.applicationContext
+                    .getSharedPreferences(INTRO_PREFS, Context.MODE_PRIVATE)
+                    .edit()
+                    .putBoolean(KEY_SEEN_INTRO, true)
+                    .apply()
+            }
+        }
+    }
+
     LaunchedEffect(reducedMotion) {
+        val firstLaunch = withContext(Dispatchers.IO) {
+            runCatching {
+                val prefs = context.applicationContext.getSharedPreferences(INTRO_PREFS, Context.MODE_PRIVATE)
+                val unseen = !prefs.getBoolean(KEY_SEEN_INTRO, false)
+                if (unseen) {
+                    prefs.edit().putBoolean(KEY_SEEN_INTRO, true).apply()
+                }
+                unseen
+            }.getOrDefault(false)
+        }
+        isFirstLaunch = firstLaunch
+
         if (reducedMotion) {
-            prefs.edit().putBoolean(KEY_SEEN_INTRO, true).apply()
             delay(160)
             onFinished()
             return@LaunchedEffect
         }
 
-        val openDur = if (isFirstLaunch) 920 else 440
-        val pathDur = if (isFirstLaunch) 980 else 460
-        val holdMs = if (isFirstLaunch) 460L else 190L
+        val openDur = if (firstLaunch) 920 else 440
+        val pathDur = if (firstLaunch) 980 else 460
+        val holdMs = if (firstLaunch) 460L else 190L
 
-        launch { bookAlpha.animateTo(1f, tween(if (isFirstLaunch) 420 else 220, easing = LinearOutSlowInEasing)) }
-        launch { bookLift.animateTo(0f, tween(if (isFirstLaunch) 640 else 320, easing = FastOutSlowInEasing)) }
+        launch { bookAlpha.animateTo(1f, tween(if (firstLaunch) 420 else 220, easing = LinearOutSlowInEasing)) }
+        launch { bookLift.animateTo(0f, tween(if (firstLaunch) 640 else 320, easing = FastOutSlowInEasing)) }
         launch {
-            delay(if (isFirstLaunch) 190L else 70L)
+            delay(if (firstLaunch) 190L else 70L)
             bookOpenProgress.animateTo(1f, tween(openDur, easing = FastOutSlowInEasing))
         }
         launch {
-            delay(if (isFirstLaunch) 260L else 80L)
+            delay(if (firstLaunch) 260L else 80L)
             pathProgress.animateTo(1f, tween(pathDur, easing = FastOutSlowInEasing))
         }
         launch {
-            delay(if (isFirstLaunch) 560L else 210L)
-            textAlpha.animateTo(1f, tween(if (isFirstLaunch) 460 else 240, easing = LinearOutSlowInEasing))
+            delay(if (firstLaunch) 560L else 210L)
+            textAlpha.animateTo(1f, tween(if (firstLaunch) 460 else 240, easing = LinearOutSlowInEasing))
         }
 
-        delay(openDur.toLong() + holdMs + (if (isFirstLaunch) 260L else 80L))
-        prefs.edit().putBoolean(KEY_SEEN_INTRO, true).apply()
+        delay(openDur.toLong() + holdMs + (if (firstLaunch) 260L else 80L))
         if (!dismissed) {
             dismissed = true
             exitAlpha.animateTo(0f, tween(280, easing = FastOutSlowInEasing))
@@ -116,24 +143,26 @@ fun BrandOpeningOverlay(
     val skipIntro: () -> Unit = {
         if (!dismissed) {
             dismissed = true
-            prefs.edit().putBoolean(KEY_SEEN_INTRO, true).apply()
+            markIntroSeen()
             onFinished()
         }
     }
+
+    val heroInk = YatraColors.onHeroSurface
+    val heroSurface = YatraColors.heroSurface
+    val heroAccent = YatraColors.heroAccent
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = exitAlpha.value }
             .background(
-                brush = Brush.radialGradient(
+                brush = Brush.verticalGradient(
                     colors = listOf(
-                        YatraColors.heroSurface,
+                        heroSurface,
                         TealPrimaryDark,
-                        YatraColors.onHeroSurface
-                    ),
-                    center = Offset(420f, 380f),
-                    radius = 1600f
+                        ForestNight
+                    )
                 )
             )
             .clickable(
@@ -144,94 +173,110 @@ fun BrandOpeningOverlay(
             .testTag("brand_opening_overlay"),
         contentAlignment = Alignment.Center
     ) {
-        val heroInk = YatraColors.onHeroSurface
-        val heroSurface = YatraColors.heroSurface
-        val heroAccent = YatraColors.heroAccent
-        // Soft ambient terracotta path extending off the open journal
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            if (w <= 0f || h <= 0f) return@Canvas
-            // Subtle warm ambient overhead light
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        heroSurface,
-                        Color.Transparent
-                    ),
-                    center = Offset(w * 0.5f, h * 0.38f),
-                    radius = (w * 0.65f).coerceAtLeast(1f)
-                )
-            )
-
-            // Letterpress frame: double hairline border with corner waypoints
-            val inset = 22.dp.toPx()
-            if (w > inset * 2f && h > inset * 2f) {
-                drawRect(
-                    color = heroSurface,
-                    topLeft = Offset(inset, inset),
-                    size = androidx.compose.ui.geometry.Size(w - inset * 2f, h - inset * 2f),
-                    style = Stroke(width = 1.dp.toPx())
-                )
-            }
-            val innerInset = 28.dp.toPx()
-            if (w > innerInset * 2f && h > innerInset * 2f) {
-                drawRect(
-                    color = heroSurface,
-                    topLeft = Offset(innerInset, innerInset),
-                    size = androidx.compose.ui.geometry.Size(w - innerInset * 2f, h - innerInset * 2f),
-                    style = Stroke(width = 1.dp.toPx())
-                )
-                val corner = 5.dp.toPx()
-                listOf(
-                    Offset(innerInset, innerInset),
-                    Offset(w - innerInset, innerInset),
-                    Offset(innerInset, h - innerInset),
-                    Offset(w - innerInset, h - innerInset)
-                ).forEach { c ->
-                    val diamond = Path().apply {
-                        moveTo(c.x, c.y - corner)
-                        lineTo(c.x + corner, c.y)
-                        lineTo(c.x, c.y + corner)
-                        lineTo(c.x - corner, c.y)
-                        close()
+        // Cache backdrop gradients, letterpress frame, and journey path once per layout size.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawWithCache {
+                    val w = size.width
+                    val h = size.height
+                    if (w <= 0f || h <= 0f) {
+                        return@drawWithCache onDrawBehind { }
                     }
-                    drawPath(diamond, color = heroAccent)
-                }
-            }
 
-            val fullPath = Path().apply {
-                moveTo(-w * 0.06f, h * 0.72f)
-                cubicTo(
-                    w * 0.28f, h * 0.70f,
-                    w * 0.32f, h * 0.44f,
-                    w * 0.52f, h * 0.50f
-                )
-                cubicTo(
-                    w * 0.72f, h * 0.56f,
-                    w * 0.76f, h * 0.28f,
-                    w * 1.06f, h * 0.26f
-                )
-            }
-            val measure = PathMeasure().apply { setPath(fullPath, false) }
-            if (measure.length > 0f && pathProgress.value > 0f) {
-                val drawnPath = Path()
-                measure.getSegment(0f, measure.length * pathProgress.value.coerceIn(0f, 1f), drawnPath, true)
-                drawPath(
-                    path = drawnPath,
-                    color = heroAccent,
-                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                )
-                if (pathProgress.value > 0.45f) {
-                    val pt = measure.getPosition(measure.length * 0.45f)
-                    drawCircle(
-                        color = heroInk,
-                        radius = 3.5.dp.toPx(),
-                        center = pt
+                    val glowBrush = Brush.radialGradient(
+                        colors = listOf(
+                            heroInk.copy(alpha = 0.08f),
+                            Color.Transparent
+                        ),
+                        center = Offset(w * 0.5f, h * 0.38f),
+                        radius = (w * 0.65f).coerceAtLeast(1f)
                     )
+
+                    val inset = 22.dp.toPx()
+                    val innerInset = 28.dp.toPx()
+                    val corner = 5.dp.toPx()
+                    val frameStroke = Stroke(width = 1.dp.toPx())
+                    val diamonds = if (w > innerInset * 2f && h > innerInset * 2f) {
+                        listOf(
+                            Offset(innerInset, innerInset),
+                            Offset(w - innerInset, innerInset),
+                            Offset(innerInset, h - innerInset),
+                            Offset(w - innerInset, h - innerInset)
+                        ).map { c ->
+                            Path().apply {
+                                moveTo(c.x, c.y - corner)
+                                lineTo(c.x + corner, c.y)
+                                lineTo(c.x, c.y + corner)
+                                lineTo(c.x - corner, c.y)
+                                close()
+                            }
+                        }
+                    } else {
+                        emptyList()
+                    }
+
+                    val fullPath = Path().apply {
+                        moveTo(-w * 0.06f, h * 0.72f)
+                        cubicTo(
+                            w * 0.28f, h * 0.70f,
+                            w * 0.32f, h * 0.44f,
+                            w * 0.52f, h * 0.50f
+                        )
+                        cubicTo(
+                            w * 0.72f, h * 0.56f,
+                            w * 0.76f, h * 0.28f,
+                            w * 1.06f, h * 0.26f
+                        )
+                    }
+                    val measure = PathMeasure().apply { setPath(fullPath, false) }
+                    val drawnPath = Path()
+                    val ribbonStroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                    val dotRadius = 3.5.dp.toPx()
+                    val midpoint = if (measure.length > 0f) measure.getPosition(measure.length * 0.45f) else Offset.Zero
+
+                    onDrawBehind {
+                        drawCircle(brush = glowBrush)
+                        if (w > inset * 2f && h > inset * 2f) {
+                            drawRect(
+                                color = heroInk.copy(alpha = 0.16f),
+                                topLeft = Offset(inset, inset),
+                                size = Size(w - inset * 2f, h - inset * 2f),
+                                style = frameStroke
+                            )
+                        }
+                        if (w > innerInset * 2f && h > innerInset * 2f) {
+                            drawRect(
+                                color = heroInk.copy(alpha = 0.10f),
+                                topLeft = Offset(innerInset, innerInset),
+                                size = Size(w - innerInset * 2f, h - innerInset * 2f),
+                                style = frameStroke
+                            )
+                            diamonds.forEach { d ->
+                                drawPath(d, color = heroAccent.copy(alpha = 0.55f))
+                            }
+                        }
+
+                        val progress = pathProgress.value.coerceIn(0f, 1f)
+                        if (measure.length > 0f && progress > 0f) {
+                            drawnPath.reset()
+                            measure.getSegment(0f, measure.length * progress, drawnPath, true)
+                            drawPath(
+                                path = drawnPath,
+                                color = heroAccent.copy(alpha = 0.72f),
+                                style = ribbonStroke
+                            )
+                            if (progress > 0.45f) {
+                                drawCircle(
+                                    color = heroInk.copy(alpha = 0.90f),
+                                    radius = dotRadius,
+                                    center = midpoint
+                                )
+                            }
+                        }
+                    }
                 }
-            }
-        }
+        )
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -290,7 +335,7 @@ fun BrandOpeningOverlay(
                     text = "અંગ્રેજી યાત્રા",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Normal,
-                    color = YatraColors.onHeroSurface,
+                    color = heroInk.copy(alpha = 0.86f),
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(20.dp))
@@ -298,14 +343,14 @@ fun BrandOpeningOverlay(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(Modifier.width(24.dp).height(1.dp).background(heroInk))
+                    Box(Modifier.width(24.dp).height(1.dp).background(heroInk.copy(alpha = 0.35f)))
                     Text(
                         text = if (isFirstLaunch) "Begin your calm daily journey" else "Calm daily fluency",
                         style = MaterialTheme.typography.bodySmall,
-                        color = YatraColors.onHeroSurface,
+                        color = heroInk.copy(alpha = 0.78f),
                         letterSpacing = 0.4.sp
                     )
-                    Box(Modifier.width(24.dp).height(1.dp).background(heroInk))
+                    Box(Modifier.width(24.dp).height(1.dp).background(heroInk.copy(alpha = 0.35f)))
                 }
             }
         }

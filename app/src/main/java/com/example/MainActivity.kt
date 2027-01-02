@@ -102,7 +102,13 @@ import com.example.core.configureAppCheck
 import com.example.core.handleAppCheckNewIntent
 import com.example.core.isCurrentUserAdmin
 import com.example.core.signOut
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.withFrameNanos
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.example.data.curriculum.CurriculumCatalog
 import com.example.data.model.Lesson
 import com.example.data.repository.YatraRepository
@@ -191,10 +197,14 @@ class MainActivity : ComponentActivity() {
         runCatching { CrashGuard.install(this) }
         // Must run BEFORE any Firebase service (Auth, Firestore, AI Logic) is accessed.
         runCatching { configureAppCheck(this, intent) }
-        runCatching { ReminderManager.ensureChannels(this) }
-        runCatching { PushNotificationManager.ensureChannels(this) }
         runCatching { capturePushIntent(intent) }
         runCatching { enableEdgeToEdge() }
+
+        // Defer notification channel IPC off the UI thread so the first frame commits quickly.
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching { ReminderManager.ensureChannels(applicationContext) }
+            runCatching { PushNotificationManager.ensureChannels(applicationContext) }
+        }
 
         setContent {
             val auth = remember { runCatching { Firebase.auth }.getOrNull() }
@@ -210,6 +220,13 @@ class MainActivity : ComponentActivity() {
             }
             var currentUser by remember(auth) { mutableStateOf(auth.currentUser) }
             var showOpeningOverlay by remember { mutableStateOf(true) }
+            // Let the lightweight BrandOpeningOverlay commit frame 0 before composing the heavy
+            // screen tree beneath it, preventing SurfaceSyncGroup 1000ms timeouts on cold start.
+            var composeUnderlay by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                withFrameNanos { }
+                composeUnderlay = true
+            }
             val pushDestination by pendingPushDestination.collectAsStateWithLifecycle()
 
             DisposableEffect(auth) {
@@ -221,19 +238,21 @@ class MainActivity : ComponentActivity() {
             }
 
             Box(modifier = Modifier.fillMaxSize()) {
-                val user = currentUser
-                if (user == null) {
-                    EnglishYatraTheme(darkTheme = isSystemInDarkTheme()) {
-                        AuthScreen(onAuthSuccess = { currentUser = auth.currentUser })
-                    }
-                } else {
-                    key(user.uid) {
-                        AuthenticatedYatraApp(
-                            uid = user.uid,
-                            fallbackDisplayName = user.displayName.orEmpty(),
-                            pendingPushDestination = pushDestination,
-                            onConsumePushDestination = { pendingPushDestination.value = null }
-                        )
+                if (composeUnderlay || !showOpeningOverlay) {
+                    val user = currentUser
+                    if (user == null) {
+                        EnglishYatraTheme(darkTheme = isSystemInDarkTheme()) {
+                            AuthScreen(onAuthSuccess = { currentUser = auth.currentUser })
+                        }
+                    } else {
+                        key(user.uid) {
+                            AuthenticatedYatraApp(
+                                uid = user.uid,
+                                fallbackDisplayName = user.displayName.orEmpty(),
+                                pendingPushDestination = pushDestination,
+                                onConsumePushDestination = { pendingPushDestination.value = null }
+                            )
+                        }
                     }
                 }
 
@@ -327,7 +346,9 @@ private fun AuthenticatedYatraApp(
     val adminCampaignsState by yatraViewModel.adminNotificationCampaignsState.collectAsStateWithLifecycle()
     val adminCampaigns = (adminCampaignsState as? DataUiState.Success)?.data ?: emptyList()
 
-    val changelogReleases = remember(context) { ChangelogManager.loadReleases(context) }
+    val changelogReleases by produceState(initialValue = emptyList(), context) {
+        value = withContext(Dispatchers.IO) { ChangelogManager.loadReleases(context) }
+    }
     val latestChangelogVersion = remember(changelogReleases) {
         ChangelogManager.latestVersion(changelogReleases) ?: AppUpdateManager.installedVersionName
     }
