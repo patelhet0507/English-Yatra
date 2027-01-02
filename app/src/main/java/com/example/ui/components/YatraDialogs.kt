@@ -1,6 +1,6 @@
 package com.example.ui.components
 
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -36,7 +36,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,10 +60,12 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.ui.theme.EditorialSerif
 import com.example.ui.theme.YatraColors
 import com.example.ui.theme.YatraElevation
+import com.example.ui.theme.YatraComponentTokens
 import com.example.ui.theme.YatraLayout
 import com.example.ui.theme.YatraRadius
 import com.example.ui.theme.YatraSpacing
 import com.example.ui.theme.YatraStroke
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 enum class YatraModalVariant {
@@ -97,15 +103,38 @@ fun YatraModalDialog(
     body: @Composable ColumnScope.() -> Unit = {}
 ) {
     val reducedMotion = rememberPrefersReducedMotion()
-    val scale = remember { Animatable(if (reducedMotion) 1f else 0.91f) }
-    val alpha = remember { Animatable(if (reducedMotion) 1f else 0f) }
-    val badgePop = remember { Animatable(if (reducedMotion) 1f else 0.72f) }
+    // Entrance + exit share one `visible` driver: every dismissal path
+    // (X, footer buttons, back press, outside tap) funnels through
+    // requestExit so the card scales/fades out before the caller unmounts it.
+    var visible by remember { mutableStateOf(false) }
+    var exiting by remember { mutableStateOf(false) }
+    val dialogScope = rememberCoroutineScope()
 
-    LaunchedEffect(reducedMotion) {
-        if (!reducedMotion) {
-            launch { scale.animateTo(1f, animationSpec = YatraMotion.SnappySpring) }
-            launch { alpha.animateTo(1f, animationSpec = tween(YatraMotion.DurationFast)) }
-            launch { badgePop.animateTo(1f, animationSpec = YatraMotion.BouncySpring) }
+    LaunchedEffect(Unit) { visible = true }
+
+    val scale by animateFloatAsState(
+        targetValue = if (visible) 1f else 0.91f,
+        animationSpec = if (reducedMotion) tween(0) else YatraMotion.SnappySpring,
+        label = "dialog_scale"
+    )
+    val alpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = if (reducedMotion) tween(0) else tween(YatraMotion.DurationFast),
+        label = "dialog_alpha"
+    )
+    val badgePop by animateFloatAsState(
+        targetValue = if (visible) 1f else 0.72f,
+        animationSpec = if (reducedMotion) tween(0) else YatraMotion.BouncySpring,
+        label = "dialog_badge_pop"
+    )
+
+    fun requestExit(action: () -> Unit) {
+        if (exiting) return
+        exiting = true
+        visible = false
+        dialogScope.launch {
+            delay(if (reducedMotion) 0L else 160L)
+            action()
         }
     }
 
@@ -144,7 +173,7 @@ fun YatraModalDialog(
     val dialogShape = RoundedCornerShape(YatraRadius.dialog)
 
     Dialog(
-        onDismissRequest = { if (dismissible) onDismissRequest() },
+        onDismissRequest = { if (dismissible) requestExit(onDismissRequest) },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
             dismissOnBackPress = dismissible,
@@ -168,11 +197,11 @@ fun YatraModalDialog(
                 shadowElevation = YatraElevation.modal,
                 modifier = modifier
                     .fillMaxWidth()
-                    .widthIn(max = 450.dp)
+                    .widthIn(max = YatraComponentTokens.dialogMaxWidth)
                     .graphicsLayer {
-                        scaleX = scale.value
-                        scaleY = scale.value
-                        this.alpha = alpha.value
+                        scaleX = scale
+                        scaleY = scale
+                        this.alpha = alpha
                     }
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -202,7 +231,7 @@ fun YatraModalDialog(
                             YatraCircularIconButton(
                                 icon = Icons.Rounded.Close,
                                 contentDescription = "Close dialog",
-                                onClick = onDismissRequest,
+                                onClick = { requestExit(onDismissRequest) },
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 containerColor = MaterialTheme.colorScheme.surface.copy(alpha = if (isDark) 0.55f else 0.85f),
                                 borderColor = YatraColors.hairlineBorder,
@@ -227,8 +256,8 @@ fun YatraModalDialog(
                             Box(
                                 modifier = Modifier
                                     .graphicsLayer {
-                                        scaleX = badgePop.value
-                                        scaleY = badgePop.value
+                                        scaleX = badgePop
+                                        scaleY = badgePop
                                     }
                                     .size(64.dp)
                                     .clip(RoundedCornerShape(18.dp))
@@ -319,7 +348,7 @@ fun YatraModalDialog(
                             if (dismissText != null) {
                                 YatraTertiaryButton(
                                     text = dismissText,
-                                    onClick = onDismissAction ?: onDismissRequest,
+                                    onClick = { requestExit { (onDismissAction ?: onDismissRequest).invoke() } },
                                     height = YatraLayout.buttonHeightCompact,
                                     modifier = Modifier
                                         .weight(1f)
@@ -334,7 +363,7 @@ fun YatraModalDialog(
                                     YatraModalVariant.DESTRUCTIVE, YatraModalVariant.ERROR -> {
                                         YatraDestructiveButton(
                                             text = confirmText,
-                                            onClick = onConfirm,
+                                            onClick = { if (confirmLoading) onConfirm?.invoke() else requestExit { onConfirm?.invoke() } },
                                             enabled = confirmEnabled,
                                             loading = confirmLoading,
                                             softTint = false,
@@ -345,7 +374,7 @@ fun YatraModalDialog(
                                     YatraModalVariant.SUCCESS -> {
                                         YatraSuccessButton(
                                             text = confirmText,
-                                            onClick = onConfirm,
+                                            onClick = { if (confirmLoading) onConfirm?.invoke() else requestExit { onConfirm?.invoke() } },
                                             enabled = confirmEnabled,
                                             loading = confirmLoading,
                                             height = YatraLayout.buttonHeightCompact,
@@ -355,7 +384,7 @@ fun YatraModalDialog(
                                     YatraModalVariant.ACHIEVEMENT -> {
                                         YatraAccentButton(
                                             text = confirmText,
-                                            onClick = onConfirm,
+                                            onClick = { if (confirmLoading) onConfirm?.invoke() else requestExit { onConfirm?.invoke() } },
                                             enabled = confirmEnabled,
                                             loading = confirmLoading,
                                             height = YatraLayout.buttonHeightCompact,
@@ -365,7 +394,7 @@ fun YatraModalDialog(
                                     else -> {
                                         YatraPrimaryButton(
                                             text = confirmText,
-                                            onClick = onConfirm,
+                                            onClick = { if (confirmLoading) onConfirm?.invoke() else requestExit { onConfirm?.invoke() } },
                                             enabled = confirmEnabled,
                                             loading = confirmLoading,
                                             height = YatraLayout.buttonHeightCompact,

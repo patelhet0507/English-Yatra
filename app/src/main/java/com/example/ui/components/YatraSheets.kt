@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.EditorialSerif
 import com.example.ui.theme.YatraColors
+import com.example.ui.theme.YatraComponentTokens
 import com.example.ui.theme.YatraLayout
 import com.example.ui.theme.YatraRadius
 import com.example.ui.theme.YatraSpacing
@@ -99,9 +100,9 @@ fun YatraBottomSheet(
                 Box(
                     modifier = Modifier
                         .padding(top = 12.dp, bottom = 6.dp)
-                        .width(42.dp)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(50))
+                        .width(YatraComponentTokens.sheetHandleWidth)
+                        .height(YatraComponentTokens.sheetHandleHeight)
+                        .clip(RoundedCornerShape(YatraComponentTokens.sheetHandleRadius))
                         .background(YatraColors.borderStrong.copy(alpha = 0.85f))
                 )
             }

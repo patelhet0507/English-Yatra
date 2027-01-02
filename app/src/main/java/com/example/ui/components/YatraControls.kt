@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.YatraColors
 import com.example.ui.theme.YatraElevation
+import com.example.ui.theme.YatraComponentTokens
 import com.example.ui.theme.YatraLayout
 import com.example.ui.theme.YatraRadius
 import com.example.ui.theme.YatraStroke
@@ -761,7 +762,7 @@ fun YatraSnackbarHost(
             shadowElevation = YatraElevation.modalSoft,
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 520.dp)
+                .widthIn(max = YatraComponentTokens.snackbarMaxWidth)
         ) {
             Row(
                 modifier = Modifier

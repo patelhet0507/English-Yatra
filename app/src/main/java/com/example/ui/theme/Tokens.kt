@@ -66,3 +66,37 @@ object YatraMotionTokens {
     const val MaxStaggerIndex = 4
     const val HeroParallaxRange = 28f
 }
+
+/**
+ * Layer 3 — component tokens (design-system three-layer model):
+ * primitive hex (Color.kt) → semantic roles (Color.kt aliases + Theme.kt
+ * schemes/YatraExtendedColors) → per-component geometry below.
+ * Screens consume these instead of re-declaring 450/520/32-dp literals.
+ */
+object YatraComponentTokens {
+    // Overlays
+    val dialogMaxWidth = 450.dp
+    val sheetMaxWidth = 520.dp
+    val snackbarMaxWidth = 520.dp
+    val sheetHandleWidth = 42.dp
+    val sheetHandleHeight = 4.dp
+    val sheetHandleRadius = 50
+
+    // Navigation
+    val bottomNavHeight = 72.dp
+    val navIndicatorWidth = 52.dp
+    val navIndicatorHeight = 28.dp
+    val navRailWidth = 88.dp
+
+    // Icon wells / leading accessories (iOS settings anatomy: 29–38dp wells)
+    val iconWellCompact = 32.dp
+    val iconWellDefault = 38.dp
+    val iconWellProminent = 48.dp
+
+    // Card & section rhythm
+    val cardPadding = 16.dp
+    val sectionGap = 20.dp
+    val groupedRowMinHeight = 52.dp
+    val groupedRowTwoLineMinHeight = 60.dp
+    val groupedSeparatorInset = 56.dp // 16dp gutter + 29/32dp well + gap
+}

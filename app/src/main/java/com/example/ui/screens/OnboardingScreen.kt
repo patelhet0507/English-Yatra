@@ -63,6 +63,7 @@ import com.example.ui.components.YatraAtmosphericBackground
 import com.example.ui.components.YatraEyebrow
 import com.example.ui.components.YatraAnimatedCheck
 import com.example.ui.components.YatraGuideMascot
+import com.example.ui.components.YatraJourneyProgress
 import com.example.ui.components.YatraMascotBubble
 import com.example.ui.components.YatraRouteBackdrop
 import com.example.ui.components.YatraFilterChip
@@ -147,36 +148,11 @@ fun OnboardingScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     AppLogoBadge(size = 34.dp, cornerRadius = 10.dp, mood = StreakLogoMood.CALM)
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        repeat(totalSteps) { index ->
-                            val active = index <= step
-                            val current = index == step
-                            val color by animateColorAsState(
-                                targetValue = when {
-                                    current -> MaterialTheme.colorScheme.secondary
-                                    active -> MaterialTheme.colorScheme.primary
-                                    else -> MaterialTheme.colorScheme.surfaceVariant
-                                },
-                                animationSpec = tween(YatraMotion.DurationStandard),
-                                label = "onboarding_segment"
-                            )
-                            val segmentHeight by animateDpAsState(
-                                targetValue = if (current) 6.dp else 4.dp,
-                                animationSpec = tween(YatraMotion.DurationStandard, easing = YatraMotion.StandardEase),
-                                label = "onboarding_segment_height"
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(segmentHeight)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(color)
-                            )
-                        }
-                    }
+                    YatraJourneyProgress(
+                        step = step,
+                        totalSteps = totalSteps,
+                        modifier = Modifier.weight(1f)
+                    )
                     Text(
                         text = "${step + 1} / $totalSteps",
                         style = MaterialTheme.typography.labelMedium,
